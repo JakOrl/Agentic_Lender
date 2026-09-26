@@ -1,3 +1,4 @@
+
 # AL — Core API Contract
 
 **Owner:** Jakub
@@ -204,3 +205,4 @@ and `AuditRecord`.
   (400 validation, 401 auth, 403 role mismatch, 404 not found).
 - `apr` on `LoanNote` is not yet in the mint request/response — Green Mortgage
   discount logic lands in Sprint 1.
+

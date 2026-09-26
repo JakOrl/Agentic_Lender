@@ -1,3 +1,4 @@
+
 # AL — Firestore Schema & Shared Contracts
 
 **Owner:** Jakub
@@ -134,3 +135,4 @@ One grouped document per application (not one per agent) — holds all 4 agent o
 - `CommitteeDecision.conditions` is a structured list (`{ type, description }` objects), not free text.
 - `AgentReport` is one grouped document per application, holding all 4 agent outputs — not one doc per agent.
 - `LoanNote.apr` / Green Mortgage discount logic is deferred to Sprint 1 — not needed for the Week 3 prototype.
+
