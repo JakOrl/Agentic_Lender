@@ -4,6 +4,7 @@
 **Owner:** Jakub
 **Base:** All endpoints are served by AL-Core (`services/core`). Auth via Firebase ID
 token in the `Authorization: Bearer <token>` header on every request.
+Note: AL-Core runs on port 5000, port 4000 CANNOT BE USED as it is reserved by Firebase emulator
 **Depends on:** `shared/contracts/firestore-schema.md` — entity shapes referenced
 below match that file exactly.
 
