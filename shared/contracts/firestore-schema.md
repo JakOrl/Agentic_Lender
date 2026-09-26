@@ -1,0 +1,136 @@
+# AL — Firestore Schema & Shared Contracts
+
+**Owner:** Jakub
+**Status:** Draft — review with Luka, Victor, Adam before Sprint 1
+**Consumers:** AL-Mobile, AL-Web, AL-AI Engine all build against this document.
+
+---
+
+## 1. Lifecycle states
+
+A `LoanApplication` moves through exactly one of these states at a time:
+
+```
+Applied → AI_Deliberated → Underwriter_Approved → Funded → Closed
+                         ↘ Declined
+```
+
+| State | Meaning |
+|---|---|
+| `Applied` | Borrower has submitted the application; awaiting AI deliberation. |
+| `AI_Deliberated` | The 4-agent committee has produced a recommendation; awaiting underwriter review. |
+| `Underwriter_Approved` | A human underwriter has approved it; awaiting on-chain minting. |
+| `Declined` | Either the AI committee or the underwriter declined it. Terminal state. |
+| `Funded` | The loan note has been minted on-chain; funds considered issued. |
+| `Closed` | Loan fully repaid or otherwise closed out. Terminal state. |
+
+## 2. Roles
+
+| Role | Description | Access |
+|---|---|---|
+| `borrower` | Retail applicant using AL-Mobile. | Own applications and profile only. |
+| `broker` | Independent mortgage broker using AL-Web. | Only applications they are assigned to as `brokerId`. |
+| `underwriter` | Bank underwriting official using AL-Web. | Portfolio-wide read access; sign-off authority. |
+
+## 3. Entities
+
+### `User`
+| Field | Type | Notes |
+|---|---|---|
+| `userId` | string | Firebase Auth UID |
+| `role` | string | one of `borrower` / `broker` / `underwriter` |
+| `name` | string | |
+| `email` | string | |
+| `phone` | string | optional |
+| `createdAt` | timestamp | |
+
+### `Property`
+| Field | Type | Notes |
+|---|---|---|
+| `propertyId` | string | |
+| `borrowerId` | string | ref → `User` |
+| `county` | string | location |
+| `sizeSqm` | number | |
+| `bedrooms` | number | |
+| `propertyType` | string | e.g. `house`, `apartment` |
+| `berRating` | string | e.g. `A2`, `B1` — drives the Green Mortgage discount |
+| `askingPrice` | number | seller's asking price, EUR |
+
+### `LoanApplication`
+| Field | Type | Notes |
+|---|---|---|
+| `applicationId` | string | |
+| `borrowerId` | string | ref → `User` |
+| `propertyId` | string | ref → `Property` |
+| `brokerId` | string | ref → `User`, nullable |
+| `underwriterId` | string | ref → `User`, nullable until assigned |
+| `requestedAmount` | number | |
+| `termYears` | number | |
+| `grossAnnualIncome` | number | household |
+| `existingDebt` | number | monthly liabilities |
+| `deposit` | number | |
+| `status` | string | one of the lifecycle states above |
+| `createdAt` | timestamp | |
+| `updatedAt` | timestamp | |
+
+### `ValuationResult`
+| Field | Type | Notes |
+|---|---|---|
+| `valuationId` | string | |
+| `propertyId` | string | ref → `Property` |
+| `estimatedValue` | number | from AL-AI Engine |
+| `confidenceRange` | [number, number] | low/high bound |
+| `modelVersion` | string | |
+| `createdAt` | timestamp | |
+
+### `AgentReport`
+One grouped document per application (not one per agent) — holds all 4 agent outputs together.
+
+| Field | Type | Notes |
+|---|---|---|
+| `reportId` | string | |
+| `applicationId` | string | ref → `LoanApplication` |
+| `affordability` | map | Affordability Agent output |
+| `valuation` | map | Valuation Agent output |
+| `marketResearcher` | map | Market & Macro Researcher Agent output |
+| `underwritingStrategist` | map | Underwriting Strategist Agent output |
+| `createdAt` | timestamp | |
+
+### `CommitteeDecision`
+| Field | Type | Notes |
+|---|---|---|
+| `decisionId` | string | |
+| `applicationId` | string | ref → `LoanApplication` |
+| `decision` | string | `Approve` / `Conditionally_Approve` / `Decline` |
+| `reasoningSummary` | string | human-readable, shown in AL-Web audit console |
+| `conditions` | array\<object\> | structured list, populated if `Conditionally_Approve` — e.g. `{ type: string, description: string }` |
+| `createdAt` | timestamp | |
+
+### `AuditRecord`
+| Field | Type | Notes |
+|---|---|---|
+| `auditId` | string | |
+| `applicationId` | string | ref → `LoanApplication` |
+| `sha256Hash` | string | hash of final credit memo + valuation + approval |
+| `blockchainTxId` | string | transaction hash on local Hardhat / testnet |
+| `createdAt` | timestamp | |
+
+### `LoanNote`
+| Field | Type | Notes |
+|---|---|---|
+| `loanNoteId` | string | |
+| `applicationId` | string | ref → `LoanApplication` |
+| `principal` | number | |
+| `apr` | number | after any Green Mortgage discount applied |
+| `termYears` | number | |
+| `borrowerPublicId` | string | on-chain identifier, not the Firebase UID |
+| `tokenId` | string | on-chain token/contract reference |
+| `mintedAt` | timestamp | |
+| `status` | string | mirrors `LoanApplication.status` for `Funded`/`Closed` |
+
+---
+
+## Resolved decisions
+- `CommitteeDecision.conditions` is a structured list (`{ type, description }` objects), not free text.
+- `AgentReport` is one grouped document per application, holding all 4 agent outputs — not one doc per agent.
+- `LoanNote.apr` / Green Mortgage discount logic is deferred to Sprint 1 — not needed for the Week 3 prototype.
