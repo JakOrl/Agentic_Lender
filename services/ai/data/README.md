@@ -2,8 +2,8 @@
 
 ## Selected foundation dataset
 
-**Ireland House Properties Dataset 2024**  
-Kaggle identifier: `adnankhalid007/ireland-house-properties-dataset-2024`  
+**Ireland House Properties Dataset 2024**
+Kaggle identifier: `adnankhalid007/ireland-house-properties-dataset-2024`
 Source: <https://www.kaggle.com/datasets/adnankhalid007/ireland-house-properties-dataset-2024>
 
 The Kaggle page describes a Daft.ie residential-listing dataset with price,
@@ -66,4 +66,3 @@ Until those gates pass, the API retains:
 mode: synthetic_fixture
 predictionStatus: synthetic_not_model_generated
 ```
-

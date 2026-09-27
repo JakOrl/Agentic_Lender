@@ -65,4 +65,3 @@ flowchart TB
 - Missing, stale or failed evidence must fail visibly and conservatively.
 - Raw datasets, credentials, model artefacts and personal data stay out of Git.
 - Real outputs must record data/model/workflow versions and dated evidence.
-

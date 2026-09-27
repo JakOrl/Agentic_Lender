@@ -1,6 +1,6 @@
 # Downloaded Dataset Profile
 
-**Profile date:** 21 September 2026  
+**Profile date:** 21 September 2026
 **Source:** <https://www.kaggle.com/datasets/adnankhalid007/ireland-house-properties-dataset-2024>
 
 The raw archive and CSV remain local under the Git-ignored `data/` directory.
@@ -51,4 +51,3 @@ The catalogue page says 14,259 entries, while the downloaded CSV contains
 
 These observations are profiling evidence, not an approved cleaning policy.
 Every later exclusion and transformation must be recorded.
-

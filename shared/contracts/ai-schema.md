@@ -1,8 +1,8 @@
 # AL-AI Engine Contract
 
-**Owner:** Adam  
-**Schema version:** `1.0.0`  
-**Status:** Foundation synthetic fixture  
+**Owner:** Adam
+**Schema version:** `1.0.0`
+**Status:** Foundation synthetic fixture
 **Consumers:** AL-Core directly; AL-Mobile and AL-Web indirectly through Core
 
 This contract uses the camelCase field names and grouped agent-report structure
@@ -129,4 +129,3 @@ using AL-Core can authorise a lifecycle transition or later loan-note mint.
   schema version and coordinated client changes.
 - Money values are EUR numbers, ratios are decimal values, timestamps are UTC.
 - Prompt text, retrieved web content and model output are untrusted data.
-
