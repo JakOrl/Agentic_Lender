@@ -1,0 +1,113 @@
+{
+  "schemaVersion": "1.0.0",
+  "responseId": "ai_response_synthetic_001",
+  "generatedAt": "2026-09-27T12:00:00Z",
+  "mode": "synthetic_fixture",
+  "valuation": {
+    "valuationId": "val_synthetic_001",
+    "propertyId": "prop_synthetic_001",
+    "estimatedValue": 400000,
+    "confidenceRange": [
+      365000,
+      435000
+    ],
+    "modelVersion": "v0-synthetic",
+    "predictionStatus": "synthetic_not_model_generated",
+    "confidenceScore": 0.78,
+    "limitations": [
+      "No trained model was used for this foundation response.",
+      "The estimate is invented integration data and is not a professional valuation.",
+      "Exact location, condition, tenure and legal defects are not represented."
+    ],
+    "createdAt": "2026-09-27T12:00:00Z"
+  },
+  "agentReport": {
+    "reportId": "rep_synthetic_001",
+    "applicationId": "app_synthetic_001",
+    "affordability": {
+      "netDisposableSurplus": 3883.47,
+      "stressTestedRepayment": 1966.53,
+      "withinRegulatoryCap": true,
+      "loanToGrossIncomeMultiple": 3.42,
+      "recommendation": "Approve",
+      "summary": "The illustrative application fits the AL_DEMO_V1 affordability assumptions after a 200 basis-point stress test.",
+      "riskFlags": [],
+      "assumptions": [
+        "Base mortgage APR is an illustrative 4.00%.",
+        "Stress testing adds 200 basis points.",
+        "Net monthly income is a synthetic EUR 6,200 assumption and must be replaced by verified input.",
+        "AL_DEMO_V1 is a prototype policy, not a regulatory determination."
+      ]
+    },
+    "valuation": {
+      "askingPrice": 410000,
+      "modelValue": 400000,
+      "overvalued": false,
+      "verifiedLtv": 0.82,
+      "askingPriceVariancePercent": 2.5,
+      "recommendation": "Conditionally_Approve",
+      "summary": "The asking price is 2.50% above the synthetic estimate but remains inside the illustrative confidence range.",
+      "riskFlags": [
+        "A qualified valuer must confirm the collateral value."
+      ],
+      "assumptions": [
+        "No property condition or title information has been assessed."
+      ]
+    },
+    "marketResearcher": {
+      "centralBankBaseRate": 2.65,
+      "mortgageBenchmarkTrend": "rising_at_fixture_date",
+      "effectiveDate": "2026-09-16",
+      "retrievedDate": "2026-09-21",
+      "sourceUrl": "https://www.ecb.europa.eu/press/pr/date/2026/html/ecb.mp260910~314e508016.en.html",
+      "recommendation": "Conditionally_Approve",
+      "summary": "The dated ECB record supports retaining a conservative affordability stress test.",
+      "riskFlags": [
+        "Rates and mortgage pricing can change; refresh this evidence before any later demo or decision."
+      ]
+    },
+    "underwritingStrategist": {
+      "recommendation": "Conditionally_Approve",
+      "notes": "Affordability and collateral checks support progression, subject to documentary verification and human approval.",
+      "approvalLikelihood": 0.73,
+      "greenMortgageEligibleProvisional": true,
+      "baselineApr": 4.0,
+      "proposedGreenDiscountBasisPoints": 25,
+      "illustrativeDiscountedApr": 3.75,
+      "riskFlags": [
+        "Income and debt evidence has not been verified.",
+        "BER evidence has not been verified.",
+        "This fixture is not an automated lending decision."
+      ]
+    },
+    "createdAt": "2026-09-27T12:00:00Z"
+  },
+  "committeeDecision": {
+    "decisionId": "dec_synthetic_001",
+    "applicationId": "app_synthetic_001",
+    "decision": "Conditionally_Approve",
+    "reasoningSummary": "Illustrative affordability remains positive after the rate stress, the requested loan is 82% of the synthetic valuation, and the asking price remains inside the illustrative range. Progression is conditional because the inputs, valuation and BER have not been independently verified.",
+    "conditions": [
+      {
+        "type": "income_and_liabilities",
+        "description": "Verify household income and existing liabilities from source documents."
+      },
+      {
+        "type": "professional_valuation",
+        "description": "Obtain an independent professional property valuation."
+      },
+      {
+        "type": "ber_verification",
+        "description": "Confirm the BER certificate before applying a green-mortgage discount."
+      },
+      {
+        "type": "underwriter_signoff",
+        "description": "Obtain an authorised human underwriter decision before loan-note minting."
+      }
+    ],
+    "humanReviewRequired": true,
+    "createdAt": "2026-09-27T12:00:00Z"
+  },
+  "disclaimer": "Synthetic coursework fixture only. It is not financial advice, a professional valuation, a credit assessment or a lending offer."
+}
+
