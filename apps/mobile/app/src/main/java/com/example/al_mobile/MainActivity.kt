@@ -28,7 +28,7 @@ class MainActivity : ComponentActivity() {
                     val navController = rememberNavController()
                     NavHost(
                         navController = navController,
-                        startDestination = "login",
+                        startDestination = "property_checker",
                         modifier = Modifier.padding(innerPadding)
                     ) {
                         composable("login") { LoginScreen() }
