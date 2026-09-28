@@ -14,60 +14,61 @@ Monday 28 September (Sprint 0)
 Three members attended. Adam was absent.
 ## Done 
 
-1. ==AL - ADMIN ->==
+1. AL - ADMIN ->
 	1. Reviewed all week 3 deliverables
 	2. Compiled Epics
 	3. Outlined the running process for each application/service
-2. ==AL - AI ENGINE ->== 
+2. AL - AI ENGINE ->
 	1. Contract. Flask service ``/valuate/health``
-3. ==AL - WEB -> ==
+3. AL - WEB ->
 	1. React + Vite app
 	2. Wireframes
-4. ==AL - MOBILE ->== Scaffold + Navigation
-5. ==AL - CORE ->==
+4. AL - MOBILE -> 
+	1. Scaffold + Navigation
+5. AL - CORE ->
 	1. Firebase DB + emulator
 	2. Express Core service/health
 	3. Architecture diagram
 ## To do
 
-1. ==AL - MOBILE ->== 
+1. AL - MOBILE ->
 	1. Wireframes
-2. ==AL - ADMIN ->==
+2. AL - ADMIN ->
 	1. User stories
 	2. Tasks
 ## Presentation
 
-1. ==Jakub ->== Architecture show, GitHub PRs 
-2. ==Adam ->== Trello
-3. ==Victor & Luka ->== Mock-ups
-4. ==Jakub ->== Core/Health & Emulator UI
-5. ==Adam ->== /valuate
-6. ==Jakub ->== Ledger
+1. Jakub -> Architecture show, GitHub PRs 
+2. Adam -> Trello
+3. Victor & Luka -> Mock-ups
+4. Jakub -> Core/Health & Emulator UI
+5. Adam -> /valuate
+6. Jakub -> Ledger
 ## How to run
 
-Terminal 1 (Firebase)
-	/firebase/
-	firebase emulators: start
-Terminal 2 (Core)
-	/services/core
-	npm install
-	npm run dev
-Terminal 3 (AI-Engine)
-	/services/ai
-	pip install -r requirements.txt, pythonapp.py
-Terminal 4 (AI-Engine)
-	/services/ai
-	npx hardhat run scripts/deploy.js --network localhost
-Terminal 5 (Web)
-	/apps/web
-	npm install
-	npm run dev
-Terminal 6 (Ledger)
-	/blockchain
-	npx hardhat node
-Terminal 7 (Ledger)
-	/blockchain
-	npx hardhat run scripts/deploy.js --network localhost
+* Terminal 1 (Firebase)
+	* /firebase/
+	* firebase emulators: start
+* Terminal 2 (Core)
+	* /services/core
+	* npm install
+	* npm run dev
+* Terminal 3 (AI-Engine)
+	* /services/ai
+	* pip install -r requirements.txt, pythonapp.py
+* Terminal 4 (AI-Engine)
+	* /services/ai
+	* npx hardhat run scripts/deploy.js --network localhost
+* Terminal 5 (Web)
+	* /apps/web
+	* npm install
+	* npm run dev
+* Terminal 6 (Ledger)
+	* /blockchain
+	* npx hardhat node
+* Terminal 7 (Ledger)
+	* /blockchain
+	* npx hardhat run scripts/deploy.js --network localhost
 
 Mobile App runs in Android Studio
 ## Photos
