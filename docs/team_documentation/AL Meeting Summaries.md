@@ -72,5 +72,6 @@ Three members attended. Adam was absent.
 
 Mobile App runs in Android Studio
 ## Photos
-![[20260928_133859.webp]]![[IMG_2501.webp]]
+![[20260928_133859.webp]]
+![[IMG_2501.webp]]
 ![[20260928_135938.webp]]
