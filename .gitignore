@@ -1,0 +1,40 @@
+# macOS and editor files
+.DS_Store
+.vscode/
+.idea/
+*.iml
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+
+# Python environments and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Node dependencies and generated output
+node_modules/
+dist/
+coverage/
+*.log
+
+# Android and Gradle output
+.gradle/
+local.properties
+build/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Firebase and Hardhat generated output
+.firebase/
+blockchain/cache/
+blockchain/artifacts/
+blockchain/typechain/
+blockchain/typechain-types/
