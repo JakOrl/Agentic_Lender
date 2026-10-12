@@ -8,7 +8,33 @@ Note: AL-Core runs on port 5000, port 4000 CANNOT BE USED as it is reserved by F
 below match that file exactly.
 
 ---
+## Authentication and roles
 
+Every request to Core sends a Firebase ID token in the `Authorization: Bearer <token>` header.
+Core verifies the token, then looks up the caller's role.
+
+**Where the role lives**
+- Each user has a document at `users/{uid}`, where `uid` is the Firebase Auth user id.
+- The `role` field is one of `borrower`, `broker` or `underwriter`, as defined in `firestore-schema.md`.
+
+**First request from a new user**
+- If a verified user has no `users/{uid}` document yet, Core creates one automatically with `role: "borrower"`, the email from the token, and `createdAt` set to the current time.
+- This is how a borrower who signs up in AL-Mobile (MOB-01) gets their record. Mobile does not call a separate sign-up route.
+
+**Staff accounts**
+- `broker` and `underwriter` accounts are never created automatically and cannot sign themselves up.
+- In Sprint 1 they exist only in the emulator seed data. A staff sign-up flow is planned for Sprint 2.
+
+**Rules**
+- No token, or an invalid or expired token: `401`.
+- Valid token but the role is not allowed for that route: `403`.
+- A missing or unknown `role` value is never treated as staff: `403`.
+- Clients never send `role`, `userId` or `borrowerId` in a request body. Core always takes them from the verified token.
+
+**Test accounts**
+Seed logins for each role are listed in the group chat and loaded with
+`firebase emulators:start --import=./seed --export-on-exit`.
+ 
 ## Applications
 
 ### `POST /applications`
