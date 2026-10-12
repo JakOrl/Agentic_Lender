@@ -1,4 +1,3 @@
-
 # AL — Core API Contract
 
 **Owner:** Jakub
@@ -14,6 +13,7 @@ below match that file exactly.
 
 ### `POST /applications`
 Borrower submits a new application. Called from AL-Mobile.
+Role: `borrower` only. The `borrowerId` is taken from the login token. The `propertyId` must be a property this borrower created with `POST /properties`.
 
 **Request**
 ```json
@@ -75,11 +75,11 @@ List applications — filtered server-side by role. Used by Web's pipeline view.
 
 ---
 
-## Valuation
+## Properties
 
-### `POST /properties/:id/valuation`
-Triggers the fair-price check against AL-AI Engine. Called from Mobile's property
-checker screen, before or independent of a full application.
+### `POST /properties`
+Borrower creates a property before applying. Called from AL-Mobile.
+Role: `borrower` only. The `borrowerId` is taken from the login token, never from the request body.
 
 **Request**
 ```json
@@ -88,21 +88,86 @@ checker screen, before or independent of a full application.
   "sizeSqm": 95,
   "bedrooms": 3,
   "propertyType": "house",
-  "berRating": "B2"
+  "berRating": "B2",
+  "askingPrice": 300000
 }
 ```
 
-**Response `200`** — proxies AL-AI Engine's `/valuate` response, stored as a
-`ValuationResult` document:
+**Validation**
+- `county`: required, text
+- `sizeSqm`: required, number greater than 0
+- `bedrooms`: required, whole number, 0 or more
+- `propertyType`: required, `house` or `apartment`
+- `berRating`: required, one of `A1`, `A2`, `A3`, `B1`, `B2`, `B3`, `C1`, `C2`, `C3`, `D1`, `D2`, `E1`, `E2`, `F`, `G`
+- `askingPrice`: required, number greater than 0, EUR
+
+**Response `201`**
 ```json
 {
-  "valuationId": "val_321",
   "propertyId": "prop_123",
-  "estimatedValue": 295000,
-  "confidenceRange": [280000, 310000],
-  "modelVersion": "v0-synthetic"
+  "borrowerId": "user_789",
+  "county": "Cork",
+  "sizeSqm": 95,
+  "bedrooms": 3,
+  "propertyType": "house",
+  "berRating": "B2",
+  "askingPrice": 300000
 }
 ```
+
+**Errors:** `400` invalid or missing field, `401` no or bad token, `403` caller is not a borrower.
+
+### `GET /properties/:id`
+Returns one property. Used by Web's loan dossier (WEB-04) and Mobile.
+- `borrower`: only their own properties.
+- `broker`: only properties linked to an application assigned to them.
+- `underwriter`: any property.
+
+**Response `200`:** same shape as the `POST /properties` response.
+
+**Errors:** `401` no or bad token, `403` not allowed to see this property, `404` not found.
+
+---
+
+## Valuation
+
+### `POST /properties/:id/valuation`
+Runs the AI valuation and committee for an application on this property. Called from AL-Mobile after the application is created.
+Role: `borrower`, for their own property and application only.
+
+Core reads the stored property and application, sends both to AL-AI Engine `POST /valuate`, and saves the result as `ValuationResult`, `AgentReport` and `CommitteeDecision`. The application then moves from `Applied` to `AI_Deliberated`. If the AI call fails, the status stays `Applied`.
+
+**Request**
+```json
+{
+  "applicationId": "app_456"
+}
+```
+
+**Response `200`**
+```json
+{
+  "applicationId": "app_456",
+  "status": "AI_Deliberated",
+  "valuation": {
+    "valuationId": "val_321",
+    "propertyId": "prop_123",
+    "estimatedValue": 295000,
+    "confidenceRange": [280000, 310000],
+    "modelVersion": "v0-synthetic"
+  }
+}
+```
+
+The full agent report and committee decision are read with `GET /applications/:id/agent-report` and `GET /applications/:id/decision`.
+
+**Errors**
+- `400`: `applicationId` missing
+- `401`: no or bad token
+- `403`: not the caller's property or application
+- `404`: property or application not found
+- `409`: application does not use this property, or is not in `Applied` status
+- `502`: the AI Engine failed or returned an invalid response
 
 ---
 
@@ -203,7 +268,7 @@ and `AuditRecord`.
 - All timestamps are ISO 8601 UTC.
 - All money fields are EUR, plain numbers (no currency formatting).
 - Error responses follow `{ "error": "message" }` with standard HTTP status codes
-  (400 validation, 401 auth, 403 role mismatch, 404 not found).
-- `apr` on `LoanNote` is not yet in the mint request/response — Green Mortgage
-  discount logic lands in Sprint 1.
-
+  (400 validation, 401 auth, 403 role mismatch, 404 not found, 409 wrong state,
+  502 AI Engine failure).
+- `apr` on `LoanNote` is not yet in the mint request/response. Green Mortgage
+  discount logic lands in Sprint 2 (GRN-03 and GRN-04).

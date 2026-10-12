@@ -21,7 +21,7 @@ Applied → AI_Deliberated → Underwriter_Approved → Funded → Closed
 | `Applied` | Borrower has submitted the application; awaiting AI deliberation. |
 | `AI_Deliberated` | The 4-agent committee has produced a recommendation; awaiting underwriter review. |
 | `Underwriter_Approved` | A human underwriter has approved it; awaiting on-chain minting. |
-| `Declined` | Either the AI committee or the underwriter declined it. Terminal state. |
+| `Declined` | An underwriter declined it. The AI committee can only recommend a decline, it cannot set this status. Terminal state. |
 | `Funded` | The loan note has been minted on-chain; funds considered issued. |
 | `Closed` | Loan fully repaid or otherwise closed out. Terminal state. |
 
