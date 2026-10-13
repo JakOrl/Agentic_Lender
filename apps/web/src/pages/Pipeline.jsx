@@ -6,11 +6,11 @@ export default function Pipeline() {
       <table>
         <thead>
           <tr>
-            <th className="bordersH active:bg-[#454C51]">application id</th>
-            <th className="bordersH">requested amound (€)</th>
-            <th className="bordersH">ltv (%)</th>
-            <th className="bordersH">risk tier</th>
-            <th className="bordersH">status</th>
+            <th className="bordersH hover:bg-[#454C51] active:text-[#111111]">application id</th>
+            <th className="bordersH hover:bg-[#454C51] active:text-[#111111]">requested amound (€)</th>
+            <th className="bordersH hover:bg-[#454C51] active:text-[#111111]">ltv (%)</th>
+            <th className="bordersH hover:bg-[#454C51] active:text-[#111111]">risk tier</th>
+            <th className="bordersH hover:bg-[#454C51] active:text-[#111111]">status</th>
           </tr>
         </thead>
         <tbody>
