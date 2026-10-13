@@ -1,59 +1,49 @@
+import { useNavigate } from "react-router-dom";
+
+const applications = [
+  { applicationId: "app_123", requestedAmount: 280000, ltv: 82, riskTier: "medium", status: "AI_Deliberated" },
+  { applicationId: "app_234", requestedAmount: 280000, ltv: 82, riskTier: "medium", status: "AI_Deliberated" },
+  { applicationId: "app_345", requestedAmount: 280000, ltv: 82, riskTier: "medium", status: "AI_Deliberated" },
+  { applicationId: "app_456", requestedAmount: 280000, ltv: 82, riskTier: "medium", status: "AI_Deliberated" },
+  { applicationId: "app_567", requestedAmount: 280000, ltv: 82, riskTier: "medium", status: "AI_Deliberated" },
+];
+
 export default function Pipeline() {
+  const navigate = useNavigate();
+
   return (
     <div>
       <h1>Origination Pipeline</h1>
 
-      <table>
+      <table className="border-collapse">
         <thead>
           <tr>
-            <th className="bordersH hover:bg-[#454C51] active:text-[#111111]">application id</th>
-            <th className="bordersH hover:bg-[#454C51] active:text-[#111111]">requested amound (€)</th>
-            <th className="bordersH hover:bg-[#454C51] active:text-[#111111]">ltv (%)</th>
-            <th className="bordersH hover:bg-[#454C51] active:text-[#111111]">risk tier</th>
-            <th className="bordersH hover:bg-[#454C51] active:text-[#111111]">status</th>
+            <th className="bordersH">application id</th>
+            <th className="bordersH">requested amount (€)</th>
+            <th className="bordersH">ltv (%)</th>
+            <th className="bordersH">risk tier</th>
+            <th className="bordersH">status</th>
           </tr>
         </thead>
         <tbody>
           <tr>
             <td colSpan={5} className="h-5"></td>
           </tr>
-          <tr>
-            <td className="borders">app_456</td>
-            <td className="borders">280000</td>
-            <td className="borders">82</td>
-            <td className="borders">medium</td>
-            <td className="borders">AI_Deliberated</td>
-          </tr>
-          <tr>
-            <td className="borders">app_456</td>
-            <td className="borders">280000</td>
-            <td className="borders">82</td>
-            <td className="borders">medium</td>
-            <td className="borders">AI_Deliberated</td>
-          </tr>
-          <tr>
-            <td className="borders">app_456</td>
-            <td className="borders">280000</td>
-            <td className="borders">82</td>
-            <td className="borders">medium</td>
-            <td className="borders">AI_Deliberated</td>
-          </tr>
-          <tr>
-            <td className="borders">app_456</td>
-            <td className="borders">280000</td>
-            <td className="borders">82</td>
-            <td className="borders">medium</td>
-            <td className="borders">AI_Deliberated</td>
-          </tr>
-          <tr>
-            <td className="borders">app_456</td>
-            <td className="borders">280000</td>
-            <td className="borders">82</td>
-            <td className="borders">medium</td>
-            <td className="borders">AI_Deliberated</td>
-          </tr>
+
+          {applications.map((app) => (
+            <tr 
+              key={app.applicationId}
+              onClick={() => navigate(`/loan-dossier/${app.applicationId}`)}
+              className="cursor-pointer">
+
+                <td className="borders">{app.applicationId}</td>
+                <td className="borders">{app.requestedAmount}</td>
+                <td className="borders">{app.ltv}</td>
+                <td className="borders">{app.riskTier}</td>
+                <td className="borders">{app.status}</td>
+            </tr>
+          ))}
         </tbody>
-    
       </table>
     </div>
   );

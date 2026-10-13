@@ -34,9 +34,15 @@ function App() {
           <Route path="/" element={<Pipeline />} />
           <Route path="/login" element={<Login />} />
           <Route path="/pipeline" element={<Pipeline />} />
+
           <Route path="/loan-dossier" element={<LoanDossier />} />
+          <Route path="/loan-dossier/:applicationId" element={<LoanDossier />} />
+
           <Route path="/audit-console" element={<AuditConsole />} />
+          <Route path="/audit-console/:applicationId" element={<AuditConsole />} />
+
           <Route path="/decision-action" element={<DecisionAction />} />
+          <Route path="/decision-action/:applicationId" element={<DecisionAction />} />
         </Routes>
       </main>
     </BrowserRouter>
