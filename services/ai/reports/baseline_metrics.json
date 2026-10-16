@@ -1,0 +1,168 @@
+{
+  "model_version": "listing-rf-1.0.0",
+  "target": "2024 advertised listing price; not achieved sale value",
+  "source_sha256": "d4c1ea0be20fa1b6b4720dcdea92fb8bda22b209efc4174689ff319f4d40ec4c",
+  "cleaning": {
+    "raw_rows": 14289,
+    "exact_duplicates_removed": 8,
+    "amv_rows_excluded": 166,
+    "non_dwelling_removed": 2739,
+    "invalid_or_nonstandard_price_removed": 992,
+    "invalid_size_removed": 2243,
+    "invalid_bedrooms_removed": 31,
+    "missing_county_or_title_removed": 203,
+    "unknown_ber_retained": 471,
+    "retained_rows": 8073
+  },
+  "train_rows": 6460,
+  "test_rows": 1613,
+  "split": "GroupShuffleSplit by normalized listing title; 80/20; seed 42",
+  "group_overlap": 0,
+  "model": {
+    "mae_eur": 119043.6676617029,
+    "rmse_eur": 201977.9876618625,
+    "r_squared": 0.6821800877964164
+  },
+  "median_baseline": {
+    "mae_eur": 213368.15437073776,
+    "rmse_eur": 370592.4457558231,
+    "r_squared": -0.06995656074622847
+  },
+  "artifact_sha256": "94973e3d29bd3dd95ca71e95710ca3f2fbef2d3256451b9871f5fde973370535",
+  "artifact_bytes": 5779568,
+  "versions": {
+    "python": "3.11.13",
+    "sklearn": "1.6.1",
+    "pandas": "2.2.3",
+    "numpy": "2.4.6",
+    "joblib": "1.4.2"
+  },
+  "county_metrics": {
+    "Cavan": {
+      "rows": 26,
+      "mae_eur": 85521.34455228977,
+      "rmse_eur": 122071.79313171959,
+      "r_squared": 0.4054296701267558
+    },
+    "Clare": {
+      "rows": 34,
+      "mae_eur": 93463.28087578899,
+      "rmse_eur": 140309.71065437974,
+      "r_squared": 0.5357555973526571
+    },
+    "Cork": {
+      "rows": 224,
+      "mae_eur": 121365.57363655094,
+      "rmse_eur": 208567.83512499515,
+      "r_squared": 0.4686557358932344
+    },
+    "Donegal": {
+      "rows": 69,
+      "mae_eur": 63142.944342301336,
+      "rmse_eur": 84539.9997424479,
+      "r_squared": 0.5404191585669933
+    },
+    "Dublin": {
+      "rows": 511,
+      "mae_eur": 154625.6708854861,
+      "rmse_eur": 238835.32451699494,
+      "r_squared": 0.7208524714533517
+    },
+    "Galway": {
+      "rows": 76,
+      "mae_eur": 91386.97366351106,
+      "rmse_eur": 136720.23060015283,
+      "r_squared": 0.5391458794450666
+    },
+    "Kerry": {
+      "rows": 54,
+      "mae_eur": 108469.86550070335,
+      "rmse_eur": 146407.21331304524,
+      "r_squared": 0.504042287757068
+    },
+    "Kildare": {
+      "rows": 51,
+      "mae_eur": 138960.13202906604,
+      "rmse_eur": 328748.37826239114,
+      "r_squared": 0.4308654542931166
+    },
+    "Kilkenny": {
+      "rows": 36,
+      "mae_eur": 123948.05671013698,
+      "rmse_eur": 167841.18844244548,
+      "r_squared": 0.45290688512432586
+    },
+    "Laois": {
+      "rows": 21,
+      "mae_eur": 72318.62109969268,
+      "rmse_eur": 131150.91002452082,
+      "r_squared": -0.028511544725699833
+    },
+    "Leitrim": {
+      "rows": 20,
+      "mae_eur": 51853.53609957195,
+      "rmse_eur": 59256.46753536719,
+      "r_squared": 0.7897876020776138
+    },
+    "Limerick": {
+      "rows": 31,
+      "mae_eur": 101635.9533356107,
+      "rmse_eur": 134845.09584088819,
+      "r_squared": 0.5059861299606587
+    },
+    "Louth": {
+      "rows": 27,
+      "mae_eur": 76632.17040261297,
+      "rmse_eur": 116447.3853703913,
+      "r_squared": 0.5305205524542714
+    },
+    "Mayo": {
+      "rows": 59,
+      "mae_eur": 77756.24347152119,
+      "rmse_eur": 100684.30598392728,
+      "r_squared": 0.6095174266915058
+    },
+    "Meath": {
+      "rows": 36,
+      "mae_eur": 107498.15688945103,
+      "rmse_eur": 175153.8325929491,
+      "r_squared": 0.34922754799612266
+    },
+    "Roscommon": {
+      "rows": 28,
+      "mae_eur": 77157.47050720495,
+      "rmse_eur": 120998.35709446616,
+      "r_squared": -0.24102253266997598
+    },
+    "Sligo": {
+      "rows": 20,
+      "mae_eur": 107013.29036118937,
+      "rmse_eur": 154432.9529934738,
+      "r_squared": 0.5469927982273971
+    },
+    "Tipperary": {
+      "rows": 38,
+      "mae_eur": 54556.297682770906,
+      "rmse_eur": 80308.1573080679,
+      "r_squared": 0.6872674977912505
+    },
+    "Waterford": {
+      "rows": 21,
+      "mae_eur": 123348.74915982685,
+      "rmse_eur": 176386.53651008708,
+      "r_squared": 0.310348472548581
+    },
+    "Wexford": {
+      "rows": 79,
+      "mae_eur": 88092.4377389987,
+      "rmse_eur": 150408.19888647733,
+      "r_squared": 0.43609053309638934
+    },
+    "Wicklow": {
+      "rows": 72,
+      "mae_eur": 207890.6155186294,
+      "rmse_eur": 357243.51108183997,
+      "r_squared": 0.5482295811726456
+    }
+  }
+}

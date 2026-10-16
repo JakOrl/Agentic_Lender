@@ -5,8 +5,19 @@
 **Scope:** AI-01 data record, AI-03 valuation baseline, tests and supporting documentation.
 **Assistance dates:** Original work on 5 October 2026; local review and revisions on 13 October 2026.
 **Tool/provider:** OpenAI Codex coding agent, through this chat.
-**AI model name/version:** OpenAI ChatGPT 6.1 Sol
+**AI model identifier:** `gpt-6.1-sol` (verified from the recorded Codex session metadata).
 ## My contribution and review
 
 I completed the Week 1 deliverable with assistance from OpenAI Codex, and I have reviewed all of its code, tests and supporting documentation. I directed the work, specified its scope and constraints, and take responsibility for the deliverable. This review statement is my confirmation, given in this chat on 13 October 2026; automated tests alone do not establish personal review or understanding.
 
+## Part 2 documentation assistance — 16 October 2026
+
+OpenAI Codex (`gpt-6.1-sol`) assisted with the model card, aggregate metrics
+report, proposed agent approach, verification record and README file overview.
+Substantial earlier assistance also covered the Week 1 model implementation
+and tests. The metrics report contains outputs from the local training run;
+it is not independently authored analysis or evidence of teammate approval.
+The assistant checked the 23-test suite after bringing main into AL_AI and
+updated documentation status for this local part-two commit. No runtime code
+or code comments were changed in part two. The personal review statement
+above remains the record dated 13 October; it is not extended to later changes.
