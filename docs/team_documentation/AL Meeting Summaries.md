@@ -31,7 +31,7 @@ Three members attended. Adam was absent.
 	3. Architecture diagram
 ## To do
 
-1. AL - MOBILE ->
+1. AL - MOBILE 
 	1. Wireframes
 2. AL - ADMIN ->
 	1. User stories
@@ -72,6 +72,43 @@ Three members attended. Adam was absent.
 
 Mobile App runs in Android Studio
 ## Photos
-![[20260928_133859.webp]]
-![[IMG_2501.webp]]
+![[20260928_133859.webp]]![[IMG_2501.webp]]
 ![[20260928_135938.webp]]
+
+Monday 5 October (Sprint 1)
+==============================
+Three members attended. **Adam was absent**.
+
+## Done
+* AL-MOBILE ->
+	* Restructured to AL-Android
+* AL-WEB ->
+	* Updated wireframes
+* AL - ADMIN ->
+	* Create Sprint 1 Backlog + Delegate Tasks 
+## To Do
+* AL - ADMIN ->
+	* Update Trello for sprint 1 backlog
+* AL - WEB ->
+	* WEB-01
+	* WEB-02
+	* WEB-03
+	* WEB-04
+* AL - AI ENGINE ->
+	* AI-01
+	* AI-02
+	* AI-03
+	* AI-04
+	* AI-05
+	* AI-07
+	* AI-08 
+* AL - MOBILE -> 
+	* MOB-01
+	* MOB-02
+* AL - CORE ->
+	* COR-01
+	* COR-02
+	* COR-03
+	* COR-05
+
+![[IMG_2516.jpg]]
