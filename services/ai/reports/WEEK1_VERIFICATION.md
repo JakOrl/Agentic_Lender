@@ -8,15 +8,19 @@ Full retraining with the revised source reproduced reports/baseline_metrics.json
 
 ## Current local checks — 16 October 2026
 
-After merging fetched main (`bfe38be`) into AL_AI in local merge commit
-`d4fa276`, all 23 tests passed again in the existing Python 3.11 service
+After merging fetched main (`58059e9`) into AL_AI in local merge commit
+`50b2097`, all 23 tests passed again in the existing Python 3.11 service
 environment. The API fixture and AI schema remain unchanged from main.
 The source CSV and saved model hashes match `baseline_metrics.json`.
-Dependency consistency passed (`pip check`). No new full retraining, fresh
-environment installation or network HTTP smoke run is claimed for this date.
+Dependency consistency passed (`pip check`) earlier on the same date. No new
+full retraining, fresh environment installation or network HTTP smoke run
+is claimed for this date.
 
-Part one is commit `7eb1644`, published on AL_AI in open PR #16. It has not
-been reviewed or merged in the state checked on 16 October. This evidence
-and handoff package forms the local part-two commit; it has not been pushed. Local AL_AI contains the fetched main history. Raw data,
-model binaries, caches and the environment remain excluded from the commit.
-Team review, merge and sharing the proposed agent approach remain outstanding.
+Part one is commit `7eb1644`. JakOrl reviewed PR #16, left the comment
+"Good job", and merged it into main as `58059e9` on 16 October 2026.
+This part-two package adds the results, model card, proposed agent approach,
+verification record, README overview and updated assistance declaration.
+Local AL_AI contains the fetched main history. Raw data, model binaries,
+caches and the environment remain excluded from the changes.
+Part-two teammate review and merge remain outstanding. Sharing and agreement
+on the proposed agent approach are separate team actions, not claimed here.
