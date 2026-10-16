@@ -34,9 +34,9 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --text: #9ca3af;
+    --text: #D9D9D9;
     --text-h: #f3f4f6;
-    --bg: #16171d;
+    --bg: #111111;
     --border: #2e303a;
     --code-bg: #1f2028;
     --accent: #c084fc;
@@ -76,9 +76,9 @@ h2 {
 }
 
 h1 {
-  font-size: 56px;
+  font-size: 40px;
   letter-spacing: -1.68px;
-  margin: 32px 0;
+  margin: 40px 0px 60px 0px;
   @media (max-width: 1024px) {
     font-size: 36px;
     margin: 20px 0;
@@ -110,4 +110,28 @@ code {
   line-height: 135%;
   padding: 4px 8px;
   background: var(--code-bg);
+}
+
+tr:hover .borders{
+  @apply pt-3.5 pb-3.5 bg-[#657E8D] underline underline-offset-2 text-white;
+}
+
+tr:active .borders {
+  @apply bg-[#454C51];
+}
+
+.borders, .bordersH {
+  @apply border-1 border-[#7F7F7F] pr-3 pl-3 pt-1.5 pb-1.5 font-mono cursor-pointer;
+}
+
+.bordersH {
+  @apply border-[#D9D9D9] hover:bg-[#454C51] active:text-[#111111]
+}
+
+.navbarLink {
+  @apply underline hover:text-lg hover:text-white active:text-[18px] focus:text-white focus:text-lg;
+}
+
+.progressButton {
+  @apply border-transparent bg-[#657E8D] pr-4 pl-4 pt-1.5 pb-1.5 cursor-pointer hover:text-white hover:font-bold active:bg-[#454C51];
 }
