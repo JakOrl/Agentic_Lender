@@ -1,8 +1,8 @@
 # AL-AI Engine - Foundation Prototype
 
-This service is Adam's Week 3 walking skeleton for the Agentic Lender AI
-subsystem. It exposes a stable integration contract for AL-Core while the real
-property model and multi-agent workflow are still being developed.
+This folder contains the standalone Week 1 listing-price baseline alongside
+the original Flask walking skeleton. The API exposes a stable integration
+contract for AL-Core; the trained baseline is not connected to the API yet.
 
 The current response is a reviewed **synthetic fixture**. It is not a trained
 valuation, a live LLM result, financial advice, or a lending decision. A human
@@ -20,6 +20,23 @@ underwriter always retains final authority.
 - `data/DATA_PROFILE.md` - verified first-pass profile of the downloaded data.
 - `../../shared/contracts/ai-schema.md` - AI request/response contract.
 - `../../docs/architecture/ai-engine.md` - current and target architecture.
+
+Week 1 model and handoff files:
+
+- [WEEK1_README.md](WEEK1_README.md) - model setup, training and prediction instructions.
+- `valuation_model.py` - dataset cleaning, baseline training and local prediction.
+- `tests/test_model.py` - cleaning, training validation and saved-model checks.
+- `requirements-model.txt` - direct model dependencies.
+- `requirements-week1-lock.txt` - pinned environment for the complete Week 1 suite.
+- `models/` - ignored local model artifacts; its `.gitignore` keeps binaries out of Git.
+- [MODEL_CARD.md](MODEL_CARD.md) - model design, evaluation and limitations.
+- [reports/baseline_metrics.json](reports/baseline_metrics.json) - aggregate evaluation results and provenance hashes.
+- [reports/WEEK1_VERIFICATION.md](reports/WEEK1_VERIFICATION.md) - dated checks and delivery status.
+- [AGENT_APPROACH.md](AGENT_APPROACH.md) - proposed later committee architecture and integration constraints.
+- [AI_USE_DECLARATION.md](AI_USE_DECLARATION.md) - AI assistance and the dated review record.
+
+Raw CSVs, trained binaries and virtual environments stay local. The planning
+file `WEEK1_COMMIT_PLAN.md` is not part of the committed deliverable.
 
 ## Run locally
 
@@ -49,6 +66,10 @@ fixture. Non-JSON input is rejected. Real request validation, model inference
 and provider calls belong to later sprints.
 
 ## Test
+
+For all Week 1 tests, first follow [WEEK1_README.md](WEEK1_README.md) to install
+the model dependencies and train the saved baseline. The Flask requirements
+alone cover only the API fixture.
 
 ```bash
 source .venv/bin/activate
