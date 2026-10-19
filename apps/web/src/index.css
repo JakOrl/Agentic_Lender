@@ -135,3 +135,7 @@ tr:active .borders {
 .progressButton {
   @apply border-transparent bg-[#657E8D] pr-4 pl-4 pt-1.5 pb-1.5 cursor-pointer hover:text-white hover:font-bold active:bg-[#454C51];
 }
+
+.subheading {
+  @apply mb-2 mt-0 p-0 text-[#454C51];
+}
