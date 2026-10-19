@@ -5,14 +5,17 @@
 // in .env (not in git), the Admin SDK uses the local emulators automatically.
 //=============================================================================
 
-const admin = require('firebase-admin')
+const {initializeApp} = require('firebase-admin/app')
+const {getAuth} = require('firebase-admin/auth')
+const {getFirestore} = require('firebase-admin/firestore')
+
 
 //=====================
 // ID pulled from .env
 //=====================
-admin.initializeApp({ projectId: proccess.env.GCLOUD_PROJECT});
+initializeApp({ projectId: process.env.GCLOUD_PROJECT});
 
-const auth = admin.auth()
-const db = admin.firestore();   
+const auth = getAuth()
+const db = getFirestore();   
 
 module.exports = {auth, db};

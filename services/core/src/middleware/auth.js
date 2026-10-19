@@ -12,10 +12,10 @@ const ROLES = ['borrower', 'broker', 'underwriter'];
 //==============
 // Auth Function
 //==============
-async function authenticate(res, res, next){
+async function authenticate(req, res, next){
     // Reading the header for auth token -> 'bearer <token>'
-    const header = req.header.authorization || '';
-    if (!header.startsWith('bearer')){
+    const header = req.headers.authorization || '';
+    if (!header.startsWith('Bearer ')){
         return res.status(401).json({ error: 'Missing or malformed authentication header'})
     }
     const token = header.slice(7);
@@ -64,7 +64,7 @@ async function authenticate(res, res, next){
 //===================================================================
 
 function requireRole(...allowed){
-    return (res, req, next) =>{
+    return (req, res, next) =>{
         if (!req.user || !allowed.includes(req.user.role)){
             return res.status(403).json({ error: 'Not allowed for this role'});
         }
