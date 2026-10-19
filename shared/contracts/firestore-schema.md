@@ -84,6 +84,11 @@ Applied → AI_Deliberated → Underwriter_Approved → Funded → Closed
 | `modelVersion` | string | |
 | `createdAt` | timestamp | |
 
+### `meta/brokerAssignment`
+| Field | Type | Notes |
+|---|---|---|
+| `nextIndex` | number | Whose turn is next in the broker round robin. Managed by Core only. |
+
 ### `AgentReport`
 One grouped document per application (not one per agent) — holds all 4 agent outputs together.
 
