@@ -28,14 +28,15 @@ class MainActivity : ComponentActivity() {
                     val navController = rememberNavController()
                     NavHost(
                         navController = navController,
-                        startDestination = "login",
+                        startDestination = "property_checker",
                         modifier = Modifier.padding(innerPadding)
                     ) {
-                        composable("login") { LoginScreen() }
+                        composable("login") { LoginScreen(navController) }
                         composable("application_form") { ApplicationFormScreen() }
-                        composable("property_checker") { PropertyCheckerScreen() }
+                        composable("property_checker") { PropertyCheckerScreen(navController) }
                         composable("valuation_status") { ValuationStatusScreen() }
                         composable("application_timeline") { ApplicationTimelineScreen() }
+
                     }
                 }
             }
