@@ -34,6 +34,10 @@ Core verifies the token, then looks up the caller's role.
 **Test accounts**
 Seed logins for each role are listed in the group chat and loaded with
 `firebase emulators:start --import=./seed --export-on-exit`.
+
+### `GET /me`
+Returns the logged-in user: `{ "uid": "...", "role": "borrower", "email": "..." }`.
+Any role. Use it to check that login and the token work. `401` if the token is missing or invalid.
  
 ## Applications
 
