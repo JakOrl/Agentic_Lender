@@ -129,7 +129,7 @@ tr:active .borders {
 }
 
 .navbarLink {
-  @apply underline hover:text-lg hover:text-white active:text-[18px] focus:text-white focus:text-lg;
+  @apply hover:text-lg hover:text-white active:text-[18px];
 }
 
 .progressButton {
