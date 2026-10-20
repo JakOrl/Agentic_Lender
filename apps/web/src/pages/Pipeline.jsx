@@ -15,6 +15,7 @@ export default function Pipeline() {
     <div>
       <h1>Origination Pipeline</h1>
 
+      <p className="subheading">click on a loan application below</p>
       <table className="border-collapse">
         <thead>
           <tr>
