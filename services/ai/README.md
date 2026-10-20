@@ -1,12 +1,9 @@
 # AL-AI Engine - Foundation Prototype
 
-This folder contains the standalone Week 1 listing-price baseline alongside
-the original Flask walking skeleton. The API exposes a stable integration
-contract for AL-Core; the trained baseline is not connected to the API yet.
-
-The current response is a reviewed **synthetic fixture**. It is not a trained
-valuation, a live LLM result, financial advice, or a lending decision. A human
-underwriter always retains final authority.
+The API now runs the Week 2 service model and four deterministic report
+components. The Week 1 baseline and explicit synthetic fixture are preserved.
+See [WEEK2_README.md](WEEK2_README.md) for setup, assumptions and handoffs.
+Every recommendation requires human review; use synthetic coursework inputs.
 
 ## Included
 
@@ -38,14 +35,23 @@ Week 1 model and handoff files:
 Raw CSVs, trained binaries and virtual environments stay local. The planning
 file `WEEK1_COMMIT_PLAN.md` is not part of the committed deliverable.
 
+Week 2 files: `service_model.py` trains/loads the coarse-category model;
+`committee.py` validates inputs and builds the four sections; their tests and
+`tests/test_week2_api.py` check numerical and API behaviour.
+`reports/week2_metrics.json` contains aggregate evaluation evidence;
+[WEEK2_COMMIT_PLAN.md](WEEK2_COMMIT_PLAN.md) describes the local review split.
+The proposed BER rule is in `../../shared/contracts/green-mortgage-rule.md`.
+
 ## Run locally
 
 From `services/ai`:
 
 ```bash
-python3 -m venv .venv
+python3.11 -m venv .venv
 source .venv/bin/activate
-python -m pip install -r requirements.txt
+python -m pip install -r requirements-week1-lock.txt
+python valuation_model.py --data data/raw/daft_housing_data.csv
+python service_model.py --data data/raw/daft_housing_data.csv
 python app.py
 ```
 
@@ -61,15 +67,14 @@ curl -X POST http://127.0.0.1:5001/valuate \
   --data @examples/example_request.json
 ```
 
-During this foundation phase, any JSON object receives the same deterministic
-fixture. Non-JSON input is rejected. Real request validation, model inference
-and provider calls belong to later sprints.
+Default mode validates the contract and returns model output. Explicit
+`AI_MODE=fixture` keeps the original fixed response. See the Week 2 README
+for missing-model handling and opt-in startup fallback. No providers are called.
 
 ## Test
 
-For all Week 1 tests, first follow [WEEK1_README.md](WEEK1_README.md) to install
-the model dependencies and train the saved baseline. The Flask requirements
-alone cover only the API fixture.
+The setup above trains both saved models before the complete test suite.
+The Flask-only `requirements.txt` supports explicit fixture mode only.
 
 ```bash
 source .venv/bin/activate

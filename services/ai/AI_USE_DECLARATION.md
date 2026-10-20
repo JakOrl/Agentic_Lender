@@ -35,3 +35,8 @@ Week 2 committee assistance: the same Codex session generated `committee.py`,
 `tests/test_committee.py` and `shared/contracts/green-mortgage-rule.md`.
 Numerical thresholds and BER eligibility are labelled prototype proposals;
 no live market research, applied discount or team approval is claimed.
+
+Week 2 API/handoff assistance: OpenAI Codex (`gpt-6.1-sol`) generated the
+`app.py` integration, `tests/test_week2_api.py`, fixture-test mode adjustment,
+AI contract and README/commit-plan updates. No new code comments were added.
+Local tests and HTTP checks are assistant-run evidence, not Adam's review.
