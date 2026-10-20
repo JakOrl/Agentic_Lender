@@ -50,7 +50,7 @@ function Sidebar() {
           <img src="/default-avatar-profile-icon.png" alt="default avatar" className="size-24 rounded-full object-cover mb-0" />
         </li>
 
-        <hr className="text-[#111111] mt-0 mb-7"/>
+        <hr className="text-[#111111] mt-0 mb-8 border-2"/>
 
         <li><NavItem to="/pipeline">Pipeline</NavItem></li>
         <li><Arrow /></li>
@@ -64,7 +64,7 @@ function Sidebar() {
         <li><NavItem to={lastId && `/decision-action/${lastId}`}>Decision Action</NavItem></li>
       </ul>
 
-      <hr className="text-[#111111] mt-10 mb-5"/>
+      <hr className="text-[#111111] mt-10 mb-5 border-2"/>
 
       <NavItem to={`/login`}>log out</NavItem>
     </nav>

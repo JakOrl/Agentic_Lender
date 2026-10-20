@@ -34,7 +34,7 @@ export default function Signup() {
         <button className="progressButton" onClick={() => navigate(`/pipeline`)}>Sign Up</button>
       </div>
       
-      <div><a href="/login" className="login_signup_switch">Create an account</a></div>
+      <div><a href="/login" className="login_signup_switch">Login</a></div>
     
     </div>
   );
