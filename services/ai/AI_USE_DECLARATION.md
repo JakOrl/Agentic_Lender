@@ -30,3 +30,8 @@ report `reports/week2_metrics.json`. Adam authorised direct local editing
 with no new code comments. This records assistance, not manual authorship,
 personal understanding, module permission or team agreement. Raw data and
 both trained model binaries remain outside Git.
+
+Week 2 committee assistance: the same Codex session generated `committee.py`,
+`tests/test_committee.py` and `shared/contracts/green-mortgage-rule.md`.
+Numerical thresholds and BER eligibility are labelled prototype proposals;
+no live market research, applied discount or team approval is claimed.
