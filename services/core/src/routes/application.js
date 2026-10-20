@@ -1,0 +1,119 @@
+//===================================
+// Loan application validation routes
+//===================================
+
+const express = require('express');
+const {db} = require('../firebase');
+const {authenticate, requireRole} = require('../middleware/auth');
+const {assignBroker} = require('../assignBroker');
+
+const router = express.Router();
+
+//========================================
+// Function with the validation logic
+//========================================
+function validateApplication(body){
+    const errors = [];
+
+    if (typeof body.propertyId !== 'string' || body.propertyId.trim() === '') {
+        errors.push('propertyId is required');
+    }
+    if (typeof body.requestedAmount !== 'number' || body.requestedAmount <= 0) {
+        errors.push('requestedAmount must be a number greater than 0');
+    }
+    if (!Number.isInteger(body.termYears) || body.termYears <= 0) {
+        errors.push('termYears must be a whole number greater than 0');
+    }
+    if (typeof body.grossAnnualIncome !== 'number' || body.grossAnnualIncome <= 0) {
+        errors.push('grossAnnualIncome must be a number greater than 0');
+    }
+    if (typeof body.existingDebt !== 'number' || body.existingDebt < 0) {
+        errors.push('existingDebt must be a number, 0 or more');
+    }
+    if (typeof body.deposit !== 'number' || body.deposit < 0) {
+        errors.push('deposit must be a number, 0 or more');
+    }
+    return errors;
+}
+//====================================
+// Receives the application data and validates
+//====================================
+router.post('/', authenticate, requireRole('borrower'), async(req, res, next) => {
+    try{
+        // parse data
+        const body = req.body || {};
+        const errors = validateApplication(body);
+        // error handler
+        if (errors.length > 0){
+            return res.status(400).json({error: errors.join(', ')});
+        }
+        // check for property, and if property is owned by borrower
+        const propertySnap = await db.collection('properties').doc(body.propertyId).get();
+        if (!propertySnap.exists){
+            return res.status(404).json({error: 'property not found'});
+        }
+        if (propertySnap.data().borrowerId != req.user.uid){
+            return res.status(403).json({error: 'You can only apply to your own properties'});
+        }
+
+        // Assign broker to application
+        const brokerId = await assignBroker();
+        const now = new Date().toISOString();
+        const ref = db.collection('applications').doc();
+
+        // populate application
+        const application = {
+            applicationId: ref.id,
+            borrowerId: req.user.uid,
+            propertyId: body.propertyId,
+            brokerId: brokerId,
+            underwriterId: null,
+            requestedAmount: body.requestedAmount,
+            termYears: body.termYears,
+            grossAnnualIncome: body.grossAnnualIncome,
+            existingDebt: body.existingDebt,
+            deposit: body.deposit,
+            status: 'Applied',
+            createdAt: now,
+            updatedAt: now,
+        };
+        
+        await ref.set(application);
+        return res.status(201).json({
+            applicationId: application.applicationId,
+            status: application.status,
+            createdAt: application.createdAt,
+        });
+    } catch (err){
+        return next(err);
+    }
+});
+
+//===========================================
+// Gives the application data, for broker and/or underwriter
+//===========================================
+router.get('/:id', authenticate, async(req, res, next) =>{
+    try{
+        // check if application is in db
+        const snap = await db.collection('applications').doc(req.params.id).get();
+        if (!snap.exists){
+            return res.status(404).json({error: 'application not found'});
+        }
+
+        const application = snap.data();
+        const {uid, role} = req.user;
+        // role checks and authorization to view
+        if (role === 'borrower' && application.borrowerId !== uid){
+            return res.status(403).json({error: 'Not allowed to view this application'});
+        }
+        if (role === 'broker' && application.brokerId !== uid){
+            return res.status(403).json({error: 'Not allowed to view this application'});
+        }
+        // if not borrower or broker, must be underwriter therefore permitted to view
+        return res.json(application);
+    } catch (err){
+        return next(err);
+    }
+});
+
+module.exports = router;

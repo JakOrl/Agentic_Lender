@@ -19,7 +19,6 @@ app.get('/health', (req, res) =>{
     res.json({ status:'ok'});
 });
 
-module.exports = app;
 
 //=======================================================
 // Current user check
@@ -29,6 +28,15 @@ module.exports = app;
 app.get('/me', authenticate, (req, res) =>{
     res.json(req.user);
 });
+
+//=======================================================
+// Properties handler, takes properties data via /post 
+// returns properties from db via /get
+// validates and authorises based on uid, please view
+// documentation
+//=======================================================
+app.use('/properties', require('./routes/properties'));
+app.use('/applications', require('./routes/application'));
 
 //========================================================
 // Error Handler
@@ -40,3 +48,4 @@ app.use((err, req, res, next) =>{
     res.status(500).json({error: 'Internal server error'});
 });
 
+module.exports = app;

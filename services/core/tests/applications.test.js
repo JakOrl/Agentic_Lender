@@ -1,0 +1,198 @@
+//=======================================
+// Test file for checking if properties registers and applications work
+//=======================================
+
+require('dotenv').config();
+const {test, before, after} = require('node:test');
+const assert = require('node:assert');
+const request = require('supertest');
+const app = require('../src/app');
+const {db} = require('../src/firebase');
+
+const AUTH_URL = `http://${process.env.FIREBASE_AUTH_EMULATOR_HOST}/identitytoolkit.googleapis.com/v1/accounts:signUp?key=fake-api-key`;
+
+const goodProperty = { county: 'Cork', sizeSqm: 95, bedrooms: 3, propertyType: 'house', berRating: 'B2', askingPrice: 300000 };
+const goodApplication = { requestedAmount: 280000, termYears: 30, grossAnnualIncome: 65000, existingDebt: 400, deposit: 35000 };
+
+let borrowerA, borrowerB, brokerA, brokerB, underwriter;
+let brokerOrder;
+let propertyA, propertyB, app1, app2;
+
+async function createUser(role){
+    const email = `${role}${Date.now()}${Math.floor(Math.random() * 10000)}@test.com`;
+    // making sample profile
+    const res = await fetch(AUTH_URL, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({email, password: 'password123', returnSecureToken : true}),
+    });
+
+    const data = await res.json();
+    if (role !== 'borrower'){
+        await db.collection('users').doc(data.localId).set({
+            userId: data.localId,
+            role,
+            email,
+            createdAt: new Date().toISOString(),
+        });
+    }
+    return {uid: data.localId, token: data.idToken, email}
+}
+
+function auth(user){
+    return {Authorization: `Bearer ${user.token}`};
+}
+
+before(async () =>{
+    const staff = await db.collection('users').where('role', 'in', ['broker', 'underwriter']).get();
+    const batch = db.batch();
+    staff.docs.forEach((doc) => batch.delete(doc.ref));
+    batch.delete(db.collection('meta').doc('brokerAssignment'));
+    await batch.commit();
+
+    borrowerA = await createUser('borrower');
+    borrowerB = await createUser('borrower');
+    brokerA = await createUser('broker');
+    brokerB = await createUser('broker');
+    underwriter = await createUser('underwriter');
+
+    brokerOrder = [brokerA, brokerB].sort((x, y) => (x.uid < y.uid ? -1 : 1));
+});
+
+after(async ()=>{
+    await db.terminate();
+});
+
+//================================
+// Test cases: No comments, self explanatory
+//================================
+test('borrower creates a property and gets 201', async () => {
+    const res = await request(app).post('/properties').set(auth(borrowerA)).send(goodProperty);
+    assert.strictEqual(res.status, 201);
+    assert.strictEqual(res.body.borrowerId, borrowerA.uid);
+    assert.ok(res.body.propertyId);
+    propertyA = res.body.propertyId;
+
+    const resB = await request(app).post('/properties').set(auth(borrowerB)).send(goodProperty);
+    assert.strictEqual(resB.status, 201);
+    propertyB = resB.body.propertyId;
+});
+
+test('property with a bad BER rating gets 400', async () => {
+    const res = await request(app).post('/properties').set(auth(borrowerA)).send({ ...goodProperty, berRating: 'Z9' });
+    assert.strictEqual(res.status, 400);
+});
+
+test('broker cannot create a property, gets 403', async () => {
+    const res = await request(app).post('/properties').set(auth(brokerA)).send(goodProperty);
+    assert.strictEqual(res.status, 403);
+});
+
+test('borrower creates an application and gets 201 Applied', async () => {
+    const res = await request(app).post('/applications').set(auth(borrowerA)).send({ ...goodApplication, propertyId: propertyA });
+    assert.strictEqual(res.status, 201);
+    assert.strictEqual(res.body.status, 'Applied');
+    assert.ok(res.body.applicationId);
+    assert.ok(res.body.createdAt.endsWith('Z'));
+    assert.ok(!isNaN(Date.parse(res.body.createdAt)));
+    app1 = res.body.applicationId;
+});
+
+test('application with missing fields gets 400', async () => {
+    const res = await request(app).post('/applications').set(auth(borrowerA)).send({ propertyId: propertyA, requestedAmount: 280000 });
+    assert.strictEqual(res.status, 400);
+});
+
+test('application for a property that does not exist gets 404', async () => {
+    const res = await request(app).post('/applications').set(auth(borrowerA)).send({ ...goodApplication, propertyId: 'nope' });
+    assert.strictEqual(res.status, 404);
+});
+
+test('application on another borrower\'s property gets 403', async () => {
+    const res = await request(app).post('/applications').set(auth(borrowerA)).send({ ...goodApplication, propertyId: propertyB });
+    assert.strictEqual(res.status, 403);
+});
+
+test('broker cannot create an application, gets 403', async () => {
+    const res = await request(app).post('/applications').set(auth(brokerA)).send({ ...goodApplication, propertyId: propertyA });
+    assert.strictEqual(res.status, 403);
+});
+
+test('brokers are assigned round robin', async () => {
+    const res = await request(app).post('/applications').set(auth(borrowerB)).send({ ...goodApplication, propertyId: propertyB });
+    assert.strictEqual(res.status, 201);
+    app2 = res.body.applicationId;
+
+    const first = (await db.collection('applications').doc(app1).get()).data();
+    const second = (await db.collection('applications').doc(app2).get()).data();
+    assert.strictEqual(first.brokerId, brokerOrder[0].uid);
+    assert.strictEqual(second.brokerId, brokerOrder[1].uid);
+});
+
+test('owner borrower can read their application', async () => {
+    const res = await request(app).get(`/applications/${app1}`).set(auth(borrowerA));
+    assert.strictEqual(res.status, 200);
+    assert.strictEqual(res.body.applicationId, app1);
+    assert.strictEqual(res.body.borrowerId, borrowerA.uid);
+    assert.strictEqual(res.body.propertyId, propertyA);
+    assert.strictEqual(res.body.underwriterId, null);
+    assert.strictEqual(res.body.status, 'Applied');
+});
+
+test('another borrower cannot read the application, gets 403', async () => {
+    const res = await request(app).get(`/applications/${app1}`).set(auth(borrowerB));
+    assert.strictEqual(res.status, 403);
+});
+
+test('assigned broker can read the application', async () => {
+    const res = await request(app).get(`/applications/${app1}`).set(auth(brokerOrder[0]));
+    assert.strictEqual(res.status, 200);
+});
+
+test('unassigned broker cannot read the application, gets 403', async () => {
+    const res = await request(app).get(`/applications/${app1}`).set(auth(brokerOrder[1]));
+    assert.strictEqual(res.status, 403);
+});
+
+test('underwriter can read any application', async () => {
+    const res1 = await request(app).get(`/applications/${app1}`).set(auth(underwriter));
+    const res2 = await request(app).get(`/applications/${app2}`).set(auth(underwriter));
+    assert.strictEqual(res1.status, 200);
+    assert.strictEqual(res2.status, 200);
+});
+
+test('application that does not exist gets 404', async () => {
+    const res = await request(app).get('/applications/nope').set(auth(underwriter));
+    assert.strictEqual(res.status, 404);
+});
+
+test('owner borrower can read their property', async () => {
+    const res = await request(app).get(`/properties/${propertyA}`).set(auth(borrowerA));
+    assert.strictEqual(res.status, 200);
+    assert.strictEqual(res.body.county, 'Cork');
+});
+
+test('another borrower cannot read the property, gets 403', async () => {
+    const res = await request(app).get(`/properties/${propertyA}`).set(auth(borrowerB));
+    assert.strictEqual(res.status, 403);
+});
+
+test('assigned broker can read the property', async () => {
+    const res = await request(app).get(`/properties/${propertyA}`).set(auth(brokerOrder[0]));
+    assert.strictEqual(res.status, 200);
+});
+
+test('unassigned broker cannot read the property, gets 403', async () => {
+    const res = await request(app).get(`/properties/${propertyA}`).set(auth(brokerOrder[1]));
+    assert.strictEqual(res.status, 403);
+});
+
+test('underwriter can read any property', async () => {
+    const res = await request(app).get(`/properties/${propertyB}`).set(auth(underwriter));
+    assert.strictEqual(res.status, 200);
+});
+
+test('property that does not exist gets 404', async () => {
+    const res = await request(app).get('/properties/nope').set(auth(underwriter));
+    assert.strictEqual(res.status, 404);
+});
