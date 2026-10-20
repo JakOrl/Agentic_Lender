@@ -135,3 +135,31 @@ tr:active .borders {
 .progressButton {
   @apply border-transparent bg-[#657E8D] pr-4 pl-4 pt-1.5 pb-1.5 cursor-pointer hover:text-white hover:font-bold active:bg-[#454C51];
 }
+
+.subheading {
+  @apply mb-2 mt-0 p-0 text-[#454C51];
+}
+
+.input {
+  @apply bg-[#b15252] pl-5 pt-1.5 pb-1.5 mt-5 flex
+}
+
+.input_image {
+  @apply size-6
+}
+
+.input_text {
+  @apply ml-5 mr-3 pl-1 pr-4 text-[#111111] cursor-text
+}
+
+.login_signup_switch {
+  @apply text-xs text-[#657E8D] underline cursor-pointer hover:text-white mt-1.5
+}
+
+.radio {
+  @apply mr-1.5 cursor-pointer
+}
+
+.radio_text {
+  @apply cursor-pointer
+}
