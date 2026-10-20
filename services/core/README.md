@@ -12,7 +12,11 @@ Owner: Jakub
 | `src/app.js` | Builds the Express app: CORS, JSON parsing, the routes and the error handler. Does not start the server, so tests can load it. |
 | `src/firebase.js` | Connects Core to Firebase Auth and Firestore. Uses the local emulators when the emulator settings in `.env` are set. |
 | `src/middleware/auth.js` | `authenticate` checks the login token, finds the user's role (creating new users as `borrower`) and attaches them to the request. `requireRole` limits a route to certain roles. |
-| `tests/` | Automated tests, run with `npm test`. `auth.test.js` covers COR-01. |
+| `src/routes/properties.js` | `POST /properties` and `GET /properties/:id`. |
+| `src/routes/applications.js` | `POST /applications` and `GET /applications/:id`. |
+| `src/assignBroker.js` | Picks the next broker by round robin, using the `meta/brokerAssignment` counter. |
+| `tests/auth.test.js` | Tests for COR-01, login tokens and roles. |
+| `tests/applications.test.js` | Tests for COR-02. Seeds borrowers, brokers and an underwriter, then tests every property and application route. |
 | `.env.example` | The settings Core needs. Copy it to `.env` and keep `.env` out of Git. |
 | `package.json` | Dependencies and scripts (`dev`, `start`, `test`). |
 
@@ -20,7 +24,7 @@ Owner: Jakub
 
 1. `npm install`
 2. Copy `.env.example` to `.env`
-3. Start the Firebase emulators from the `firebase` folder: `firebase emulators:start`
+3. Start the Firebase emulators from the repo root: `firebase emulators:start`
 4. `npm run dev`. Core runs on http://localhost:5000
 
 ## Routes so far
@@ -29,15 +33,64 @@ Owner: Jakub
 |---|---|---|
 | `GET /health` | Anyone | Returns `{ "status": "ok" }` |
 | `GET /me` | Any logged-in user | Returns the caller's `uid`, `role` and `email` |
+| `POST /properties` | Borrower | Creates a property owned by the caller |
+| `GET /properties/:id` | Any logged-in user | Borrowers see their own, brokers see properties on their assigned applications, underwriters see all |
+| `POST /applications` | Borrower | Creates an application on one of the caller's properties. A broker is assigned automatically by round robin |
+| `GET /applications/:id` | Any logged-in user | Borrowers see their own, brokers see their assigned ones, underwriters see all |
 
 The full planned API is in `shared/contracts/api-contract.md`.
 
 ## Tests
 
-With the emulators running:
+Run with the emulators running, from `services/core`:
 
 ```
 npm test
 ```
 
-Expect 5 passing tests.
+Expect 26 passing tests.
+
+### `auth.test.js` (COR-01, 5 tests)
+
+| Test | Expected |
+|---|---|
+| No token | 401 |
+| Invalid token | 401 |
+| `requireRole` with a role that is not allowed | 403 |
+| Valid emulator token, new user | 200, user auto-created as `borrower` |
+| `requireRole` with an allowed role | Request passes through |
+
+### `applications.test.js` (COR-02, 21 tests)
+
+Before it runs, this file deletes all broker and underwriter `users` docs and the round robin counter, then creates 2 borrowers, 2 brokers and 1 underwriter. Run it before seeding the team's fixed staff logins, or re-import the seed afterwards.
+
+**Properties**
+
+| Test | Expected |
+|---|---|
+| Borrower creates a property | 201, `borrowerId` is the caller |
+| Bad BER rating | 400 |
+| Broker tries to create a property | 403 |
+| Owner reads their property | 200 |
+| Another borrower reads it | 403 |
+| Assigned broker reads it | 200 |
+| Unassigned broker reads it | 403 |
+| Underwriter reads any property | 200 |
+| Property does not exist | 404 |
+
+**Applications**
+
+| Test | Expected |
+|---|---|
+| Borrower creates an application | 201, status `Applied`, UTC `createdAt` |
+| Missing fields | 400 |
+| Property does not exist | 404 |
+| Property belongs to another borrower | 403 |
+| Broker tries to create an application | 403 |
+| Two applications in a row | Assigned to broker 1, then broker 2 |
+| Owner reads their application | 200, fields match |
+| Another borrower reads it | 403 |
+| Assigned broker reads it | 200 |
+| Unassigned broker reads it | 403 |
+| Underwriter reads any application | 200 |
+| Application does not exist | 404 |

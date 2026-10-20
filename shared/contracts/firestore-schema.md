@@ -63,7 +63,7 @@ Applied → AI_Deliberated → Underwriter_Approved → Funded → Closed
 | `applicationId` | string | |
 | `borrowerId` | string | ref → `User` |
 | `propertyId` | string | ref → `Property` |
-| `brokerId` | string | ref → `User`, nullable |
+| `brokerId` | string | ref → `User`, assigned by Core on creation (round robin), null only if no brokers exist |
 | `underwriterId` | string | ref → `User`, nullable until assigned |
 | `requestedAmount` | number | |
 | `termYears` | number | |
@@ -83,6 +83,11 @@ Applied → AI_Deliberated → Underwriter_Approved → Funded → Closed
 | `confidenceRange` | [number, number] | low/high bound |
 | `modelVersion` | string | |
 | `createdAt` | timestamp | |
+
+### `meta/brokerAssignment`
+| Field | Type | Notes |
+|---|---|---|
+| `nextIndex` | number | Whose turn is next in the broker round robin. Managed by Core only. |
 
 ### `AgentReport`
 One grouped document per application (not one per agent) — holds all 4 agent outputs together.
@@ -128,6 +133,13 @@ One grouped document per application (not one per agent) — holds all 4 agent o
 | `tokenId` | string | on-chain token/contract reference |
 | `mintedAt` | timestamp | |
 | `status` | string | mirrors `LoanApplication.status` for `Funded`/`Closed` |
+
+### `meta/brokerAssignment`
+Internal counter used by Core for round robin broker assignment. Not read by Mobile or Web.
+
+| Field | Type | Notes |
+|---|---|---|
+| `nextIndex` | number | Increases by 1 each time an application is created. Core sorts broker UIDs and picks `nextIndex % brokerCount`. |
 
 ---
 

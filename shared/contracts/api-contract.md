@@ -44,6 +44,7 @@ Any role. Use it to check that login and the token work. `401` if the token is m
 ### `POST /applications`
 Borrower submits a new application. Called from AL-Mobile.
 Role: `borrower` only. The `borrowerId` is taken from the login token. The `propertyId` must be a property this borrower created with `POST /properties`.
+Core assigns a broker automatically when the application is created, using round robin across all users with the `broker` role. `brokerId` is only `null` if no brokers exist. `underwriterId` starts as `null`.
 
 **Request**
 ```json
@@ -65,6 +66,8 @@ Role: `borrower` only. The `borrowerId` is taken from the login token. The `prop
   "createdAt": "2026-10-10T09:00:00Z"
 }
 ```
+
+**Errors:** `400` invalid or missing field, `401` no or bad token, `403` caller is not a borrower or the property is not theirs, `404` property not found.
 
 ### `GET /applications/:id`
 Fetch a single application. Used by Mobile (own application) and Web (dossier view).
