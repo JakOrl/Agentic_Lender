@@ -21,3 +21,12 @@ The assistant checked the 23-test suite after bringing main into AL_AI and
 updated documentation status for this local part-two commit. No runtime code
 or code comments were changed in part two. The personal review statement
 above remains the record dated 13 October; it is not extended to later changes.
+
+## Week 2 service model — 20 October 2026
+
+OpenAI Codex (`gpt-6.1-sol`, verified in this session's metadata) generated
+`service_model.py`, `tests/test_service_model.py` and the aggregate training
+report `reports/week2_metrics.json`. Adam authorised direct local editing
+with no new code comments. This records assistance, not manual authorship,
+personal understanding, module permission or team agreement. Raw data and
+both trained model binaries remain outside Git.

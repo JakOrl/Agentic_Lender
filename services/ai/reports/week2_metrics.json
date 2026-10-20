@@ -1,0 +1,24 @@
+{
+  "model_version": "listing-coarse-rf-2.0.0",
+  "source_sha256": "d4c1ea0be20fa1b6b4720dcdea92fb8bda22b209efc4174689ff319f4d40ec4c",
+  "artifact_sha256": "c7e7449928956a5981bdc20581faef02bdc17104e6951fba3e9e2c952e64bd10",
+  "artifact_bytes": 4270404,
+  "cleaned_rows": 8073,
+  "excluded_unmapped_rows": 101,
+  "train_rows": 4790,
+  "calibration_rows": 1591,
+  "test_rows": 1591,
+  "group_overlap": 0,
+  "split_seeds": [
+    42,
+    43
+  ],
+  "model": {
+    "mae_eur": 123806.59877600854,
+    "rmse_eur": 206663.598251127,
+    "r_squared": 0.6439645669842353
+  },
+  "interval_radius_eur": 280794.9852649928,
+  "nominal_coverage": 0.9,
+  "held_out_coverage": 0.8988057825267127
+}
