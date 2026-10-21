@@ -4,8 +4,7 @@ import math
 from uuid import uuid4
 
 from service_model import InvalidInput
-
-ELIGIBLE_BER = {"A1", "A2", "A3", "B1", "B2", "B3"}
+from valuation_model import BERS
 
 
 def number(obj, key, low, high, whole=False):
@@ -29,7 +28,8 @@ def validate_input(payload):
         if not isinstance(p.get(key), str) or not 1 <= len(p[key].strip()) <= 100:
             raise InvalidInput(f"{key} must be a nonempty string")
     prop = {k: p[k] for k in ("propertyId", "county", "propertyType", "berRating")}
-    prop["berRating"] = prop["berRating"].strip().upper()
+    if prop["berRating"] not in BERS:
+        raise InvalidInput("berRating must match the Core contract")
     for key, low, high, whole in (("sizeSqm", 20, 600, False), ("bedrooms", 1, 10, True), ("askingPrice", 50000, 3000000, False)):
         prop[key] = number(p, key, low, high, whole)
     app = {}
@@ -88,14 +88,11 @@ def underwriting(payload, affordability, valuation, market):
     declined = affordability["recommendation"] == "Decline" or valuation["verifiedLtv"] > 0.9
     decision = "Decline" if declined else "Conditionally_Approve"
     gap = max(0, p["askingPrice"] - a["requestedAmount"] - a["deposit"])
-    eligible = p["berRating"] in ELIGIBLE_BER
     conditions = [{"type": name, "description": description} for name, description in (
         ("income_and_liabilities", "Verify income, debt service and living costs"),
         ("professional_valuation", "Obtain an independent current property valuation"),
         ("market_evidence", "Obtain dated current market evidence"),
         ("underwriter_signoff", "Only an authorised human underwriter makes the final decision"))]
-    if eligible:
-        conditions.append({"type": "ber_verification", "description": "Verify property-matched official BER proof before any discount"})
     if gap > 0.01:
         conditions.append({"type": "funding_gap", "description": f"Resolve EUR {gap:.2f} purchase funding shortfall and transaction costs"})
     summary = "Prototype risk threshold exceeded; human review required" if declined else "Conditional on verified income, valuation and market evidence"
@@ -105,8 +102,6 @@ def underwriting(payload, affordability, valuation, market):
     if valuation["verifiedLtv"] > 0.9:
         flags.append("Model-based LTV exceeds prototype 90% limit")
     return {"recommendation": decision, "notes": summary, "approvalLikelihood": 0.0, "approvalLikelihoodAvailable": False,
-            "greenMortgageEligibleProvisional": eligible, "baselineApr": 4.0, "proposedGreenDiscountBasisPoints": 25 if eligible else 0,
-            "illustrativeDiscountedApr": 3.75 if eligible else 4.0, "greenDiscountApplied": False,
             "fundingGap": round(gap, 2), "riskFlags": flags}, {
             "decision": decision, "reasoningSummary": summary, "conditions": conditions, "humanReviewRequired": True}
 

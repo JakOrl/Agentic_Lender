@@ -39,7 +39,9 @@ class Week2ApiTests(unittest.TestCase):
         self.assertEqual(self.client.post("/valuate", json={"x": "a" * 70000}).status_code, 413)
         for section, key, value in (("property", "bedrooms", True), ("property", "county", "Mars"),
                 ("property", "sizeSqm", float("nan")), ("property", "propertyType", "Detached"),
-                ("property", "berRating", []), ("application", "termYears", 2.5),
+                ("property", "berRating", []), ("property", "berRating", "Unknown"),
+                ("property", "berRating", "invalid"), ("property", "berRating", "b2"),
+                ("property", "berRating", " B2 "), ("application", "termYears", 2.5),
                 ("application", "existingDebt", -1), ("application", "requestedAmount", 10**100),
                 ("application", "netMonthlyIncome", 1000000)):
             payload = deepcopy(self.payload)

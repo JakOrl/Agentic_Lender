@@ -31,9 +31,9 @@ class CommitteeTests(unittest.TestCase):
         for changes in ({"grossAnnualIncome": 10000}, {"netMonthlyIncome": 1000, "monthlyLivingCosts": 1500}):
             self.assertEqual(affordability_check({**a, **changes})["recommendation"], "Decline")
 
-    def test_complete_advisory_report_and_ber_boundaries(self):
+    def test_complete_advisory_report_without_green_mortgage_logic(self):
         self.payload["application"].update(requestedAmount=100000, grossAnnualIncome=100000, deposit=310000)
-        for rating, eligible in (("A2", True), ("B3", True), ("C1", False), ("Unknown", False)):
+        for rating in ("A1", "A2", "A3", "B1", "B2", "B3", "C1", "C2", "C3", "D1", "D2", "E1", "E2", "F", "G"):
             self.payload["property"]["berRating"] = rating
             body = build_report(self.payload, self.valuer)
             self.assertEqual(body["committeeDecision"]["decision"], "Conditionally_Approve")
@@ -41,8 +41,9 @@ class CommitteeTests(unittest.TestCase):
             self.assertEqual(len(body["workflowTrace"]), 4)
             self.assertEqual(body["agentReport"]["marketResearcher"]["evidenceStatus"], "placeholder_not_sourced")
             strategy = body["agentReport"]["underwritingStrategist"]
-            self.assertEqual(strategy["greenMortgageEligibleProvisional"], eligible)
-            self.assertFalse(strategy["greenDiscountApplied"])
+            self.assertTrue(set(strategy).isdisjoint({"greenMortgageEligibleProvisional", "baselineApr",
+                "proposedGreenDiscountBasisPoints", "illustrativeDiscountedApr", "greenDiscountApplied"}))
+            self.assertNotIn("ber_verification", [c["type"] for c in body["committeeDecision"]["conditions"]])
             self.assertFalse(strategy["approvalLikelihoodAvailable"])
 
     def test_decline_funding_gap_and_privacy_filter(self):

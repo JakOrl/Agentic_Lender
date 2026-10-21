@@ -22,21 +22,9 @@ updated documentation status for this local part-two commit. No runtime code
 or code comments were changed in part two. The personal review statement
 above remains the record dated 13 October; it is not extended to later changes.
 
-## Week 2 service model — 20 October 2026
+## Week 2 implementation
 
-OpenAI Codex (`gpt-6.1-sol`, verified in this session's metadata) generated
-`service_model.py`, `tests/test_service_model.py` and the aggregate training
-report `reports/week2_metrics.json`. Adam authorised direct local editing
-with no new code comments. This records assistance, not manual authorship,
-personal understanding, module permission or team agreement. Raw data and
-both trained model binaries remain outside Git.
-
-Week 2 committee assistance: the same Codex session generated `committee.py`,
-`tests/test_committee.py` and `shared/contracts/green-mortgage-rule.md`.
-Numerical thresholds and BER eligibility are labelled prototype proposals;
-no live market research, applied discount or team approval is claimed.
-
-Week 2 API/handoff assistance: OpenAI Codex (`gpt-6.1-sol`) generated the
-`app.py` integration, `tests/test_week2_api.py`, fixture-test mode adjustment,
-AI contract and README/commit-plan updates. No new code comments were added.
-Local tests and HTTP checks are assistant-run evidence, not Adam's review.
+OpenAI Codex (`gpt-6.1-sol`) generated `service_model.py`, `committee.py`,
+their tests and `reports/week2_metrics.json`, and updated `app.py`, API tests,
+the AI contract and service README. It also assisted with the review corrections.
+No new code comments were added.
