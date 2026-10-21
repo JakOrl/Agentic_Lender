@@ -5,7 +5,6 @@ __pycache__/
 
 # Raw/derived data and model artefacts stay local.
 data/*
-!data/README.md
 !data/DATA_PROFILE.md
 *.joblib
 *.pkl

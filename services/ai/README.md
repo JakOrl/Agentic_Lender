@@ -1,15 +1,12 @@
 # AI service
 
-Flask service for property valuation and affordability checks using the Core request fields.
+`app.py` exposes `GET /health` and `POST /valuate` on port 5001. It returns a property valuation, a four-section report and an advisory recommendation. `AI_MODE=fixture` selects the original synthetic response. Missing models return 503 unless startup fixture fallback is enabled; inference failures always return 503.
 
-- `valuation_model.py` cleans the property dataset and trains the original listing-price baseline.
-- `service_model.py` trains and loads the house/apartment model, returning an estimate, calibrated price range, model version, asking-price comparison and model-based LTV.
-- `committee.py` validates inputs and combines affordability, valuation, market and underwriting sections into one report with an advisory recommendation. BER values follow the Core contract.
-- `app.py` exposes `GET /health` and `POST /valuate` on port 5001. Model mode returns the calculated report; `AI_MODE=fixture` returns the original synthetic example. Missing models and inference failures return 503; startup fixture fallback requires `AI_ALLOW_FIXTURE_FALLBACK=true`.
-- `tests/` checks cleaning, model predictions, repayment maths, input validation, report structure and failure handling.
-- `data/` records the dataset source and profile; `reports/` contains aggregate evaluation results. Raw CSVs and trained files in `models/` stay local.
-- `requirements*.txt` lists dependencies; `examples/` contains sample request and fixture response JSON.
+- `valuation_model.py` cleans the data and trains the original baseline.
+- `service_model.py` trains and loads the house/apartment model, producing an estimate, calibrated range, version, asking-price comparison and model-based LTV.
+- `committee.py` validates Core inputs and combines affordability, valuation, market and underwriting results.
+- `tests/` checks the models, calculations, API and failure handling; `reports/` stores evaluation results.
 
-The model predicts 2024 advertised prices. Affordability uses illustrative 4% base/6% stress APRs, a 4x income limit and a 40% stressed debt-to-gross-income limit. Missing net income defaults to 65% of gross; missing monthly living costs default to EUR 1,500. Market evidence is unavailable and is labelled accordingly.
+Data comes from the [Ireland House Properties Dataset 2024](https://www.kaggle.com/datasets/adnankhalid007/ireland-house-properties-dataset-2024), with its publisher licence recorded as MIT. Inputs are county, floor area, bedrooms, property type and BER; the target is advertised price. `data/DATA_PROFILE.md` records cleaning and provenance. Raw data and trained models stay outside Git.
 
-Every recommendation requires human review. Core owns persistence and application status changes; this service does not write to the database.
+Affordability uses illustrative prototype rules. Market evidence is unavailable. Every recommendation requires human review; Core owns database writes and application status changes.
