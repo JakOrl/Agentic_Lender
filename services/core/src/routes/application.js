@@ -3,11 +3,13 @@
 //===================================
 
 const express = require('express');
-const {db} = require('../firebase');
+const {db, auth} = require('../firebase');
 const {authenticate, requireRole} = require('../middleware/auth');
 const {assignBroker} = require('../assignBroker');
 
 const router = express.Router();
+const STATUSES = ['Applied', 'AI_Deliberated', 'Underwriter_Approved', 'Funded', 'Closed', 'Declined'];
+
 
 //========================================
 // Function with the validation logic
@@ -85,6 +87,43 @@ router.post('/', authenticate, requireRole('borrower'), async(req, res, next) =>
             createdAt: application.createdAt,
         });
     } catch (err){
+        return next(err);
+    }
+});
+
+router.get('/', authenticate, async (req, res, next) => {
+    try {
+        const { uid, role } = req.user;
+        const { status } = req.query;
+
+        if (status !== undefined && !STATUSES.includes(status)) {
+            return res.status(400).json({ error: 'status is not a valid application status' });
+        }
+
+        let query = db.collection('applications');
+        if (role === 'borrower') {
+            query = query.where('borrowerId', '==', uid);
+        }
+        if (role === 'broker') {
+            query = query.where('brokerId', '==', uid);
+        }
+        if (status) {
+            query = query.where('status', '==', status);
+        }
+
+        const snap = await query.get();
+        const applications = snap.docs
+            .map((doc) => doc.data())
+            .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))
+            .map((a) => ({
+                applicationId: a.applicationId,
+                status: a.status,
+                requestedAmount: a.requestedAmount,
+                createdAt: a.createdAt,
+            }));
+
+        return res.json({ applications });
+    } catch (err) {
         return next(err);
     }
 });
