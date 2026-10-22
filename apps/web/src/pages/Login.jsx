@@ -7,7 +7,7 @@ export default function Login() {
     <div>
       <h1>Login</h1>
 
-      <div className="landing_inputs">
+      <form className="landing_inputs">
         <div className="input">
           <img src="/email.png" alt="envelope" className="input_image"/>
           <input type="email" className="input_text"/>
@@ -17,7 +17,7 @@ export default function Login() {
           <input type="password" className="input_text"/>
         </div>
         <a href="" className="login_signup_switch">Forgot Password?</a>
-      </div>
+      </form>
 
       <div className="mt-6">
         <button className="progressButton" onClick={() => navigate(`/pipeline`)}>Sign In</button>
