@@ -196,3 +196,53 @@ test('property that does not exist gets 404', async () => {
     const res = await request(app).get('/properties/nope').set(auth(underwriter));
     assert.strictEqual(res.status, 404);
 });
+
+function ids(res) {
+    return res.body.applications.map((a) => a.applicationId);
+}
+
+test('list without a token gets 401', async () => {
+    const res = await request(app).get('/applications');
+    assert.strictEqual(res.status, 401);
+});
+
+test('borrower list only shows their own applications', async () => {
+    const res = await request(app).get('/applications').set(auth(borrowerA));
+    assert.strictEqual(res.status, 200);
+    assert.deepStrictEqual(ids(res), [app1]);
+});
+
+test('broker list only shows applications assigned to them', async () => {
+    const resA = await request(app).get('/applications').set(auth(brokerOrder[0]));
+    const resB = await request(app).get('/applications').set(auth(brokerOrder[1]));
+    assert.strictEqual(resA.status, 200);
+    assert.deepStrictEqual(ids(resA), [app1]);
+    assert.deepStrictEqual(ids(resB), [app2]);
+});
+
+test('underwriter list shows all applications', async () => {
+    const res = await request(app).get('/applications').set(auth(underwriter));
+    assert.strictEqual(res.status, 200);
+    assert.ok(ids(res).includes(app1));
+    assert.ok(ids(res).includes(app2));
+});
+
+test('list items have the summary fields', async () => {
+    const res = await request(app).get('/applications').set(auth(borrowerA));
+    const item = res.body.applications[0];
+    assert.strictEqual(item.status, 'Applied');
+    assert.strictEqual(item.requestedAmount, 280000);
+    assert.ok(item.createdAt.endsWith('Z'));
+});
+
+test('underwriter can filter the list by status', async () => {
+    const applied = await request(app).get('/applications?status=Applied').set(auth(underwriter));
+    const funded = await request(app).get('/applications?status=Funded').set(auth(underwriter));
+    assert.ok(ids(applied).includes(app1));
+    assert.ok(!ids(funded).includes(app1));
+});
+
+test('invalid status filter gets 400', async () => {
+    const res = await request(app).get('/applications?status=Nope').set(auth(underwriter));
+    assert.strictEqual(res.status, 400);
+});
