@@ -19,6 +19,7 @@ Owner: Jakub
 | `tests/applications.test.js` | Tests for COR-02. Seeds borrowers, brokers and an underwriter, then tests every property and application route. |
 | `.env.example` | The settings Core needs. Copy it to `.env` and keep `.env` out of Git. |
 | `package.json` | Dependencies and scripts (`dev`, `start`, `test`). |
+| `scripts/seed.js` | Creates fixed test logins for every role, plus sample properties and applications, in the emulators. Run with `npm run seed`. |
 
 ## Setup
 
@@ -26,6 +27,20 @@ Owner: Jakub
 2. Copy `.env.example` to `.env`
 3. Start the Firebase emulators from the repo root: `firebase emulators:start`
 4. `npm run dev`. Core runs on http://localhost:5000
+
+## Test logins
+
+Start the emulators, then run `npm run seed`. Run it again after every emulator restart, and after `npm test`.
+
+| Email | Password | Role |
+|---|---|---|
+| borrower1@al.test | password123 | borrower |
+| borrower2@al.test | password123 | borrower |
+| broker1@al.test | password123 | broker |
+| broker2@al.test | password123 | broker |
+| underwriter1@al.test | password123 | underwriter |
+
+`broker1` is assigned `app_seed_1` and `app_seed_3`, and `broker2` is assigned `app_seed_2`. The underwriter sees all three.
 
 ## Routes so far
 
