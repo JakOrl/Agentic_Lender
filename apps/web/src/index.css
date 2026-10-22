@@ -141,7 +141,7 @@ tr:active .borders {
 }
 
 .input {
-  @apply bg-[#b15252] pl-5 pt-1.5 pb-1.5 mt-5 flex
+  @apply bg-[#657E8D] pl-5 pt-1.5 pb-1.5 mt-5 flex
 }
 
 .input_image {
@@ -149,7 +149,11 @@ tr:active .borders {
 }
 
 .input_text {
-  @apply ml-5 mr-3 pl-1 pr-4 text-[#111111] cursor-text
+  @apply ml-2 mr-3 pl-1 pr-4 text-[#111111] cursor-text
+}
+
+.input_label {
+  @apply ml-5 pl-1 pr-4 text-[#111111] cursor-text
 }
 
 .login_signup_switch {

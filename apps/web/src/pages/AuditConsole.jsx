@@ -1,27 +1,48 @@
 import { useParams, useNavigate } from "react-router-dom";
-
-const underwritingStrategist = 
-  {recommendation: "Conditionally_Approve", notes: "Deposit slightly below preferred LTV band"}
-
-const valuationAgentData = 
-  {askingPrice: 300000, modelValue: 295000, overvalued: false, verifiedLtv: 0.8}
-
-const affordabilityAgentData = 
-  {netDisposableSurplus: 1200, stressTestedRepayment: 1450, withinRegulatoryCap: true}
-
-const marketMacroResearchertData = 
-  {centralBankBaseRate: 3.25, mortgageBenchmarkTrend: "stable"}
+import { useEffect, useState } from "react";
+import { apiGet } from "../api";
 
 
 export default function AuditConsole() {
   const { applicationId } = useParams();
   const navigate = useNavigate();
+  const [application, setApplication] = useState(null);
+  const [property, setProperty] = useState(null);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    async function load() {
+      try {
+        const app = await apiGet(`/applications/${applicationId}`);
+        const prop = await apiGet(`/properties/${app.propertyId}`);
+        setApplication(app);
+        setProperty(prop);
+      } catch (err) {
+        if (err.status === 401 || err.message === "Not signed in") {
+          navigate("/login");
+        }
+        else if (err.status === 403) {
+          setError("You don't have access to this application.");
+        }
+        else if (err.status === 404) {
+          setError("Application not found.")
+        }
+        else {
+          setError(err.message)
+        }
+      }
+    }
+    load();
+  }, [applicationId, navigate]);
+
+  if (error) return <p role="alert">{error}</p>;
+  if (!application || !property) return <p>Loading...</p>;
 
   return (
     <div>
-      <h1>Audit Console: {applicationId}</h1>
+      <h1>Audit Console: {application.applicationId}</h1>
 
-      <p className="subheading">Borrower: user_789</p>
+      <p className="subheading">Borrower: {application.borrowerId}</p>
 
       <div className="flex mb-10 justify-center">
         <table className="border-collapse mr-3">
@@ -37,10 +58,10 @@ export default function AuditConsole() {
             </tr>
 
           <tr>
-            <td className="borders">recommendation: {underwritingStrategist.recommendation}</td>
+            <td className="borders">recommendation: not ready yet</td>
           </tr>
           <tr>
-            <td className="borders">notes: {underwritingStrategist.notes}</td>
+            <td className="borders">notes: not ready yet</td>
           </tr>
 
           </tbody>
@@ -62,16 +83,16 @@ export default function AuditConsole() {
             </tr>
 
           <tr>
-            <td className="borders">asking: €{valuationAgentData.askingPrice}</td>
+            <td className="borders">asking: €{property.askingPrice}</td>
           </tr>
           <tr>
-            <td className="borders">model: €{valuationAgentData.modelValue}</td>
+            <td className="borders">model: not ready yet</td>
           </tr>
           <tr>
-            <td className="borders">overvalued: {valuationAgentData.overvalued.toString()}</td>
+            <td className="borders">overvalued: not ready yet</td>
           </tr>
           <tr>
-            <td className="borders">ltv: {valuationAgentData.verifiedLtv * 100}%</td>
+            <td className="borders">ltv: not ready yet</td>
           </tr>
 
           </tbody>
@@ -90,13 +111,13 @@ export default function AuditConsole() {
             </tr>
 
           <tr>
-            <td className="borders">surplus: €{affordabilityAgentData.netDisposableSurplus}</td>
+            <td className="borders">surplus: not ready yet</td>
           </tr>
           <tr>
-            <td className="borders">stressed repayment: €{affordabilityAgentData.stressTestedRepayment}</td>
+            <td className="borders">stressed repayment: not ready yet</td>
           </tr>
           <tr>
-            <td className="borders">within cap: {affordabilityAgentData.withinRegulatoryCap.toString()}</td>
+            <td className="borders">within cap: not ready yet</td>
           </tr>
 
           </tbody>
@@ -117,10 +138,10 @@ export default function AuditConsole() {
             </tr>
 
           <tr>
-            <td className="borders">base rate: {marketMacroResearchertData.centralBankBaseRate}</td>
+            <td className="borders">base rate: not ready yet</td>
           </tr>
           <tr>
-            <td className="borders">benchmark trend: {marketMacroResearchertData.mortgageBenchmarkTrend}</td>
+            <td className="borders">benchmark trend: not ready yet</td>
           </tr>
 
           </tbody>
@@ -142,10 +163,10 @@ export default function AuditConsole() {
             </tr>
 
           <tr>
-            <td className="borders">conditionally approve - deposit slightly below preferred ltv band</td>
+            <td className="borders">not ready yet</td>
           </tr>
           <tr>
-            <td className="borders">condition: increase deposit by €5000</td>
+            <td className="borders">not ready yet</td>
           </tr>
 
           </tbody>

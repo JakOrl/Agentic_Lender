@@ -1,21 +1,47 @@
 import { useParams, useNavigate } from "react-router-dom";
-
-const borrowerLoan = 
-  {requestedAmount: 280000, termYears: 30, grossAnnualIncome: 65000, existingDebt: 400, deposit: 35000}
-
-const propertyValuation =
-  {askingPrice: 300000, modelValue: 295000, confidenceRange: [280000, 310000], verifiedLtv: 0.82, overvalued: false}
-
+import { useEffect, useState } from "react";
+import { apiGet } from "../api";
 
 export default function LoanDossier() {
   const { applicationId } = useParams();
   const navigate = useNavigate();
+  const [application, setApplication] = useState(null);
+  const [property, setProperty] = useState(null);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    async function load() {
+      try {
+        const app = await apiGet(`/applications/${applicationId}`);
+        const prop = await apiGet(`/properties/${app.propertyId}`);
+        setApplication(app);
+        setProperty(prop);
+      } catch (err) {
+        if (err.status === 401 || err.message === "Not signed in") {
+          navigate("/login");
+        }
+        else if (err.status === 403) {
+          setError("You don't have access to this application.");
+        }
+        else if (err.status === 404) {
+          setError("Application not found.")
+        }
+        else {
+          setError(err.message)
+        }
+      }
+    }
+    load();
+  }, [applicationId, navigate]);
+
+  if (error) return <p role="alert">{error}</p>;
+  if (!application || !property) return <p>Loading...</p>;
 
   return (
     <div>
-      <h1>Loan Dossier: {applicationId}</h1>
+      <h1>Loan Dossier: {application.applicationId}</h1>
 
-      <p className="subheading">Borrower: user_789</p>
+      <p className="subheading">Borrower: {application.borrowerId}</p>
       <div className="flex mb-10 justify-center">
         <table className="border-collapse mr-3">
           <thead>
@@ -32,23 +58,23 @@ export default function LoanDossier() {
 
           <tr>
             <td className="borders">requested amount</td>
-            <td className="borders">€{borrowerLoan.requestedAmount}</td>
+            <td className="borders">€{application.requestedAmount}</td>
           </tr>
           <tr>
             <td className="borders">term</td>
-            <td className="borders">{borrowerLoan.termYears}</td>
+            <td className="borders">{application.termYears}</td>
           </tr>
           <tr>
             <td className="borders">gross annual income</td>
-            <td className="borders">€{borrowerLoan.grossAnnualIncome}</td>
+            <td className="borders">€{application.grossAnnualIncome}</td>
           </tr>
           <tr>
             <td className="borders">existing debt (months)</td>
-            <td className="borders">{borrowerLoan.existingDebt}</td>
+            <td className="borders">€{application.existingDebt}</td>
           </tr>
           <tr>
             <td className="borders">deposit</td>
-            <td className="borders">€{borrowerLoan.deposit}</td>
+            <td className="borders">€{application.deposit}</td>
           </tr>
 
           </tbody>
@@ -69,23 +95,23 @@ export default function LoanDossier() {
 
           <tr>
             <td className="borders">asking price</td>
-            <td className="borders">€{propertyValuation.askingPrice}</td>
+            <td className="borders">€{property.askingPrice}</td>
           </tr>
           <tr>
             <td className="borders">model value</td>
-            <td className="borders">€{propertyValuation.modelValue}</td>
+            <td className="borders">not ready yet</td>
           </tr>
           <tr>
             <td className="borders">confidence range</td>
-            <td className="borders">€{propertyValuation.confidenceRange[0]}-€{propertyValuation.confidenceRange[1]}</td>
+            <td className="borders">not ready yet</td>
           </tr>
           <tr>
             <td className="borders">verified ltv</td>
-            <td className="borders">{propertyValuation.verifiedLtv * 100}%</td>
+            <td className="borders">not ready yet</td>
           </tr>
           <tr>
             <td className="borders">overvalued?</td>
-            <td className="borders">{propertyValuation.overvalued.toString()}</td>
+            <td className="borders">not ready yet</td>
           </tr>
 
           </tbody>
@@ -93,6 +119,7 @@ export default function LoanDossier() {
       </div>
 
       <h2>DTI Breakdown</h2>
+      <p className="subheading">Not ready yet (fake bar)</p>
         
       <div className="justify-center mb-5">
         <progress id="dti" max="100" value="70" className="w-full">70%</progress>
@@ -104,11 +131,10 @@ export default function LoanDossier() {
         
       </div>
 
-      
-      
-
       <button className="progressButton" 
-              onClick={() => navigate(`/audit-console/${applicationId}`)}>See Audit/Deliberation</button>
+              onClick={() => navigate(`/audit-console/${application.applicationId}`)}>
+                See Audit/Deliberation
+      </button>
     </div>
   );
 }
