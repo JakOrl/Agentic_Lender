@@ -5,12 +5,17 @@
 const express = require('express');
 const {db} = require('../firebase');
 const {authenticate, requireRole} = require('../middleware/auth');
+const { canTransition, assertTransition} = require('../status');
+const app = require('../app');
 
 const router = express.Router();
 
 const PROPERTY_TYPES = ['house', 'apartment'];
 const BER_RATINGS = ['A1', 'A2', 'A3', 'B1', 'B2', 'B3', 'C1', 'C2', 'C3', 'D1', 'D2', 'E1', 'E2', 'F', 'G'];
 
+//==================================================
+// Validates the property, ensuring its not broken values
+//==================================================
 function validateProperty(body){
     const errors = [];
     if (typeof body.county !== 'string' || body.county.trim() === '') {
@@ -32,6 +37,26 @@ function validateProperty(body){
         errors.push('askingPrice must be a number greater than 0');
     }
     return errors;
+}
+
+//==================================================
+// Ensures the AI response is valid and not broken
+//==================================================
+
+const AGENT_SECTIONS = ['affordability', 'valuation', 'marketResearcher', 'underwritingStrategist'];
+const AI_DECISIONS = ['Approve', 'Conditionally_Approve', 'Decline'];
+
+function isValidAiResponse(ai){
+    return Boolean(ai)
+        && Boolean(ai.valuation)
+        && typeof ai.valuation.estimatedValue === 'number'
+        && Array.isArray(ai.valuation.confidenceRange)
+        && Boolean(ai.agentReport)
+        && AGENT_SECTIONS.every((key) => ai.agentReport[key] && typeof ai.agentReport[key] === 'object')
+        && Boolean(ai.committeeDecision)
+        && AI_DECISIONS.includes(ai.committeeDecision.decision)
+        && ai.committeeDecision.humanReviewRequired === true;
+    
 }
 
 //==================================================
@@ -98,6 +123,131 @@ router.get('/:id', authenticate, async(req, res, next) =>{
         }
         return res.json(property);
     } catch (err){
+        return next(err);
+    }
+});
+
+//=================================================================================
+// Prepares, verifies and sends the application and property data to the ai engine
+// Receives and checks the ai committee's reponse and returns it
+// Ensures all is done as a atomic transaction in case of failure during the process
+//=================================================================================
+router.post('/:id/valuation', authenticate, requireRole('borrower'), async (req, res, next) => {
+    try {
+        //============================================================
+        // Verify applications and properties, if they belong to the borrower
+        //============================================================
+
+        const { applicationId } = req.body || {};
+        if (typeof applicationId !== 'string' || applicationId.trim() === '') {
+            return res.status(400).json({ error: 'applicationId is required' });
+        }
+
+        const propertySnap = await db.collection('properties').doc(req.params.id).get();
+        if (!propertySnap.exists) {
+            return res.status(404).json({ error: 'property not found' });
+        }
+
+        const property = propertySnap.data();
+        if (property.borrowerId !== req.user.uid) {
+            return res.status(403).json({ error: 'Not allowed to value this property' });
+        }
+
+        const appRef = db.collection('applications').doc(applicationId);
+        const appSnap = await appRef.get();
+
+        if (!appSnap.exists) {
+            return res.status(404).json({ error: 'application not found' });
+        }
+        const application = appSnap.data();
+        if (application.borrowerId !== req.user.uid) {
+            return res.status(403).json({ error: 'Not allowed to value this application' });
+        }
+        if (application.propertyId !== property.propertyId) {
+            return res.status(409).json({ error: 'application does not use this property' });
+        }
+        if (!canTransition(application.status, 'AI_Deliberated')) {
+            return res.status(409).json({ error: `application is ${application.status}, it must be Applied` });
+        }
+
+        //========================================
+        // Prepare the data to send to ai engine
+        //========================================
+        const payload = {
+            schemaVersion: '1.0.0',
+            requestId: `${applicationId}-${Date.now()}`,
+            applicationId,
+            property: {
+                propertyId: property.propertyId,
+                county: property.county,
+                sizeSqm: property.sizeSqm,
+                bedrooms: property.bedrooms,
+                propertyType: property.propertyType,
+                berRating: property.berRating,
+                askingPrice: property.askingPrice,
+            },
+            application: {
+                requestedAmount: application.requestedAmount,
+                termYears: application.termYears,
+                grossAnnualIncome: application.grossAnnualIncome,
+                existingDebt: application.existingDebt,
+                deposit: application.deposit,
+            },
+        };
+
+        //==============================================================
+        // Send data to ai, verify if it is active and if it reponds correctly
+        //==============================================================
+        let ai;
+        try {
+            const aiRes = await fetch(`${process.env.AI_URL}/valuate`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload),
+                signal: AbortSignal.timeout(30000),
+            });
+            if (!aiRes.ok) {
+                return res.status(502).json({ error: `AI Engine returned ${aiRes.status}` });
+            }
+            ai = await aiRes.json();
+        } catch (err) {
+            return res.status(502).json({ error: 'AI Engine could not be reached' });
+        }
+
+        if (!isValidAiResponse(ai)) {
+            return res.status(502).json({ error: 'AI Engine returned an invalid response' });
+        }
+
+        //=================================
+        // Time stamp the data and save
+        //=================================
+        const now = new Date().toISOString();
+        const valuationRef = db.collection('valuations').doc();
+        const reportRef = db.collection('agentReports').doc();
+        const decisionRef = db.collection('committeeDecisions').doc();
+
+        const valuation = { ...ai.valuation, valuationId: valuationRef.id, propertyId: property.propertyId, applicationId, createdAt: now };
+        const agentReport = { ...ai.agentReport, reportId: reportRef.id, applicationId, createdAt: now };
+        const committeeDecision = { ...ai.committeeDecision, decisionId: decisionRef.id, applicationId, createdAt: now };
+
+        //======================================================
+        // ENSURE ALL IS DONE IN ONE ATOMIC TRANSACTION
+        //======================================================
+        await db.runTransaction(async (tx) => {
+            const fresh = await tx.get(appRef);
+            assertTransition(fresh.data().status, 'AI_Deliberated');
+            tx.set(valuationRef, valuation);
+            tx.set(reportRef, agentReport);
+            tx.set(decisionRef, committeeDecision);
+            tx.update(appRef, { status: 'AI_Deliberated', updatedAt: now });
+        });
+
+
+        return res.json({ applicationId, status: 'AI_Deliberated', valuation });
+    } catch (err) {
+        if (err.status === 409) {
+            return res.status(409).json({ error: err.message });
+        }
         return next(err);
     }
 });

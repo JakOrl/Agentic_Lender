@@ -15,13 +15,13 @@ Owner: Jakub
 | `src/routes/properties.js` | `POST /properties` and `GET /properties/:id`. |
 | `src/routes/applications.js` | `POST /applications` and `GET /applications/:id`. |
 | `src/assignBroker.js` | Picks the next broker by round robin, using the `meta/brokerAssignment` counter. |
-| `tests/auth.test.js` | Tests for COR-01, login tokens and roles. |
-| `tests/applications.test.js` | Tests for COR-02. Seeds borrowers, brokers and an underwriter, then tests every property and application route. |
+| `src/status.js` | The application lifecycle. Lists every status and which status each one may move to next. Every route that changes a status checks it here. |
 | `.env.example` | The settings Core needs. Copy it to `.env` and keep `.env` out of Git. |
 | `package.json` | Dependencies and scripts (`dev`, `start`, `test`). |
 | `scripts/seed.js` | Creates fixed test logins for every role, plus sample properties and applications, in the emulators. Run with `npm run seed`. |
-| `src/status.js` | The application lifecycle. Lists every status and which status each one may move to next. Every route that changes a status checks it here. |
-| `tests/status.test.js` | Tests for COR-03. Every allowed status change, a set of forbidden ones, and the terminal states. |
+| `tests/valuation.test.js` | Tests for COR-05. Runs a fake AI server inside the test, so Python and the real model aren't needed. |
+| `tests/auth.test.js` | Tests for COR-01, login tokens and roles. |
+| `tests/applications.test.js` | Tests for COR-02. Seeds borrowers, brokers and an underwriter, then tests every property and application route. |
 
 ## Setup
 
@@ -50,11 +50,12 @@ Start the emulators, then run `npm run seed`. Run it again after every emulator 
 |---|---|---|
 | `GET /health` | Anyone | Returns `{ "status": "ok" }` |
 | `GET /me` | Any logged-in user | Returns the caller's `uid`, `role` and `email` |
-| `POST /properties` | Borrower | Creates a property owned by the caller |
 | `GET /properties/:id` | Any logged-in user | Borrowers see their own, brokers see properties on their assigned applications, underwriters see all |
 | `POST /applications` | Borrower | Creates an application on one of the caller's properties. A broker is assigned automatically by round robin |
 | `GET /applications/:id` | Any logged-in user | Borrowers see their own, brokers see their assigned ones, underwriters see all |
 | `GET /applications` | Any logged-in user | Lists applications: borrowers get their own, brokers get their assigned ones, underwriters get all. Optional `?status=` filter |
+| `POST /properties` | Borrower | Creates a property owned by the caller |
+| `POST /properties/:id/valuation` | Borrower | Sends the property and application to the AI Engine, saves the valuation, agent report and committee decision, and moves the application to `AI_Deliberated`. Returns 502 and leaves it `Applied` if the AI fails |
 
 The full planned API is in `shared/contracts/api-contract.md`.
 
@@ -66,7 +67,7 @@ Run with the emulators running, from `services/core`:
 npm test
 ```
 
-Expect 50 passing tests.
+Expect 62 passing tests.
 
 ### `auth.test.js` (COR-01, 5 tests)
 
@@ -139,4 +140,23 @@ Unit tests for `src/status.js`. They don't use Firebase, so they run without the
 | From | To | Why it is blocked |
 |---|---|---|
 | `Applied` | `Funded` | Skips the AI and the
+
+### `valuation.test.js` (COR-05, 12 tests)
+
+Starts a fake AI server on a random port and points `AI_URL` at it.
+
+| Test | Expected |
+|---|---|
+| Missing `applicationId` | 400 |
+| Broker requests a valuation | 403 |
+| Another borrower's property | 403 |
+| Property does not exist | 404 |
+| Application does not exist | 404 |
+| Application uses a different property | 409 |
+| AI returns an error | 502, status stays `Applied` |
+| AI returns a broken response | 502, status stays `Applied` |
+| AI not running | 502, status stays `Applied` |
+| Successful valuation | 200, `AI_Deliberated`, one valuation, agent report and decision saved |
+| Data sent to the AI | No uid, `borrowerId` or email |
+| Valuing the same application again | 409 |
 
