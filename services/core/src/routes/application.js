@@ -8,7 +8,7 @@ const {authenticate, requireRole} = require('../middleware/auth');
 const {assignBroker} = require('../assignBroker');
 
 const router = express.Router();
-const STATUSES = ['Applied', 'AI_Deliberated', 'Underwriter_Approved', 'Funded', 'Closed', 'Declined'];
+const {STATUSES}= require('../status');
 
 
 //========================================

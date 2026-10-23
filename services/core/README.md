@@ -20,6 +20,8 @@ Owner: Jakub
 | `.env.example` | The settings Core needs. Copy it to `.env` and keep `.env` out of Git. |
 | `package.json` | Dependencies and scripts (`dev`, `start`, `test`). |
 | `scripts/seed.js` | Creates fixed test logins for every role, plus sample properties and applications, in the emulators. Run with `npm run seed`. |
+| `src/status.js` | The application lifecycle. Lists every status and which status each one may move to next. Every route that changes a status checks it here. |
+| `tests/status.test.js` | Tests for COR-03. Every allowed status change, a set of forbidden ones, and the terminal states. |
 
 ## Setup
 
@@ -64,7 +66,7 @@ Run with the emulators running, from `services/core`:
 npm test
 ```
 
-Expect 33 passing tests.
+Expect 50 passing tests.
 
 ### `auth.test.js` (COR-01, 5 tests)
 
@@ -117,3 +119,24 @@ Before it runs, this file deletes all broker and underwriter `users` docs and th
 | List item fields | `status`, `requestedAmount`, UTC `createdAt` |
 | Underwriter filters by status | Only matching applications |
 | Invalid status filter | 400 |
+
+### `status.test.js` (COR-03, 17 tests)
+
+Unit tests for `src/status.js`. They don't use Firebase, so they run without the emulators.
+
+**Allowed changes**
+
+| From | To | Expected |
+|---|---|---|
+| `Applied` | `AI_Deliberated` | Allowed |
+| `AI_Deliberated` | `Underwriter_Approved` | Allowed |
+| `AI_Deliberated` | `Declined` | Allowed |
+| `Underwriter_Approved` | `Funded` | Allowed |
+| `Funded` | `Closed` | Allowed |
+
+**Forbidden changes**
+
+| From | To | Why it is blocked |
+|---|---|---|
+| `Applied` | `Funded` | Skips the AI and the
+
