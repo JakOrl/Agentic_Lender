@@ -6,6 +6,7 @@ import Pipeline from "./pages/Pipeline";
 import LoanDossier from "./pages/LoanDossier";
 import AuditConsole from "./pages/AuditConsole";
 import DecisionAction from "./pages/DecisionAction";
+import LandingPage from "./pages/LandingPage";
 
 function NavItem({ to, children }) {
   return to ? (
@@ -41,7 +42,7 @@ function Sidebar() {
     if (m) setLastId(m[1]);
   }, [pathname]);
 
-  if (pathname === "/login" || pathname === "/signup") return null;
+  if (pathname === "/login" || pathname === "/signup" || pathname === "/landing-page") return null;
 
   return (
     <nav className="h-full w-1/6 fixed left-0 bg-[#657E8D]">
@@ -77,13 +78,14 @@ function App() {
       <Sidebar />
       <main className="mr-auto ml-auto p-4">
         <Routes>
+          <Route path="/landing-page" element={<LandingPage />}></Route>
           <Route path="/login" element={<Login />} />
           <Route path="/signup" element={<Signup />} />
           <Route path="/pipeline" element={<Pipeline />} />
           <Route path="/loan-dossier/:applicationId" element={<LoanDossier />} />
           <Route path="/audit-console/:applicationId" element={<AuditConsole />} />
           <Route path="/decision-action/:applicationId" element={<DecisionAction />} />
-          <Route path="*" element={<Navigate to="/login" replace />} />
+          <Route path="*" element={<Navigate to="/landing-page" replace />} />
         </Routes>
       </main>
     </BrowserRouter>
