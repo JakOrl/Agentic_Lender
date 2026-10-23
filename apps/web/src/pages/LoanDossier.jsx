@@ -118,6 +118,45 @@ export default function LoanDossier() {
         </table>
       </div>
 
+      <div className="flex mb-10 justify-center">
+        <table className="border-collapse ml-3">
+          <thead>
+            <tr>
+              <th className="bordersH">other</th>
+              <th className="bordersH">value</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            <tr>
+              <td colSpan={2} className="h-5"></td>
+            </tr>
+
+          <tr>
+              <td className="borders">county</td>
+              <td className="borders">{property.county}</td>
+            </tr>
+            <tr>
+              <td className="borders">type</td>
+              <td className="borders">{property.propertyType}</td>
+            </tr>
+            <tr>
+              <td className="borders">bedrooms</td>
+              <td className="borders">{property.bedrooms} beds</td>
+            </tr>
+            <tr>
+              <td className="borders">size </td>
+              <td className="borders">{property.sizeSqm} m²</td>
+            </tr>
+            <tr>
+              <td className="borders">BER</td>
+              <td className="borders">{property.berRating}</td>
+            </tr>
+
+          </tbody>
+        </table>
+      </div>
+
       <h2>DTI Breakdown</h2>
       <p className="subheading">Not ready yet (fake bar)</p>
         

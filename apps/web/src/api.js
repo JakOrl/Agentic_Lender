@@ -12,7 +12,7 @@ export async function apiGet(path) {
         headers: { Authorization: `Bearer ${token}`},
     });
 
-    const data = await res.join().catch(() => ({}));
+    const data = await res.json().catch(() => ({}));
     if (!res.ok){
         const err = new Error(data.error || `Request failed (${res.status})`);
         err.status = res.status;

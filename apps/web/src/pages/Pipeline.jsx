@@ -1,6 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
-import { apiGet } from "../api"
+import { apiGet } from "../api";
 
 export default function Pipeline() {
   const navigate = useNavigate();
@@ -21,7 +21,10 @@ export default function Pipeline() {
       }
     }
     load();
-  }, [navigate]); 
+  }, [navigate]);
+
+  if (error) return <p role="alert">{error}</p>;
+  if (!applications) return <p>Loading...</p>;
 
   return (
     <div>
@@ -29,9 +32,7 @@ export default function Pipeline() {
 
       <p className="subheading">click on a loan application below</p>
 
-      if (error) return <p role="alert">{error}</p>;
-      if (!application || !property) return <p>Loading...</p>;
-      {applications && applications.length === 0 && <p>No applications yet.</p>}
+      {applications.length === 0 && <p>No applications yet.</p>}
 
       <table className="border-collapse">
         <thead>
@@ -49,16 +50,16 @@ export default function Pipeline() {
           </tr>
 
           {applications.map((app) => (
-            <tr 
+            <tr
               key={app.applicationId}
               onClick={() => navigate(`/loan-dossier/${app.applicationId}`)}
-              className="cursor-pointer">
-
-                <td className="borders">{app.applicationId}</td>
-                <td className="borders">€{app.requestedAmount}</td>
-                <td className="borders">not ready yet</td>
-                <td className="borders">not ready yet</td>
-                <td className="borders">{app.status}</td>
+              className="cursor-pointer"
+            >
+              <td className="borders">{app.applicationId}</td>
+              <td className="borders">€{app.requestedAmount}</td>
+              <td className="borders">not ready yet</td>
+              <td className="borders">not ready yet</td>
+              <td className="borders">{app.status}</td>
             </tr>
           ))}
         </tbody>
