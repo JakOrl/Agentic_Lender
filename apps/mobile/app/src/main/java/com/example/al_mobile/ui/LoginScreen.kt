@@ -5,12 +5,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.AccountCircle
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.Email
-import androidx.compose.material.icons.filled.FilterList
-import androidx.compose.material.icons.filled.Language
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -25,12 +19,19 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
+import com.example.al_mobile.R
 
 private val LightGrey = Color(0xFFD9D9D9)
 private val SlateBlue = Color(0xFF667F91)
 
 @Composable
-fun LoginScreen(navController: NavController) {
+fun LoginScreen(
+    navController: NavController,
+    onLoginSuccess: () -> Unit
+) {
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
 
@@ -49,17 +50,31 @@ fun LoginScreen(navController: NavController) {
             verticalArrangement = Arrangement.Center
         ) {
             Text(
-                text = "Welcome to Agentic Lender",
-                fontSize = 32.sp,
-                textAlign = TextAlign.Center,
-                lineHeight = 38.sp
+                text = "Welcome to",
+                fontSize = 24.sp,
+                textAlign = TextAlign.Center
             )
-            Spacer(Modifier.height(32.dp))
-            Icon(
-                imageVector = Icons.Filled.AccountCircle,
-                contentDescription = "Account",
-                modifier = Modifier.size(140.dp)
-            )
+
+            Spacer(Modifier.height(6.dp))
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center
+            ) {
+                Image(
+                    painter = painterResource(id = R.drawable.house_icon),
+                    contentDescription = "House Icon",
+                    modifier = Modifier.size(40.dp)
+                )
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    text = "Agentic Lender",
+                    fontSize = 44.sp,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
+                )
+            }
+
+
             Spacer(Modifier.height(32.dp))
             Column(
                 modifier = Modifier
@@ -94,7 +109,7 @@ fun LoginScreen(navController: NavController) {
                 }
                 Spacer(Modifier.height(8.dp))
                 Button(
-                    onClick = { navController.navigate("application_form") },
+                    onClick = { onLoginSuccess() },
                     shape = RectangleShape,
                     colors = ButtonDefaults.buttonColors(containerColor = SlateBlue)
                 ) {
@@ -111,29 +126,5 @@ fun LoginScreen(navController: NavController) {
             )
         }
 
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(LightGrey)
-                .padding(vertical = 8.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly
-        ) {
-            BottomNavItem(Icons.Filled.Download, "Download Documents")
-            BottomNavItem(Icons.Filled.Language, "Language")
-            BottomNavItem(Icons.Filled.FilterList, "Filter Searches")
-            BottomNavItem(Icons.Filled.Email, "Contact Us")
-            BottomNavItem(Icons.AutoMirrored.Filled.ArrowBack, "Go Back")
-        }
-    }
-}
-
-@Composable
-private fun BottomNavItem(icon: ImageVector, label: String) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.width(68.dp)
-    ) {
-        Icon(imageVector = icon, contentDescription = label)
-        Text(text = label, fontSize = 11.sp, lineHeight = 13.sp, textAlign = TextAlign.Center)
     }
 }
