@@ -1,0 +1,206 @@
+
+//=======================================================
+// Test cases for AI Valuation, COR 05
+//=======================================================
+
+
+require('dotenv').config();
+const { test, before, after } = require('node:test');
+const assert = require('node:assert');
+const express = require('express');
+const request = require('supertest');
+const app = require('../src/app');
+const { db } = require('../src/firebase');
+
+const AUTH_URL = `http://${process.env.FIREBASE_AUTH_EMULATOR_HOST}/identitytoolkit.googleapis.com/v1/accounts:signUp?key=fake-api-key`;
+
+const goodProperty = { county: 'Cork', sizeSqm: 95, bedrooms: 3, propertyType: 'house', berRating: 'B2', askingPrice: 300000 };
+const goodApplication = { requestedAmount: 280000, termYears: 30, grossAnnualIncome: 65000, existingDebt: 400, deposit: 35000 };
+
+let fakeAi, fakeAiUrl, aiMode, lastAiRequest;
+let borrowerA, borrowerB, broker;
+let propertyA, propertyA2, applicationA;
+
+function fakeAiResponse(body) {
+    const now = new Date().toISOString();
+    return {
+        schemaVersion: '1.0.0',
+        responseId: 'resp_fake',
+        generatedAt: now,
+        mode: 'synthetic_fixture',
+        valuation: {
+            valuationId: 'val_fake',
+            propertyId: body.property.propertyId,
+            estimatedValue: 295000,
+            confidenceRange: [280000, 310000],
+            modelVersion: 'test-fake',
+            limitations: ['test only'],
+            createdAt: now,
+        },
+        agentReport: {
+            reportId: 'rep_fake',
+            applicationId: body.applicationId,
+            affordability: { netDisposableSurplus: 1200 },
+            valuation: { modelValue: 295000 },
+            marketResearcher: { evidenceStatus: 'placeholder_not_sourced' },
+            underwritingStrategist: { recommendation: 'Conditionally_Approve' },
+            createdAt: now,
+        },
+        committeeDecision: {
+            decisionId: 'dec_fake',
+            applicationId: body.applicationId,
+            decision: 'Conditionally_Approve',
+            reasoningSummary: 'Test decision',
+            conditions: [],
+            humanReviewRequired: true,
+            createdAt: now,
+        },
+        disclaimer: 'Test only',
+    };
+}
+
+async function createUser(role) {
+    const email = `${role}${Date.now()}${Math.floor(Math.random() * 10000)}@test.com`;
+    const res = await fetch(AUTH_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password: 'password123', returnSecureToken: true }),
+    });
+    const data = await res.json();
+    if (role !== 'borrower') {
+        await db.collection('users').doc(data.localId).set({
+            userId: data.localId,
+            role,
+            email,
+            createdAt: new Date().toISOString(),
+        });
+    }
+    return { uid: data.localId, token: data.idToken };
+}
+
+function auth(user) {
+    return { Authorization: `Bearer ${user.token}` };
+}
+
+function valuate(user, propertyId, body) {
+    return request(app).post(`/properties/${propertyId}/valuation`).set(auth(user)).send(body);
+}
+
+async function statusOf(applicationId) {
+    return (await db.collection('applications').doc(applicationId).get()).data().status;
+}
+
+before(async () => {
+    const ai = express();
+    ai.use(express.json());
+    ai.post('/valuate', (req, res) => {
+        lastAiRequest = req.body;
+        if (aiMode === 'fail') {
+            return res.status(503).json({ error: 'model_unavailable' });
+        }
+        if (aiMode === 'broken') {
+            return res.json({ nothing: 'useful' });
+        }
+        return res.json(fakeAiResponse(req.body));
+    });
+    fakeAi = ai.listen(0);
+    fakeAiUrl = `http://127.0.0.1:${fakeAi.address().port}`;
+    process.env.AI_URL = fakeAiUrl;
+    aiMode = 'ok';
+
+    borrowerA = await createUser('borrower');
+    borrowerB = await createUser('borrower');
+    broker = await createUser('broker');
+
+    propertyA = (await request(app).post('/properties').set(auth(borrowerA)).send(goodProperty)).body.propertyId;
+    propertyA2 = (await request(app).post('/properties').set(auth(borrowerA)).send(goodProperty)).body.propertyId;
+    applicationA = (await request(app).post('/applications').set(auth(borrowerA)).send({ ...goodApplication, propertyId: propertyA })).body.applicationId;
+});
+
+after(async () => {
+    fakeAi.close();
+    await db.terminate();
+});
+
+test('valuation without applicationId gets 400', async () => {
+    const res = await valuate(borrowerA, propertyA, {});
+    assert.strictEqual(res.status, 400);
+});
+
+test('broker cannot request a valuation, gets 403', async () => {
+    const res = await valuate(broker, propertyA, { applicationId: applicationA });
+    assert.strictEqual(res.status, 403);
+});
+
+test('another borrower cannot value the property, gets 403', async () => {
+    const res = await valuate(borrowerB, propertyA, { applicationId: applicationA });
+    assert.strictEqual(res.status, 403);
+});
+
+test('property that does not exist gets 404', async () => {
+    const res = await valuate(borrowerA, 'nope', { applicationId: applicationA });
+    assert.strictEqual(res.status, 404);
+});
+
+test('application that does not exist gets 404', async () => {
+    const res = await valuate(borrowerA, propertyA, { applicationId: 'nope' });
+    assert.strictEqual(res.status, 404);
+});
+
+test('application on a different property gets 409', async () => {
+    const res = await valuate(borrowerA, propertyA2, { applicationId: applicationA });
+    assert.strictEqual(res.status, 409);
+});
+
+test('AI error gets 502 and status stays Applied', async () => {
+    aiMode = 'fail';
+    const res = await valuate(borrowerA, propertyA, { applicationId: applicationA });
+    aiMode = 'ok';
+    assert.strictEqual(res.status, 502);
+    assert.strictEqual(await statusOf(applicationA), 'Applied');
+});
+
+test('broken AI response gets 502 and status stays Applied', async () => {
+    aiMode = 'broken';
+    const res = await valuate(borrowerA, propertyA, { applicationId: applicationA });
+    aiMode = 'ok';
+    assert.strictEqual(res.status, 502);
+    assert.strictEqual(await statusOf(applicationA), 'Applied');
+});
+
+test('AI not running gets 502 and status stays Applied', async () => {
+    process.env.AI_URL = 'http://127.0.0.1:1';
+    const res = await valuate(borrowerA, propertyA, { applicationId: applicationA });
+    process.env.AI_URL = fakeAiUrl;
+    assert.strictEqual(res.status, 502);
+    assert.strictEqual(await statusOf(applicationA), 'Applied');
+});
+
+test('successful valuation saves all three results and moves to AI_Deliberated', async () => {
+    const res = await valuate(borrowerA, propertyA, { applicationId: applicationA });
+    assert.strictEqual(res.status, 200);
+    assert.strictEqual(res.body.status, 'AI_Deliberated');
+    assert.strictEqual(res.body.valuation.estimatedValue, 295000);
+    assert.strictEqual(res.body.valuation.propertyId, propertyA);
+    assert.notStrictEqual(res.body.valuation.valuationId, 'val_fake');
+    assert.strictEqual(await statusOf(applicationA), 'AI_Deliberated');
+
+    for (const name of ['valuations', 'agentReports', 'committeeDecisions']) {
+        const snap = await db.collection(name).where('applicationId', '==', applicationA).get();
+        assert.strictEqual(snap.size, 1, `${name} should have one record`);
+    }
+});
+
+test('Core sends no identity data to the AI', async () => {
+    assert.strictEqual(lastAiRequest.schemaVersion, '1.0.0');
+    assert.strictEqual(lastAiRequest.applicationId, applicationA);
+    const sent = JSON.stringify(lastAiRequest);
+    assert.ok(!sent.includes(borrowerA.uid));
+    assert.ok(!sent.includes('borrowerId'));
+    assert.ok(!sent.includes('@test.com'));
+});
+
+test('valuing the same application again gets 409', async () => {
+    const res = await valuate(borrowerA, propertyA, { applicationId: applicationA });
+    assert.strictEqual(res.status, 409);
+});
