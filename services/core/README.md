@@ -19,6 +19,7 @@ Owner: Jakub
 | `tests/applications.test.js` | Tests for COR-02. Seeds borrowers, brokers and an underwriter, then tests every property and application route. |
 | `.env.example` | The settings Core needs. Copy it to `.env` and keep `.env` out of Git. |
 | `package.json` | Dependencies and scripts (`dev`, `start`, `test`). |
+| `scripts/seed.js` | Creates fixed test logins for every role, plus sample properties and applications, in the emulators. Run with `npm run seed`. |
 
 ## Setup
 
@@ -26,6 +27,20 @@ Owner: Jakub
 2. Copy `.env.example` to `.env`
 3. Start the Firebase emulators from the repo root: `firebase emulators:start`
 4. `npm run dev`. Core runs on http://localhost:5000
+
+## Test logins
+
+Start the emulators, then run `npm run seed`. Run it again after every emulator restart, and after `npm test`.
+
+| Email | Password | Role |
+|---|---|---|
+| borrower1@al.test | password123 | borrower |
+| borrower2@al.test | password123 | borrower |
+| broker1@al.test | password123 | broker |
+| broker2@al.test | password123 | broker |
+| underwriter1@al.test | password123 | underwriter |
+
+`broker1` is assigned `app_seed_1` and `app_seed_3`, and `broker2` is assigned `app_seed_2`. The underwriter sees all three.
 
 ## Routes so far
 
@@ -37,6 +52,7 @@ Owner: Jakub
 | `GET /properties/:id` | Any logged-in user | Borrowers see their own, brokers see properties on their assigned applications, underwriters see all |
 | `POST /applications` | Borrower | Creates an application on one of the caller's properties. A broker is assigned automatically by round robin |
 | `GET /applications/:id` | Any logged-in user | Borrowers see their own, brokers see their assigned ones, underwriters see all |
+| `GET /applications` | Any logged-in user | Lists applications: borrowers get their own, brokers get their assigned ones, underwriters get all. Optional `?status=` filter |
 
 The full planned API is in `shared/contracts/api-contract.md`.
 
@@ -48,7 +64,7 @@ Run with the emulators running, from `services/core`:
 npm test
 ```
 
-Expect 26 passing tests.
+Expect 33 passing tests.
 
 ### `auth.test.js` (COR-01, 5 tests)
 
@@ -60,7 +76,7 @@ Expect 26 passing tests.
 | Valid emulator token, new user | 200, user auto-created as `borrower` |
 | `requireRole` with an allowed role | Request passes through |
 
-### `applications.test.js` (COR-02, 21 tests)
+### `applications.test.js` (COR-02, 28 tests)
 
 Before it runs, this file deletes all broker and underwriter `users` docs and the round robin counter, then creates 2 borrowers, 2 brokers and 1 underwriter. Run it before seeding the team's fixed staff logins, or re-import the seed afterwards.
 
@@ -94,3 +110,10 @@ Before it runs, this file deletes all broker and underwriter `users` docs and th
 | Unassigned broker reads it | 403 |
 | Underwriter reads any application | 200 |
 | Application does not exist | 404 |
+| List without a token | 401 |
+| Borrower lists applications | Only their own |
+| Broker lists applications | Only their assigned ones |
+| Underwriter lists applications | All |
+| List item fields | `status`, `requestedAmount`, UTC `createdAt` |
+| Underwriter filters by status | Only matching applications |
+| Invalid status filter | 400 |

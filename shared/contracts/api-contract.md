@@ -92,20 +92,23 @@ Fetch a single application. Used by Mobile (own application) and Web (dossier vi
 ```
 
 ### `GET /applications`
-List applications — filtered server-side by role. Used by Web's pipeline view.
+List applications, filtered server-side by role. Used by Web's pipeline view.
 - `borrower` → only their own.
 - `broker` → only where `brokerId` matches them.
-- `underwriter` → all applications, optionally filtered by `?status=`.
+- `underwriter` → all applications.
+
+Optional `?status=` filters by lifecycle state for any role, for example `?status=AI_Deliberated`. Results are sorted newest first.
 
 **Response `200`**
 ```json
 {
   "applications": [
-    { "applicationId": "app_456", "status": "AI_Deliberated", "requestedAmount": 280000 }
+    { "applicationId": "app_456", "status": "AI_Deliberated", "requestedAmount": 280000, "createdAt": "2026-10-10T09:00:00Z" }
   ]
 }
 ```
 
+**Errors:** `400` invalid `status` value, `401` no or bad token.
 ---
 
 ## Properties
