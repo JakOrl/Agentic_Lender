@@ -12,7 +12,7 @@
 // 2 TERMINALS
 //
 // TERMINAL 1 -> cd ./firebase/ -> firebase emulators:start
-// TERMINAL 2 -> cd ./services/core -> npm run seed
+// TERMINAL 2 -> copy .env.example .env  -> npm run seed
 
 require('dotenv').config();
 const { auth, db } = require('../src/firebase');
