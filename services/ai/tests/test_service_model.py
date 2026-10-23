@@ -36,6 +36,18 @@ class ServiceModelTests(unittest.TestCase):
         unknown = self.valuer.evaluate({**self.prop, "berRating": "Unknown"}, 200000)
         self.assertEqual(unknown, self.valuer.evaluate({**self.prop, "berRating": "invalid"}, 200000))
 
+    def test_positive_area_and_zero_to_ten_bedrooms(self):
+        for size, bedrooms in ((5e-324, 0), (19.99, 10), (600.01, 0),
+                               (1000000, 10), (sys.float_info.max, 0), (10**400, 10)):
+            with self.subTest(size=size, bedrooms=bedrooms):
+                result = self.valuer.evaluate({**self.prop, "sizeSqm": size, "bedrooms": bedrooms}, 200000)
+                self.assertGreater(result["estimatedValue"], 0)
+                self.assertTrue(any("original training filters" in item for item in result["limitations"]))
+        for change in ({"sizeSqm": 0}, {"sizeSqm": -1}, {"sizeSqm": float("inf")},
+                       {"bedrooms": -1}, {"bedrooms": 11}, {"bedrooms": 0.5}):
+            with self.subTest(change=change), self.assertRaises(InvalidInput):
+                self.valuer.evaluate({**self.prop, **change}, 200000)
+
     def test_missing_corrupt_and_wrong_model(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "bad.joblib"

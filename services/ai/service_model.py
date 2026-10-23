@@ -8,7 +8,8 @@ import joblib
 import numpy as np
 import pandas as pd
 from sklearn.model_selection import GroupShuffleSplit
-from valuation_model import BERS, FEATURES, clean_data, make_pipeline, score
+from valuation_model import (BERS, FEATURES, clean_data, input_limitations, make_pipeline,
+                             prediction_frame, score, validate_property_numbers)
 
 VERSION = "listing-coarse-rf-2.0.0"
 TYPE_MAP = {name: "house" for name in (
@@ -80,6 +81,10 @@ class ServiceValuer:
             raise ModelUnavailable("Service model unavailable; train with the pinned environment") from exc
 
     def evaluate(self, prop, requested):
+        try:
+            validate_property_numbers(prop)
+        except ValueError as exc:
+            raise InvalidInput(str(exc)) from exc
         counties = {c.casefold(): c for c in self.bundle["counties"]}
         county = counties.get(prop["county"].strip().casefold())
         if county is None or prop["propertyType"] not in self.bundle["types"]:
@@ -88,7 +93,7 @@ class ServiceValuer:
         row["county"] = county
         row["berRating"] = prop["berRating"] if prop["berRating"] in BERS else "Unknown"
         try:
-            estimate = float(self.bundle["model"].predict(pd.DataFrame([row]))[0])
+            estimate = float(self.bundle["model"].predict(prediction_frame(row))[0])
             if not math.isfinite(estimate) or estimate <= 0:
                 raise ValueError("Invalid prediction")
         except Exception as exc:
@@ -103,7 +108,7 @@ class ServiceValuer:
                 "askingPriceVariancePercent": round((prop["askingPrice"] / estimate - 1) * 100, 4),
                 "limitations": ["2024 advertised-price proxy; not a current professional valuation",
                                 "Model-based LTV is not independently verified",
-                                "Nominal interval coverage assumes comparable listings; no per-property guarantee"]}
+                                "Nominal interval coverage assumes comparable listings; no per-property guarantee"] + input_limitations(prop)}
 
 
 if __name__ == "__main__":

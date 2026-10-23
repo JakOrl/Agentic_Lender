@@ -4,7 +4,7 @@ import math
 from uuid import uuid4
 
 from service_model import InvalidInput
-from valuation_model import BERS
+from valuation_model import BERS, validate_property_numbers
 
 
 def number(obj, key, low, high, whole=False):
@@ -30,8 +30,12 @@ def validate_input(payload):
     prop = {k: p[k] for k in ("propertyId", "county", "propertyType", "berRating")}
     if prop["berRating"] not in BERS:
         raise InvalidInput("berRating must match the Core contract")
-    for key, low, high, whole in (("sizeSqm", 20, 600, False), ("bedrooms", 1, 10, True), ("askingPrice", 50000, 3000000, False)):
-        prop[key] = number(p, key, low, high, whole)
+    try:
+        validate_property_numbers(p)
+    except ValueError as exc:
+        raise InvalidInput(str(exc)) from exc
+    prop.update(sizeSqm=p["sizeSqm"], bedrooms=p["bedrooms"])
+    prop["askingPrice"] = number(p, "askingPrice", 50000, 3000000)
     app = {}
     for key, low, high, whole in (("requestedAmount", 1, 3000000, False), ("termYears", 1, 40, True),
             ("grossAnnualIncome", 1, 10000000, False), ("existingDebt", 0, 1000000, False), ("deposit", 0, 3000000, False)):

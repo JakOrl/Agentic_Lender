@@ -112,10 +112,18 @@ class SavedModelTests(unittest.TestCase):
 
     def test_numeric_scope_boundaries_rejected(self):
         for change in ({"sizeSqm": True}, {"sizeSqm": float("inf")},
-                       {"sizeSqm": 19.99}, {"sizeSqm": 600.01},
-                       {"bedrooms": 0}, {"bedrooms": 11}):
+                       {"sizeSqm": 0}, {"sizeSqm": -1}, {"sizeSqm": "100"},
+                       {"bedrooms": -1}, {"bedrooms": 11}, {"bedrooms": float("nan")}):
             with self.subTest(change=change), self.assertRaises(ValueError):
                 predict_property(self.artifact, {**self.property, **change})
+
+    def test_positive_area_and_zero_to_ten_bedrooms_are_accepted(self):
+        for size, bedrooms in ((5e-324, 0), (0.5, 0), (19.99, 10), (600.01, 0),
+                               (1000000, 10), (sys.float_info.max, 0), (10**400, 10)):
+            with self.subTest(size=size, bedrooms=bedrooms):
+                result = predict_property(self.artifact, {**self.property, "sizeSqm": size, "bedrooms": bedrooms})
+                self.assertGreater(result["estimatedListingPrice"], 0)
+                self.assertTrue(any("original training filters" in item for item in result["limitations"]))
 
     def test_unknown_ber_predictions_do_not_invent_a_rating(self):
         a = predict_property(self.artifact, {**self.property, "berRating": None})
