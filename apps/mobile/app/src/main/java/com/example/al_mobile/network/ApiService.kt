@@ -6,51 +6,77 @@ import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import retrofit2.http.*
 
-// Data models matching the API contract
 data class PropertyRequest(
     val county: String,
+    val sizeSqm: Double,
     val bedrooms: Int,
-    val berRating: String,
     val propertyType: String,
-    val floorArea: Double,
-    val price: Double
+    val berRating: String,
+    val askingPrice: Double
 )
 
 data class PropertyResponse(
-    val id: String,
+    val propertyId: String,
+    val borrowerId: String,
+    val county: String,
+    val sizeSqm: Double,
+    val bedrooms: Int,
+    val propertyType: String,
+    val berRating: String,
+    val askingPrice: Double
+)
+
+data class ValuationRequest(
+    val applicationId: String
+)
+
+data class ValuationResponse(
+    val applicationId: String,
     val status: String
 )
 
 data class ApplicationRequest(
     val propertyId: String,
+    val requestedAmount: Double,
+    val termYears: Int,
     val grossAnnualIncome: Double,
-    val requestedLoanAmount: Double
-    // Add other application fields from firestore-schema.md
+    val existingDebt: Double,
+    val deposit: Double
 )
 
 data class ApplicationResponse(
-    val id: String,
-    val status: String // e.g., "Applied"
+    val applicationId: String,
+    val status: String,
+    val createdAt: String
 )
 
+data class MeResponse(val uid: String, val role: String, val email: String)
 interface ApiService {
     @POST("properties")
     suspend fun createProperty(
         @Header("Authorization") token: String,
-        @Bounty property: PropertyRequest // or @Body
+<<<<<<< Updated upstream
+        @Body property: PropertyRequest // or @Body
+=======
+        @Body property: PropertyRequest
+>>>>>>> Stashed changes
     ): PropertyResponse
 
     @POST("properties/{id}/valuation")
     suspend fun requestValuation(
         @Header("Authorization") token: String,
-        @Path("id") propertyId: String
-    ): Unit
+        @Path("id") propertyId: String,
+        @Body body: ValuationRequest
+    ): ValuationResponse
 
     @POST("applications")
     suspend fun submitApplication(
         @Header("Authorization") token: String,
         @Body application: ApplicationRequest
     ): ApplicationResponse
+
+    @GET("me")
+    suspend fun getMe(@Header("Authorization") token: String): MeResponse
 
     companion object {
         private const val BASE_URL = "http://10.0.2.2:5000/"

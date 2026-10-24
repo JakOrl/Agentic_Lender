@@ -10,6 +10,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.unit.sp
+import com.example.al_mobile.network.ApiService
+import com.example.al_mobile.network.ApplicationRequest
+import com.google.firebase.auth.FirebaseAuth
+import kotlinx.coroutines.launch
 
 
 @Composable
@@ -22,6 +27,12 @@ fun ApplicationFormScreen() {
 
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var applicationStatus by remember { mutableStateOf<String?>(null) }
+
+    // API
+    val coroutineScope = rememberCoroutineScope()
+    val apiService = remember { ApiService.create() }
+    var isLoading by remember { mutableStateOf(false) }
+    var submissionMessage by remember { mutableStateOf("") }
 
     Column(
         modifier = Modifier
@@ -122,26 +133,74 @@ fun ApplicationFormScreen() {
 
             Button(
                 onClick = {
-                    val income = grossAnnualIncome.toDoubleOrNull()
-                    val loan = requestedLoanAmount.toDoubleOrNull()
-                    val term = termYears.toIntOrNull()
-                    val debt = existingDebt.toDoubleOrNull()
-                    val depositVal = deposit.toDoubleOrNull()
-
+                    // Basic validation check
                     if (grossAnnualIncome.isBlank() || requestedLoanAmount.isBlank() || termYears.isBlank() || existingDebt.isBlank() || deposit.isBlank()) {
-                        errorMessage = "All fields are required."
-                    } else if (income == null || income <= 0 || loan == null || loan <= 0 || term == null || term <= 0 || debt == null || debt < 0 || depositVal == null || depositVal < 0) {
-                        errorMessage = "Please enter valid positive numbers for all fields."
-                    } else {
-                        errorMessage = null
-                        applicationStatus = "Applied"
+                        submissionMessage = "Please fill in all fields"
+                        return@Button
+                    }
+
+                    coroutineScope.launch {
+                        isLoading = true
+                        submissionMessage = ""
+                        val currentUser = FirebaseAuth.getInstance().currentUser
+
+                        if (currentUser == null) {
+                            submissionMessage = "Error: User not logged in"
+                            isLoading = false
+                            return@launch
+                        }
+
+                        currentUser.getIdToken(false)
+                            .addOnSuccessListener { result ->
+                                val token = "Bearer ${result.token}"
+                                coroutineScope.launch {
+                                    try {
+                                        val request = ApplicationRequest(
+                                            propertyId = "prop_123", // Replace with the actual propertyId generated from PropertyCheckerScreen if passed via nav/state
+                                            requestedAmount = requestedLoanAmount.replace(",", "").toDoubleOrNull() ?: 0.0,
+                                            termYears = termYears.toIntOrNull() ?: 0,
+                                            grossAnnualIncome = grossAnnualIncome.replace(",", "").toDoubleOrNull() ?: 0.0,
+                                            existingDebt = existingDebt.replace(",", "").toDoubleOrNull() ?: 0.0,
+                                            deposit = deposit.replace(",", "").toDoubleOrNull() ?: 0.0
+                                        )
+
+                                        // Submit application to Core endpoint POST /applications
+                                        val response = apiService.submitApplication(token, request)
+
+                                        submissionMessage = "Success! Status: ${response.status} (ID: ${response.applicationId})"
+                                    } catch (e: Exception) {
+                                        submissionMessage = "Submission Failed: ${e.localizedMessage}"
+                                    } finally {
+                                        isLoading = false
+                                    }
+                                }
+                            }
+                            .addOnFailureListener { e ->
+                                submissionMessage = "Auth Token Error: ${e.localizedMessage}"
+                                isLoading = false
+                            }
                     }
                 },
                 shape = RectangleShape,
                 colors = ButtonDefaults.buttonColors(containerColor = SlateBlue),
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                enabled = !isLoading
             ) {
-                Text("Submit Application")
+                if (isLoading) {
+                    CircularProgressIndicator(modifier = Modifier.size(20.dp), color = Color.White)
+                } else {
+                    Text("Submit Application", fontSize = 16.sp, color = Color.White)
+                }
+            }
+
+            // Display Feedback Message
+            if (submissionMessage.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = submissionMessage,
+                    fontSize = 14.sp,
+                    color = if (submissionMessage.startsWith("Success")) Color(0xFF2E7D32) else Color.Red
+                )
             }
         }
     }
