@@ -37,7 +37,7 @@ interface ApiService {
     @POST("properties")
     suspend fun createProperty(
         @Header("Authorization") token: String,
-        @Bounty property: PropertyRequest // or @Body
+        @Body property: PropertyRequest // or @Body
     ): PropertyResponse
 
     @POST("properties/{id}/valuation")
