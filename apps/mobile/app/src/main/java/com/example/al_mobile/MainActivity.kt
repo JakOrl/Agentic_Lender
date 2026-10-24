@@ -34,12 +34,16 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import com.google.firebase.auth.FirebaseAuth
 
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        try {
+            FirebaseAuth.getInstance().useEmulator("10.0.2.2", 9099)
+        } catch (e: IllegalStateException) { }
         setContent {
             ALMobileTheme {
                 val navController = rememberNavController()

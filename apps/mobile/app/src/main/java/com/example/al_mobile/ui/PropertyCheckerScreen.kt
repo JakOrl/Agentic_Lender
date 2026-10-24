@@ -19,6 +19,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.example.al_mobile.R
+import com.example.al_mobile.network.ApiService
+import com.example.al_mobile.network.PropertyRequest
+import com.google.firebase.auth.FirebaseAuth
+import kotlinx.coroutines.launch
+import com.example.al_mobile.network.ValuationRequest
 
 val SlateBlue = Color(0xFF667F91)
 val LightGreyCard = Color(0xFFE2E2E2)
@@ -44,6 +49,12 @@ fun PropertyCheckerScreen(navController: NavController) {
 
     var typeExpanded by remember { mutableStateOf(false) }
     val propertyTypes = listOf("Detached", "Semi-Detached", "Terraced", "Apartment")
+
+    // API
+    val coroutineScope = rememberCoroutineScope()
+    val apiService = remember { ApiService.create() }
+    var isLoading by remember { mutableStateOf(false) }
+    var apiResponseMessage by remember { mutableStateOf("") }
 
     Column(
         modifier = Modifier
@@ -293,13 +304,66 @@ fun PropertyCheckerScreen(navController: NavController) {
 
                 Spacer(modifier = Modifier.height(8.dp))
 
+                // Check Button with Network Logic
                 Button(
-                    onClick = { /* Action to check fair price */ },
+                    onClick = {
+                        coroutineScope.launch {
+                            isLoading = true
+                            apiResponseMessage = ""
+                            val currentUser = FirebaseAuth.getInstance().currentUser
+
+                            if (currentUser == null) {
+                                apiResponseMessage = "Error: User not logged in"
+                                isLoading = false
+                                return@launch
+                            }
+
+                            currentUser.getIdToken(false)
+                                .addOnSuccessListener { result ->
+                                    val token = "Bearer ${result.token}"
+                                    coroutineScope.launch {
+                                        try {
+                                            val request = PropertyRequest(
+                                                county = county,
+                                                sizeSqm = floorArea.toDoubleOrNull() ?: 0.0,
+                                                bedrooms = bedrooms.toIntOrNull() ?: 0,
+                                                propertyType = propertyType.lowercase(), // matches contract (house/apartment)
+                                                berRating = berRating,
+                                                askingPrice = price.replace(",", "").toDoubleOrNull() ?: 0.0
+                                            )
+
+                                            // 1. Create Property
+                                            val propertyResponse = apiService.createProperty(token, request)
+
+                                            // 2. Request Valuation (requires applicationId in body per contract)
+                                            // Note: Ensure you have an active applicationId or pass a test ID here
+                                            val valuationReq = ValuationRequest(applicationId = "app_456")
+                                            apiService.requestValuation(token, propertyResponse.propertyId, valuationReq)
+
+                                            apiResponseMessage = "Valuation requested successfully! ID: ${propertyResponse.propertyId}"
+                                        } catch (e: Exception) {
+                                            apiResponseMessage = "Failed: ${e.localizedMessage}"
+                                        } finally {
+                                            isLoading = false
+                                        }
+                                    }
+                                }
+                                .addOnFailureListener { e ->
+                                    apiResponseMessage = "Auth Token Error: ${e.localizedMessage}"
+                                    isLoading = false
+                                }
+                        }
+                    },
                     shape = RectangleShape,
                     colors = ButtonDefaults.buttonColors(containerColor = SlateBlue),
-                    modifier = Modifier.align(Alignment.CenterHorizontally)
+                    modifier = Modifier.align(Alignment.CenterHorizontally),
+                    enabled = !isLoading
                 ) {
-                    Text("check", fontSize = 16.sp)
+                    if (isLoading) {
+                        CircularProgressIndicator(modifier = Modifier.size(20.dp), color = Color.White)
+                    } else {
+                        Text("check", fontSize = 16.sp)
+                    }
                 }
             }
         }
