@@ -11,7 +11,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.RectangleShape
 
-private val SlateBlue = Color(0xFF667F91)
 
 @Composable
 fun ApplicationFormScreen() {
@@ -118,6 +117,8 @@ fun ApplicationFormScreen() {
                 Text(text = errorMessage!!, color = MaterialTheme.colorScheme.error)
                 Spacer(modifier = Modifier.height(8.dp))
             }
+
+            Spacer(modifier = Modifier.height(16.dp))
 
             Button(
                 onClick = {

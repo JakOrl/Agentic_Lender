@@ -25,7 +25,6 @@ import androidx.compose.ui.res.painterResource
 import com.example.al_mobile.R
 
 private val LightGrey = Color(0xFFD9D9D9)
-private val SlateBlue = Color(0xFF667F91)
 
 @Composable
 fun LoginScreen(
