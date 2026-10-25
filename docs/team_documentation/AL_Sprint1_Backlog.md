@@ -192,12 +192,11 @@ compatibility checks, the Core integration handoff and known faults are recorded
 
 | Feature | Owner | Use case |
 |---|---|---|
-| EP1 Mobile Borrower Journey | Luka | ☐ |
-| EP2 Web Staff Portal | Victor | ☐ |
-| EP3 Core Data and Ledger | Jakub | ☐ |
-| EP4 AI Valuation and Committee | Adam | [Use case](../../services/ai/README.md#use-case) |
-| EP5 Green Mortgage Smart Incentive | Shared | [Planned green use case and provisional rule](../../services/ai/README.md#grn-01) |
-
+| EP1 Mobile Borrower Journey | Luka | [UC-EP1](../use_cases/UC-EP1-Mobile.md) |
+| EP2 Web Staff Portal | Victor | [UC-EP2](../use_cases/UC-EP2-Web.md) |
+| EP3 Core Data and Ledger | Jakub | [UC-EP3](../use_cases/UC-EP3-Core.md) |
+| EP4 AI Valuation and Committee | Adam | [UC-EP4](../use_cases/UC-EP4-AI.md) |
+| EP5 Green Mortgage Smart Incentive | Shared | Covered by UC-EP4 (provisional GRN-01 rule). Full use case in Sprint 2 |
 ---
 
 ## Definition of done
