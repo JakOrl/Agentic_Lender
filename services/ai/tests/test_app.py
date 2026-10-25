@@ -18,7 +18,7 @@ EXAMPLE_PATH = SERVICE_ROOT / "examples" / "example_response.json"
 class AiEngineApiTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        application = create_app()
+        application = create_app({"AI_MODE": "fixture"})
         application.config.update(TESTING=True)
         cls.client = application.test_client()
 

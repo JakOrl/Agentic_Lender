@@ -1,13 +1,7 @@
-"""Synthetic walking-skeleton API for the AL-AI Engine.
-
-The foundation phase deliberately returns a reviewed fixture instead of
-pretending that a trained AVM or live multi-LLM committee exists. AL-Core can
-integrate against this stable contract while the real engine is developed.
-"""
-
 from __future__ import annotations
 
 import json
+import os
 from copy import deepcopy
 from functools import lru_cache
 from pathlib import Path
@@ -16,7 +10,7 @@ from typing import Any
 from flask import Flask, jsonify, request
 
 
-SERVICE_VERSION = "0.1.0"
+SERVICE_VERSION = "0.2.0"
 SCHEMA_VERSION = "1.0.0"
 EXAMPLE_PATH = Path(__file__).resolve().parent / "examples" / "example_response.json"
 
@@ -47,9 +41,31 @@ def _load_example() -> dict[str, Any]:
     return example
 
 
-def create_app() -> Flask:
+def create_app(config=None) -> Flask:
     app = Flask(__name__)
     app.json.sort_keys = False
+    app.config.update(AI_MODE=os.environ.get("AI_MODE", "model"),
+                      MODEL_PATH=os.environ.get("AI_MODEL_PATH", str(EXAMPLE_PATH.parent.parent / "models/service_model.joblib")),
+                      ALLOW_FIXTURE_FALLBACK=os.environ.get("AI_ALLOW_FIXTURE_FALLBACK", "false").lower() == "true",
+                      MAX_CONTENT_LENGTH=65536)
+    if config:
+        app.config.update(config)
+    if app.config["AI_MODE"] not in {"model", "fixture"}:
+        raise ValueError("AI_MODE must be model or fixture")
+    valuer, failure, mode = None, None, "synthetic_fixture"
+    if app.config["AI_MODE"] == "model":
+        try:
+            from service_model import ServiceValuer
+            valuer = ServiceValuer(app.config["MODEL_PATH"])
+            mode = "model_demo"
+        except (ImportError, RuntimeError):
+            failure = "Service model unavailable; install Week 1 dependencies and train the service model"
+            mode = "synthetic_fixture" if app.config["ALLOW_FIXTURE_FALLBACK"] else "unavailable"
+    app.extensions["ai_valuer"] = valuer
+
+    @app.errorhandler(413)
+    def too_large(_error):
+        return jsonify(error="request_too_large", message="Request exceeds 64 KiB"), 413
 
     @app.get("/health")
     def health() -> tuple[Any, int]:
@@ -57,18 +73,19 @@ def create_app() -> Flask:
             jsonify(
                 {
                     "service": "al-ai-engine",
-                    "status": "ok",
+                    "status": "unavailable" if mode == "unavailable" else "ok",
                     "serviceVersion": SERVICE_VERSION,
                     "schemaVersion": SCHEMA_VERSION,
-                    "mode": "synthetic_fixture",
+                    "mode": mode,
+                    "configuredMode": app.config["AI_MODE"], "modelReady": valuer is not None,
+                    "fallbackActive": failure is not None and mode == "synthetic_fixture", "reason": failure,
                 }
             ),
-            200,
+            503 if mode == "unavailable" else 200,
         )
 
     @app.post("/valuate")
     def valuate() -> tuple[Any, int]:
-        """Return the deterministic foundation fixture for any JSON object."""
         if not request.is_json:
             return (
                 jsonify(
@@ -92,8 +109,21 @@ def create_app() -> Flask:
                 400,
             )
 
-        # A copy prevents a future handler or test from mutating the cached fixture.
-        return jsonify(deepcopy(_load_example())), 200
+        if mode == "unavailable":
+            return jsonify(error="model_unavailable", message=failure), 503
+        if mode == "synthetic_fixture":
+            body = deepcopy(_load_example())
+            if failure:
+                body["fallbackReason"] = failure
+            return jsonify(body), 200
+        from service_model import InvalidInput
+        try:
+            from committee import build_report
+            return jsonify(build_report(payload, app.extensions["ai_valuer"])), 200
+        except InvalidInput as exc:
+            return jsonify(error="invalid_contract_fields", message=str(exc)), 422
+        except Exception:
+            return jsonify(error="model_unavailable", message="No complete report produced; application must remain Applied"), 503
 
     return app
 

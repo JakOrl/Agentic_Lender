@@ -62,7 +62,7 @@ Fixed scope: dwelling types Detached, Semi-D, Terrace, End of Terrace, Apartment
 
 Drop exact duplicate rows first. Apply the filters sequentially, then require nonmissing, nonblank County and Title. Unknown, N/A, exempt or unexpected BER values become Unknown; no fake rating is imputed. Numerical imputation is inside the fitted pipeline and fitted on training data only (scope checks already reject missing size/bedrooms). Categorical encoding is fitted on training data only. No winsorization, clipping, inferred area units or invented counties.
 
-The 13 October 2026 local revision rejects whitespace-only County/Title values and gives a clear error for missing required columns. The publisher's licence label above is historical evidence from 5 October, not a new licence check. AI assistance was used for the original profile and this revision; the full declaration and confirmed model details must be completed before proposing this work for review.
+The 13 October 2026 local revision rejects whitespace-only County/Title values and gives a clear error for missing required columns. The publisher's licence label above is historical evidence from 5 October, not a new licence check. AI assistance for the profile and revisions is recorded in `../AI_USE_DECLARATION.md`.
 
 Sequential exclusion counts (nonoverlapping; AMV count is diagnostic and overlaps exclusions):
 

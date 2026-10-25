@@ -1,3 +1,17 @@
+# Verification status - 25 October 2026
+
+The Week 1 baseline commits are in main; the later service model, committee and
+input-validation corrections are on `AL_AI`. All 44 AI tests passed on
+25 October, including the provisional all-accepted-BER rule and unchanged human
+approval/discount-application boundary. The 23 October checks also passed in a
+fresh Python 3.11 environment:
+19 Core-validator/AI HTTP comparisons, full retraining with identical metrics and
+artifact hashes, and missing-dependency fixture/fallback checks. See
+[the AI README](../README.md#sprint-1) for the short Sprint 1 record. COR-05 is
+implemented; real-model Firestore verification remains outstanding.
+
+The dated sections below preserve the earlier verification results.
+
 # Week 1 verification
 
 ## Recorded checks — 13 October 2026
