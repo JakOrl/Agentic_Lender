@@ -17,6 +17,9 @@ class CommitteeTests(unittest.TestCase):
     def test_known_repayment_zero_rate_and_invalid_values(self):
         self.assertAlmostEqual(monthly_repayment(100000, 6, 30), 599.5505, places=3)
         self.assertEqual(monthly_repayment(120000, 0, 20), 500)
+        self.assertAlmostEqual(monthly_repayment(100000, 6, 41), 547.022155, places=5)
+        self.assertAlmostEqual(monthly_repayment(3600000, 0, 50), 6000)
+        self.assertLess(monthly_repayment(0.5, 6, 30), 0.01)
         for values in ((0, 4, 30), (100000, -1, 30), (100000, 4, float("nan"))):
             with self.subTest(values=values), self.assertRaises(InvalidInput):
                 monthly_repayment(*values)

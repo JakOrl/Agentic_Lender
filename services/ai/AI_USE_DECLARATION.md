@@ -28,3 +28,12 @@ OpenAI Codex (`gpt-6.1-sol`) generated `service_model.py`, `committee.py`,
 their tests and `reports/week2_metrics.json`, and updated `app.py`, API tests,
 the AI contract and service README. It also assisted with the review corrections.
 No new code comments were added.
+
+
+## Sprint 1 evidence update - 23 October 2026
+
+OpenAI Codex (`gpt-6.1-sol`) assisted with the Sprint 1 review, AI input-validation fixes, regression tests and evidence documentation. No new code comments were added.
+
+## README consolidation - 25 October 2026
+
+OpenAI Codex (model identifier unavailable in this session) consolidated the Sprint 1 notes and sourced GRN-01 facts into `README.md`, updated the backlog and links, and corrected the Core integration status. The qualifying BER grades remain unconfirmed. No runtime code or code comments were changed in this documentation update.

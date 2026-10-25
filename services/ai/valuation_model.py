@@ -30,16 +30,18 @@ def validate_property_numbers(property_data):
             or (isinstance(size, float) and not np.isfinite(size))):
         raise ValueError("sizeSqm must be a finite number greater than 0")
     if (isinstance(bedrooms, bool) or not isinstance(bedrooms, (int, float))
-            or not 0 <= bedrooms <= 10 or bedrooms % 1):
-        raise ValueError("bedrooms must be a whole number from 0 to 10")
+            or (isinstance(bedrooms, float) and not np.isfinite(bedrooms))
+            or bedrooms < 0 or bedrooms % 1):
+        raise ValueError("bedrooms must be a finite whole number, 0 or more")
 
 def prediction_frame(row):
     row = row.copy()
-    row["sizeSqm"] = min(row["sizeSqm"], float(np.finfo(np.float32).max))
+    for key in NUMERIC:
+        row[key] = min(row[key], float(np.finfo(np.float32).max))
     return pd.DataFrame([row])
 
 def input_limitations(property_data):
-    if not 20 <= property_data["sizeSqm"] <= 600 or property_data["bedrooms"] == 0:
+    if not 20 <= property_data["sizeSqm"] <= 600 or not 1 <= property_data["bedrooms"] <= 10:
         return ["Input is outside the saved model's original training filters; prediction is less supported"]
     return []
 

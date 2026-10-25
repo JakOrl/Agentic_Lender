@@ -6,6 +6,8 @@
 **Planned at:** Sprint 1 planning meeting, Mon 5 Oct 2026
 **Source:** Agentic_Lender_Product_Backlog.docx (28 Sep 2026)
 
+This sprint backlog supersedes the original product backlog's Sprint 1 allocations; the changes are listed below.
+
 | Member | Subsystem |
 |---|---|
 | Jakub Orlowski (group leader) | AL-Core and Ledger |
@@ -173,14 +175,18 @@ Each story needs a wireframe, a test case, a design where appropriate, and imple
 | COR-03 | n/a | ☐ | ☐ | ☐ |
 | COR-04 | n/a | ☐ | ☐ | ☐ |
 | COR-05 | n/a | ☐ | ☐ | ☐ |
-| AI-01 | n/a | ☐ | ☐ | ☐ |
-| AI-02 | n/a | Done, 6 tests in `services/ai/tests` | ☐ | Done, Sprint 0 fixture |
-| AI-03 | n/a | ☐ | ☐ | ☐ |
-| AI-04 | n/a | ☐ | ☐ | ☐ |
-| AI-05 | n/a | ☐ | ☐ | ☐ |
-| AI-07 | n/a | ☐ | ☐ | ☐ |
-| AI-08 | n/a | ☐ | ☐ | ☐ |
-| GRN-01 | n/a | ☐ | ☐ | ☐ |
+| AI-01 | n/a | [Cleaning tests](../../services/ai/tests/test_model.py) | Data profile / model card | Baseline merged; evidence linked |
+| AI-02 | n/a | [API success/failure tests](../../services/ai/tests/test_app.py) | AI architecture | Fixture merged; model mode on AL_AI |
+| AI-03 | n/a | [Model/split tests](../../services/ai/tests/test_model.py) | Model card | Baseline and metrics merged |
+| AI-04 | n/a | [Repayment/risk tests](../../services/ai/tests/test_committee.py) | AI architecture / use case | AL_AI; review/merge pending |
+| AI-05 | n/a | [Service model tests](../../services/ai/tests/test_service_model.py) | Model card | AL_AI; review/merge pending |
+| AI-07 | n/a | [Recommendation/failure tests](../../services/ai/tests/test_committee.py) | AI architecture / use case | AL_AI; review/merge pending |
+| AI-08 | n/a | [Grouped-report tests](../../services/ai/tests/test_week2_api.py) | AI architecture / use case | AL_AI; review/merge pending |
+| GRN-01 | n/a | [Acceptance cases](../../services/ai/README.md#grn-01); future tests | [Rule record](../../services/ai/README.md#grn-01); qualifying grades pending | Documentation only; discount is Sprint 2 |
+
+AI implementation evidence does not establish full story completion. Input
+compatibility checks, the Core integration handoff and known faults are recorded in
+[the AI README](../../services/ai/README.md#sprint-1).
 
 **Use cases needed (one per feature)**
 
@@ -189,8 +195,8 @@ Each story needs a wireframe, a test case, a design where appropriate, and imple
 | EP1 Mobile Borrower Journey | Luka | ☐ |
 | EP2 Web Staff Portal | Victor | ☐ |
 | EP3 Core Data and Ledger | Jakub | ☐ |
-| EP4 AI Valuation and Committee | Adam | ☐ |
-| EP5 Green Mortgage Smart Incentive | Shared | ☐ |
+| EP4 AI Valuation and Committee | Adam | [Use case](../../services/ai/README.md#use-case) |
+| EP5 Green Mortgage Smart Incentive | Shared | [Planned green use case](../../services/ai/README.md#grn-01); qualifying grades pending |
 
 ---
 

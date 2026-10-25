@@ -113,13 +113,13 @@ class SavedModelTests(unittest.TestCase):
     def test_numeric_scope_boundaries_rejected(self):
         for change in ({"sizeSqm": True}, {"sizeSqm": float("inf")},
                        {"sizeSqm": 0}, {"sizeSqm": -1}, {"sizeSqm": "100"},
-                       {"bedrooms": -1}, {"bedrooms": 11}, {"bedrooms": float("nan")}):
+                       {"bedrooms": -1}, {"bedrooms": float("inf")}, {"bedrooms": float("nan")}):
             with self.subTest(change=change), self.assertRaises(ValueError):
                 predict_property(self.artifact, {**self.property, **change})
 
-    def test_positive_area_and_zero_to_ten_bedrooms_are_accepted(self):
+    def test_core_positive_area_and_nonnegative_whole_bedrooms_are_accepted(self):
         for size, bedrooms in ((5e-324, 0), (0.5, 0), (19.99, 10), (600.01, 0),
-                               (1000000, 10), (sys.float_info.max, 0), (10**400, 10)):
+                               (1000000, 11), (112, 100), (sys.float_info.max, sys.float_info.max), (10**400, 10**400)):
             with self.subTest(size=size, bedrooms=bedrooms):
                 result = predict_property(self.artifact, {**self.property, "sizeSqm": size, "bedrooms": bedrooms})
                 self.assertGreater(result["estimatedListingPrice"], 0)

@@ -7,11 +7,13 @@ from service_model import InvalidInput
 from valuation_model import BERS, validate_property_numbers
 
 
-def number(obj, key, low, high, whole=False):
+def number(obj, key, positive=False, whole=False):
     value = obj.get(key)
     if (isinstance(value, bool) or not isinstance(value, (int, float))
-            or not low <= value <= high or (whole and value % 1)):
-        raise InvalidInput(f"{key} must be a finite {'whole ' if whole else ''}number from {low} to {high}")
+            or (isinstance(value, float) and not math.isfinite(value))
+            or value < 0 or (positive and value == 0) or (whole and value % 1)):
+        scope = "positive" if positive else "nonnegative"
+        raise InvalidInput(f"{key} must be a finite {scope} {'whole ' if whole else ''}number")
     return value
 
 
@@ -35,24 +37,23 @@ def validate_input(payload):
     except ValueError as exc:
         raise InvalidInput(str(exc)) from exc
     prop.update(sizeSqm=p["sizeSqm"], bedrooms=p["bedrooms"])
-    prop["askingPrice"] = number(p, "askingPrice", 50000, 3000000)
+    prop["askingPrice"] = number(p, "askingPrice", positive=True)
     app = {}
-    for key, low, high, whole in (("requestedAmount", 1, 3000000, False), ("termYears", 1, 40, True),
-            ("grossAnnualIncome", 1, 10000000, False), ("existingDebt", 0, 1000000, False), ("deposit", 0, 3000000, False)):
-        app[key] = number(a, key, low, high, whole)
+    for key in ("requestedAmount", "termYears", "grossAnnualIncome", "existingDebt", "deposit"):
+        app[key] = number(a, key, positive=key not in {"existingDebt", "deposit"}, whole=key == "termYears")
     for key in ("netMonthlyIncome", "monthlyLivingCosts"):
         if key in a:
-            app[key] = number(a, key, 0, 1000000)
+            app[key] = number(a, key)
     if app.get("netMonthlyIncome", 0) > app["grossAnnualIncome"] / 12:
         raise InvalidInput("netMonthlyIncome exceeds gross monthly income")
     return {"requestId": payload["requestId"], "applicationId": payload["applicationId"], "property": prop, "application": app}
 
 
 def monthly_repayment(principal, apr, years):
-    for key, value, low, high in (("principal", principal, 1, 3000000), ("apr", apr, 0, 100), ("years", years, 1, 40)):
-        number({key: value}, key, low, high)
+    for key, value in (("principal", principal), ("apr", apr), ("years", years)):
+        number({key: value}, key, positive=key != "apr", whole=key == "years")
     rate, months = apr / 1200, years * 12
-    return principal / months if rate == 0 else principal * rate / (-math.expm1(-months * math.log1p(rate)))
+    return principal / months if rate == 0 else principal * (rate / (-math.expm1(-months * math.log1p(rate))))
 
 
 def affordability_check(a):
@@ -62,7 +63,7 @@ def affordability_check(a):
     costs = a.get("monthlyLivingCosts", 1500)
     surplus = net - costs - a["existingDebt"] - stressed
     multiple = a["requestedAmount"] / a["grossAnnualIncome"]
-    ratio = (stressed + a["existingDebt"]) / (a["grossAnnualIncome"] / 12)
+    ratio = (stressed + a["existingDebt"]) / a["grossAnnualIncome"] * 12
     funds = a["requestedAmount"] + a["deposit"]
     flags = [message for failed, message in (
         (multiple > 4, "Above prototype 4x income limit"), (ratio > 0.4, "Above prototype 40% stressed debt/gross ratio"),

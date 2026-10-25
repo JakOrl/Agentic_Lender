@@ -2,7 +2,7 @@
 
 **Owner:** Adam
 **Schema version:** `1.0.0`
-**Status:** Local Week 2 model prototype; additions pending Core review
+**Status:** Local Sprint 1 model prototype; additions pending Core review
 **Consumers:** AL-Core directly; AL-Mobile and AL-Web indirectly through Core
 
 This contract uses the camelCase field names and grouped agent-report structure
@@ -136,9 +136,9 @@ using AL-Core can authorise a lifecycle transition or later loan-note mint.
 ## Week 2 additions and consumer handoff
 
 - `/health.mode`: `model_demo`, `synthetic_fixture` or `unavailable`; adds `configuredMode`, `modelReady`, `fallbackActive`, `reason`. Default missing/corrupt models return 503. Opt-in startup fallback adds response `fallbackReason`; inference failures never become fixtures.
-- Request identifiers are nonempty strings up to 128 characters. Required property strings: county, house/apartment `propertyType`, BER grade from the accepted list in `api-contract.md`; unrecognised values are rejected. Supported numeric scope: any finite floor area greater than 0 sqm, integer 0–10 bedrooms, EUR 50,000–3,000,000 asking price. Inputs outside the saved model's original training filters carry a limitation.
-- Application scope: loan EUR 1–3,000,000; integer term 1–40 years; gross annual income EUR 1–10,000,000; monthly debt EUR 0–1,000,000; deposit EUR 0–3,000,000. Boolean, string and nonfinite numeric values are invalid; supported county is checked against the model.
-- Optional `netMonthlyIncome` and `monthlyLivingCosts`: EUR/month, 0–1,000,000; net cannot exceed gross monthly income. Unknown fields are discarded. Use pseudonymous IDs, never identity/documents.
+- Request identifiers are nonempty strings up to 128 characters. Required property strings: county, house/apartment `propertyType`, BER grade from the accepted list in `api-contract.md`; unrecognised values are rejected. Numeric validation follows Core: finite positive floor area and asking price; finite whole bedrooms, 0 or more. Training filters do not impose API ceilings. Inputs outside the saved model's original training filters carry a limitation.
+- Application validation follows Core: finite positive loan and gross annual income; finite positive whole-year term; finite nonnegative monthly debt and deposit. No additional prototype ceilings apply. Boolean, string and nonfinite numeric values are invalid; supported county is checked against the model. If derived calculations cannot be represented as finite JSON numbers, the service returns 503 without a report.
+- Optional `netMonthlyIncome` and `monthlyLivingCosts`: finite nonnegative EUR/month; net cannot exceed gross monthly income. Unknown fields are discarded. Use pseudonymous IDs, never identity/documents.
 - Model output adds `requestId`, `workflowVersion` and ordered `workflowTrace`. Valuation adds `confidenceScoreAvailable`, `nominalIntervalCoverage` and `intervalMethod`. The interval is a separate-calibration residual range, not per-property confidence.
 - Existing `verifiedLtv` is an unverified model-based ratio. `withinRegulatoryCap: false` with `regulatoryCheckPerformed: false` means eligibility was not established. `withinPrototypeIncomeCap` records the local heuristic separately. Affordability adds assumption, deposit/funding and stressed-ratio fields.
 - Zero `centralBankBaseRate` and `approvalLikelihood` are unavailable sentinels with `baseRateAvailable: false` and `approvalLikelihoodAvailable: false`. Market `evidenceStatus` is `placeholder_not_sourced`; no sourced rates are claimed. Clients must preserve flags and limitations.
