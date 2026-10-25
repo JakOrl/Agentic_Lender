@@ -17,26 +17,125 @@ import com.example.al_mobile.ui.LoginScreen
 import com.example.al_mobile.ui.PropertyCheckerScreen
 import com.example.al_mobile.ui.ValuationStatusScreen
 import com.example.al_mobile.ui.theme.ALMobileTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Text
+import androidx.compose.runtime.getValue
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Mail
+import androidx.compose.material.icons.filled.ShowChart
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import com.google.firebase.auth.FirebaseAuth
+
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        try {
+            FirebaseAuth.getInstance().useEmulator("10.0.2.2", 9099)
+        } catch (e: IllegalStateException) { }
         setContent {
             ALMobileTheme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    val navController = rememberNavController()
+                val navController = rememberNavController()
+                val navBackStackEntry by navController.currentBackStackEntryAsState()
+                val currentRoute = navBackStackEntry?.destination?.route
+                var isLoggedIn by remember { mutableStateOf(false) }
+
+                Scaffold(
+                    modifier = Modifier.fillMaxSize(),
+                    bottomBar = {
+                        if (isLoggedIn) {
+                            NavigationBar {
+                                NavigationBarItem(
+                                    selected = currentRoute == "property_checker",
+                                    onClick = {
+                                        navController.navigate("property_checker") {
+                                            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                                            launchSingleTop = true
+                                            restoreState = true
+                                        }
+                                    },
+                                    label = { Text("Property") },
+                                    icon = { Icon(Icons.Default.Home, contentDescription = "Property") }
+                                )
+                                NavigationBarItem(
+                                    selected = currentRoute == "valuation_status",
+                                    onClick = {
+                                        navController.navigate("valuation_status") {
+                                            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                                            launchSingleTop = true
+                                            restoreState = true
+                                        }
+                                    },
+                                    label = { Text("Valuation") },
+                                    icon = { Icon(Icons.Default.ShowChart, contentDescription = "Valuation") }
+                                )
+                                NavigationBarItem(
+                                    selected = currentRoute == "application_form",
+                                    onClick = {
+                                        navController.navigate("application_form") {
+                                            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                                            launchSingleTop = true
+                                            restoreState = true
+                                        }
+                                    },
+                                    label = { Text("Apply") },
+                                    icon = { Icon(Icons.Default.Description, contentDescription = "Apply") }
+                                )
+                                NavigationBarItem(
+                                    selected = currentRoute == "application_timeline",
+                                    onClick = {
+                                        navController.navigate("application_timeline") {
+                                            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                                            launchSingleTop = true
+                                            restoreState = true
+                                        }
+                                    },
+                                    label = { Text("Contact") },
+                                    icon = { Icon(Icons.Default.Mail, contentDescription = "Contact") }
+                                )
+                            }
+                        }
+                    }
+                ) { innerPadding ->
                     NavHost(
                         navController = navController,
-                        startDestination = "property_checker",
+                        startDestination = "login",
                         modifier = Modifier.padding(innerPadding)
                     ) {
-                        composable("login") { LoginScreen(navController) }
-                        composable("application_form") { ApplicationFormScreen() }
-                        composable("property_checker") { PropertyCheckerScreen(navController) }
-                        composable("valuation_status") { ValuationStatusScreen() }
-                        composable("application_timeline") { ApplicationTimelineScreen() }
-
+                        composable("login") {
+                            LoginScreen(
+                                navController = navController,
+                                onLoginSuccess = {
+                                    isLoggedIn = true
+                                    navController.navigate("property_checker") {
+                                        popUpTo("login") { inclusive = true }
+                                    }
+                                }
+                            )
+                        }
+                        composable("application_form") {
+                            if (isLoggedIn) ApplicationFormScreen() else LaunchedEffect(Unit) { navController.navigate("login") }
+                        }
+                        composable("property_checker") {
+                            if (isLoggedIn) PropertyCheckerScreen(navController) else LaunchedEffect(Unit) { navController.navigate("login") }
+                        }
+                        composable("valuation_status") {
+                            if (isLoggedIn) ValuationStatusScreen() else LaunchedEffect(Unit) { navController.navigate("login") }
+                        }
+                        composable("application_timeline") {
+                            if (isLoggedIn) ApplicationTimelineScreen() else LaunchedEffect(Unit) { navController.navigate("login") }
+                        }
                     }
                 }
             }

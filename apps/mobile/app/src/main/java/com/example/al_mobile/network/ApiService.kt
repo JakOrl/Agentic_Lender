@@ -1,0 +1,100 @@
+package com.example.al_mobile.network
+
+import okhttp3.OkHttpClient
+import okhttp3.logging.HttpLoggingInterceptor
+import retrofit2.Retrofit
+import retrofit2.converter.gson.GsonConverterFactory
+import retrofit2.http.*
+
+data class PropertyRequest(
+    val county: String,
+    val sizeSqm: Double,
+    val bedrooms: Int,
+    val propertyType: String,
+    val berRating: String,
+    val askingPrice: Double
+)
+
+data class PropertyResponse(
+    val propertyId: String,
+    val borrowerId: String,
+    val county: String,
+    val sizeSqm: Double,
+    val bedrooms: Int,
+    val propertyType: String,
+    val berRating: String,
+    val askingPrice: Double
+)
+
+data class ValuationRequest(
+    val applicationId: String
+)
+
+data class ValuationResponse(
+    val applicationId: String,
+    val status: String
+)
+
+data class ApplicationRequest(
+    val propertyId: String,
+    val requestedAmount: Double,
+    val termYears: Int,
+    val grossAnnualIncome: Double,
+    val existingDebt: Double,
+    val deposit: Double
+)
+
+data class ApplicationResponse(
+    val applicationId: String,
+    val status: String,
+    val createdAt: String
+)
+
+data class MeResponse(val uid: String, val role: String, val email: String)
+interface ApiService {
+    @POST("properties")
+    suspend fun createProperty(
+        @Header("Authorization") token: String,
+<<<<<<< Updated upstream
+        @Body property: PropertyRequest // or @Body
+=======
+        @Body property: PropertyRequest
+>>>>>>> Stashed changes
+    ): PropertyResponse
+
+    @POST("properties/{id}/valuation")
+    suspend fun requestValuation(
+        @Header("Authorization") token: String,
+        @Path("id") propertyId: String,
+        @Body body: ValuationRequest
+    ): ValuationResponse
+
+    @POST("applications")
+    suspend fun submitApplication(
+        @Header("Authorization") token: String,
+        @Body application: ApplicationRequest
+    ): ApplicationResponse
+
+    @GET("me")
+    suspend fun getMe(@Header("Authorization") token: String): MeResponse
+
+    companion object {
+        private const val BASE_URL = "http://10.0.2.2:5000/"
+
+        fun create(): ApiService {
+            val logger = HttpLoggingInterceptor().apply {
+                level = HttpLoggingInterceptor.Level.BODY
+            }
+            val client = OkHttpClient.Builder()
+                .addInterceptor(logger)
+                .build()
+
+            return Retrofit.Builder()
+                .baseUrl(BASE_URL)
+                .client(client)
+                .addConverterFactory(GsonConverterFactory.create())
+                .build()
+                .create(ApiService::class.java)
+        }
+    }
+}

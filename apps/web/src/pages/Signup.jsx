@@ -7,18 +7,49 @@ export default function Signup() {
     <div>
       <h1>Sign Up</h1>
 
-      <div className="landing_inputs">
+      <form className="landing_inputs" id="signup-form">
         <div className="input">
           <img src="/email.png" alt="envelope" className="input_image"/>
-          <input type="email" className="input_text"/>
+          <label htmlFor="signup-email" className="input_label mr-7">Email</label>
+          <input 
+            id="signup-email" 
+            type="email" 
+            className="input_text"
+            required
+          />
         </div>
+
+        <div className="input">
+          <img src="/phone.png" alt="telephone" className="input_image"/>
+          <label htmlFor="signup-tel" className="input_label">Tel num</label>
+          <input 
+            id="signup-tel"
+            type="tel" 
+            className="input_text"
+            required
+          />
+        </div>
+
         <div className="input">
           <img src="/password.png" alt="padlock" className="input_image"/>
-          <input type="password" className="input_text"/>
+          <label htmlFor="signup-password" className="input_label">Password</label>
+          <input 
+            id="signup-password"
+            type="password" 
+            className="input_text"
+            required
+          />
         </div>
+
         <div className="input">
           <img src="/password.png" alt="padlock" className="input_image"/>
-          <input type="password" className="input_text"/>
+          <label htmlFor="repeat-signup-password" className="input_label">Repeat</label>
+          <input 
+            id="repeat-signup-password"
+            type="password" 
+            className="input_text"
+            required
+          />
         </div>
 
         <div className="mt-4">
@@ -28,7 +59,7 @@ export default function Signup() {
             <label for="underwriter" className="radio_text">I am an Underwriter</label>
         </div>
         
-      </div>
+      </form>
 
       <div className="mt-6">
         <button className="progressButton" onClick={() => navigate(`/pipeline`)}>Sign Up</button>

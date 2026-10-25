@@ -79,6 +79,7 @@ Applied → AI_Deliberated → Underwriter_Approved → Funded → Closed
 |---|---|---|
 | `valuationId` | string | |
 | `propertyId` | string | ref → `Property` |
+| `applicationId` | string | ref → `LoanApplication`, set by Core |
 | `estimatedValue` | number | from AL-AI Engine |
 | `confidenceRange` | [number, number] | low/high bound |
 | `modelVersion` | string | |
