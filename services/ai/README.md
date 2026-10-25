@@ -13,7 +13,7 @@ Affordability uses illustrative prototype rules. Market evidence is unavailable.
 
 ## Sprint 1
 
-Covers AI-01/02/03/04/05/07/08. All 43 tests passed, covering cleaning, model loading, repayments, reports, invalid inputs and failures. Fresh-environment retraining reproduced the metrics and checksums in [reports](reports/); model limits are in [MODEL_CARD.md](MODEL_CARD.md).
+Covers AI-01/02/03/04/05/07/08 and the provisional GRN-01 rule. All 44 tests passed, covering cleaning, model loading, repayments, reports, invalid inputs and failures. Fresh-environment retraining reproduced the metrics and checksums in [reports](reports/); model limits are in [MODEL_CARD.md](MODEL_CARD.md).
 
 ### Use case
 
@@ -42,4 +42,4 @@ BER inputs follow [Core's contract](../../shared/contracts/api-contract.md#prope
 
 Green use case (Sprint 2): the borrower provides a BER grade and certificate reference; Core/the underwriter checks proof and approves the final APR. The agreed approach stores the reference, with no certificate-file upload. Checks must cover eligible, ineligible and missing-proof cases, plus duplicate submissions that must not repeat the reduction.
 
-**Pending:** the discount-qualifying grades still need confirmation. The fetched Core list validates property inputs and does not define discount eligibility. GRN-01 remains pending that confirmation; discount implementation belongs to GRN-03/04 in Sprint 2.
+**Provisional GRN-01 rule:** all 15 accepted grades, including G, qualify for now. `committee.py` records this temporary assumption and returns provisional eligibility, a proposed 25-basis-point discount and `greenDiscountApplied: false`. The team's final cutoff still needs confirmation. Core/underwriter proof checks and applying the final APR remain GRN-03/04 Sprint 2 work.

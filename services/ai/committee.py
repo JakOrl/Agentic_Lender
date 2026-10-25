@@ -7,6 +7,15 @@ from service_model import InvalidInput
 from valuation_model import BERS, validate_property_numbers
 
 
+GREEN_MORTGAGE_ELIGIBLE_BERS = frozenset(BERS)
+GREEN_MORTGAGE_DISCOUNT_BASIS_POINTS = 25
+GREEN_MORTGAGE_POLICY_NOTE = (
+    "Provisional: all Core-accepted BER grades qualify for now; "
+    "the final qualifying cutoff still needs confirmation. "
+    "Core/the underwriter must verify BER proof before applying any discount."
+)
+
+
 def number(obj, key, positive=False, whole=False):
     value = obj.get(key)
     if (isinstance(value, bool) or not isinstance(value, (int, float))
@@ -93,21 +102,26 @@ def underwriting(payload, affordability, valuation, market):
     declined = affordability["recommendation"] == "Decline" or valuation["verifiedLtv"] > 0.9
     decision = "Decline" if declined else "Conditionally_Approve"
     gap = max(0, p["askingPrice"] - a["requestedAmount"] - a["deposit"])
+    green_eligible = p["berRating"] in GREEN_MORTGAGE_ELIGIBLE_BERS
     conditions = [{"type": name, "description": description} for name, description in (
         ("income_and_liabilities", "Verify income, debt service and living costs"),
         ("professional_valuation", "Obtain an independent current property valuation"),
         ("market_evidence", "Obtain dated current market evidence"),
+        ("ber_verification", "Core/the underwriter must verify the BER certificate reference and provisional eligibility before applying any discount"),
         ("underwriter_signoff", "Only an authorised human underwriter makes the final decision"))]
     if gap > 0.01:
         conditions.append({"type": "funding_gap", "description": f"Resolve EUR {gap:.2f} purchase funding shortfall and transaction costs"})
     summary = "Prototype risk threshold exceeded; human review required" if declined else "Conditional on verified income, valuation and market evidence"
     if gap > 0.01:
         summary += f"; purchase funding shortfall EUR {gap:.2f}"
-    flags = affordability["riskFlags"] + valuation["limitations"] + market["riskFlags"]
+    flags = affordability["riskFlags"] + valuation["limitations"] + market["riskFlags"] + [GREEN_MORTGAGE_POLICY_NOTE]
     if valuation["verifiedLtv"] > 0.9:
         flags.append("Model-based LTV exceeds prototype 90% limit")
     return {"recommendation": decision, "notes": summary, "approvalLikelihood": 0.0, "approvalLikelihoodAvailable": False,
-            "fundingGap": round(gap, 2), "riskFlags": flags}, {
+            "fundingGap": round(gap, 2), "riskFlags": flags,
+            "greenMortgageEligibleProvisional": green_eligible,
+            "proposedGreenDiscountBasisPoints": GREEN_MORTGAGE_DISCOUNT_BASIS_POINTS if green_eligible else 0,
+            "greenDiscountApplied": False, "greenMortgagePolicyNote": GREEN_MORTGAGE_POLICY_NOTE}, {
             "decision": decision, "reasoningSummary": summary, "conditions": conditions, "humanReviewRequired": True}
 
 

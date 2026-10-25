@@ -182,7 +182,7 @@ Each story needs a wireframe, a test case, a design where appropriate, and imple
 | AI-05 | n/a | [Service model tests](../../services/ai/tests/test_service_model.py) | Model card | AL_AI; review/merge pending |
 | AI-07 | n/a | [Recommendation/failure tests](../../services/ai/tests/test_committee.py) | AI architecture / use case | AL_AI; review/merge pending |
 | AI-08 | n/a | [Grouped-report tests](../../services/ai/tests/test_week2_api.py) | AI architecture / use case | AL_AI; review/merge pending |
-| GRN-01 | n/a | [Acceptance cases](../../services/ai/README.md#grn-01); future tests | [Rule record](../../services/ai/README.md#grn-01); qualifying grades pending | Documentation only; discount is Sprint 2 |
+| GRN-01 | n/a | [Policy tests](../../services/ai/tests/test_committee.py), [API tests](../../services/ai/tests/test_week2_api.py) | [Provisional rule](../../services/ai/README.md#grn-01) | AL_AI; provisional rule recorded, review/merge pending |
 
 AI implementation evidence does not establish full story completion. Input
 compatibility checks, the Core integration handoff and known faults are recorded in
@@ -196,7 +196,7 @@ compatibility checks, the Core integration handoff and known faults are recorded
 | EP2 Web Staff Portal | Victor | ☐ |
 | EP3 Core Data and Ledger | Jakub | ☐ |
 | EP4 AI Valuation and Committee | Adam | [Use case](../../services/ai/README.md#use-case) |
-| EP5 Green Mortgage Smart Incentive | Shared | [Planned green use case](../../services/ai/README.md#grn-01); qualifying grades pending |
+| EP5 Green Mortgage Smart Incentive | Shared | [Planned green use case and provisional rule](../../services/ai/README.md#grn-01) |
 
 ---
 

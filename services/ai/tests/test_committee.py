@@ -34,7 +34,7 @@ class CommitteeTests(unittest.TestCase):
         for changes in ({"grossAnnualIncome": 10000}, {"netMonthlyIncome": 1000, "monthlyLivingCosts": 1500}):
             self.assertEqual(affordability_check({**a, **changes})["recommendation"], "Decline")
 
-    def test_complete_advisory_report_without_green_mortgage_logic(self):
+    def test_complete_advisory_report_with_provisional_accepted_ber_policy(self):
         self.payload["application"].update(requestedAmount=100000, grossAnnualIncome=100000, deposit=310000)
         for rating in ("A1", "A2", "A3", "B1", "B2", "B3", "C1", "C2", "C3", "D1", "D2", "E1", "E2", "F", "G"):
             self.payload["property"]["berRating"] = rating
@@ -44,9 +44,14 @@ class CommitteeTests(unittest.TestCase):
             self.assertEqual(len(body["workflowTrace"]), 4)
             self.assertEqual(body["agentReport"]["marketResearcher"]["evidenceStatus"], "placeholder_not_sourced")
             strategy = body["agentReport"]["underwritingStrategist"]
-            self.assertTrue(set(strategy).isdisjoint({"greenMortgageEligibleProvisional", "baselineApr",
-                "proposedGreenDiscountBasisPoints", "illustrativeDiscountedApr", "greenDiscountApplied"}))
-            self.assertNotIn("ber_verification", [c["type"] for c in body["committeeDecision"]["conditions"]])
+            self.assertTrue(strategy["greenMortgageEligibleProvisional"])
+            self.assertEqual(strategy["proposedGreenDiscountBasisPoints"], 25)
+            self.assertFalse(strategy["greenDiscountApplied"])
+            self.assertIn("Provisional", strategy["greenMortgagePolicyNote"])
+            self.assertIn("final qualifying cutoff still needs confirmation", strategy["greenMortgagePolicyNote"])
+            self.assertIn(strategy["greenMortgagePolicyNote"], strategy["riskFlags"])
+            self.assertTrue(set(strategy).isdisjoint({"baselineApr", "illustrativeDiscountedApr"}))
+            self.assertIn("ber_verification", [c["type"] for c in body["committeeDecision"]["conditions"]])
             self.assertFalse(strategy["approvalLikelihoodAvailable"])
 
     def test_decline_funding_gap_and_privacy_filter(self):
@@ -54,6 +59,8 @@ class CommitteeTests(unittest.TestCase):
         self.payload["property"]["email"] = "private@example.invalid"
         body = build_report(self.payload, self.valuer)
         self.assertEqual(body["committeeDecision"]["decision"], "Decline")
+        self.assertTrue(body["agentReport"]["underwritingStrategist"]["greenMortgageEligibleProvisional"])
+        self.assertFalse(body["agentReport"]["underwritingStrategist"]["greenDiscountApplied"])
         self.assertNotIn("Private", json.dumps(body))
         self.assertNotIn("email", validate_input(self.payload)["property"])
         self.payload["application"]["requestedAmount"] = 100000

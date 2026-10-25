@@ -37,3 +37,8 @@ OpenAI Codex (`gpt-6.1-sol`) assisted with the Sprint 1 review, AI input-validat
 ## README consolidation - 25 October 2026
 
 OpenAI Codex (model identifier unavailable in this session) consolidated the Sprint 1 notes and sourced GRN-01 facts into `README.md`, updated the backlog and links, and corrected the Core integration status. The qualifying BER grades remain unconfirmed. No runtime code or code comments were changed in this documentation update.
+
+
+## Provisional BER policy - 25 October 2026
+
+OpenAI Codex (model identifier unavailable in this session) updated `committee.py`, its unit/API tests, the README, AI contract, backlog and verification record. The implementation uses all accepted BER grades provisionally and records that assumption in code. The code note is a report string; no code comments were added. Final team agreement and proof verification are not claimed; the discount remains unapplied.
