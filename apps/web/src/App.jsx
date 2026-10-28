@@ -19,7 +19,7 @@ function NavItem({ to, children }) {
       {children}
     </NavLink>
   ) : (
-    <span aria-disabled="true" className="navbarLink opacity-40 cursor-not-allowed">
+    <span aria-disabled="true" className="navbarLinkDisabled">
       {children}
     </span>
   );
@@ -27,8 +27,8 @@ function NavItem({ to, children }) {
 
 function Arrow() {
   return (
-    <div className="flex justify-center py-1">
-      <img src="/link-arrow.png" alt="grey arrow" className="rotate-90 w-5" />
+    <div className="navbarArrowContainer">
+      <img src="/link-arrow.png" alt="grey arrow" className="navbarArrow" />
     </div>
   );
 }
@@ -45,13 +45,13 @@ function Sidebar() {
   if (pathname === "/login" || pathname === "/signup" || pathname === "/landing-page") return null;
 
   return (
-    <nav className="h-full w-1/6 fixed left-0 bg-[#657E8D]">
+    <nav className="navbarBackground">
       <ul>
-        <li className="flex justify-center py-7">
-          <img src="/default-avatar-profile-icon.png" alt="default avatar" className="size-24 rounded-full object-cover mb-0" />
+        <li className="navbarImageContainer">
+          <img src="/default-avatar-profile-icon.png" alt="default avatar" className="navbarImage" />
         </li>
 
-        <hr className="text-[#111111] mt-0 mb-8 border-2"/>
+        <hr className="navbarDivingLine"/>
 
         <li><NavItem to="/pipeline">Pipeline</NavItem></li>
         <li><Arrow /></li>
@@ -65,7 +65,7 @@ function Sidebar() {
         <li><NavItem to={lastId && `/decision-action/${lastId}`}>Decision Action</NavItem></li>
       </ul>
 
-      <hr className="text-[#111111] mt-10 mb-5 border-2"/>
+      <hr className="navbarDivingLine"/>
 
       <NavItem to={`/login`}>log out</NavItem>
     </nav>
@@ -76,7 +76,7 @@ function App() {
   return (
     <BrowserRouter>
       <Sidebar />
-      <main className="mr-auto ml-auto p-4">
+      <main className="mr-auto ml-auto pb-10">
         <Routes>
           <Route path="/landing-page" element={<LandingPage />}></Route>
           <Route path="/login" element={<Login />} />

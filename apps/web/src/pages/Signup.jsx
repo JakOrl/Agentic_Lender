@@ -10,7 +10,7 @@ export default function Signup() {
       <form className="landing_inputs" id="signup-form">
         <div className="input">
           <img src="/email.png" alt="envelope" className="input_image"/>
-          <label htmlFor="signup-email" className="input_label mr-7">Email</label>
+          <label htmlFor="signup-email" className="input_label">Email</label>
           <input 
             id="signup-email" 
             type="email" 
