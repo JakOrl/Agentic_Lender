@@ -51,15 +51,12 @@ data class ApplicationResponse(
 )
 
 data class MeResponse(val uid: String, val role: String, val email: String)
+
 interface ApiService {
     @POST("properties")
     suspend fun createProperty(
         @Header("Authorization") token: String,
-<<<<<<< Updated upstream
-        @Body property: PropertyRequest // or @Body
-=======
         @Body property: PropertyRequest
->>>>>>> Stashed changes
     ): PropertyResponse
 
     @POST("properties/{id}/valuation")
