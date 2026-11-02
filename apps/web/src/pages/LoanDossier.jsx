@@ -42,115 +42,116 @@ export default function LoanDossier() {
       <h1>Loan Dossier: {application.applicationId}</h1>
 
       <p className="subheading">Borrower: {application.borrowerId}</p>
-      <div className="flex mb-10 justify-center">
-        <table className="border-collapse mr-3">
+
+      <div className="grid grid-cols-2 gap-4 items-start">
+        <div className="grid gap-14">
+          <table>
+            <thead>
+              <tr className="dossierRow">
+                <th>borrower & loan</th>
+                <th>value</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              <tr>
+                <td colSpan={2} className="invisibleRow"></td>
+              </tr>
+
+            <tr className="dossierRow">
+              <td>requested amount</td>
+              <td>€{application.requestedAmount}</td>
+            </tr>
+            <tr className="dossierRow">
+              <td>term</td>
+              <td>{application.termYears}</td>
+            </tr>
+            <tr className="dossierRow">
+              <td>gross annual income</td>
+              <td>€{application.grossAnnualIncome}</td>
+            </tr>
+            <tr className="dossierRow">
+              <td>existing debt (month)</td>
+              <td>€{application.existingDebt}</td>
+            </tr>
+            <tr className="dossierRow">
+              <td>deposit</td>
+              <td>€{application.deposit}</td>
+            </tr>
+
+            </tbody>
+          </table>
+
+          <table>
+            <thead>
+              <tr className="dossierRow">
+                <th>other</th>
+                <th>value</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              <tr>
+                <td colSpan={2} className="invisibleRow"></td>
+              </tr>
+
+              <tr className="dossierRow">
+                <td>county</td>
+                <td>{property.county}</td>
+              </tr>
+              <tr className="dossierRow">
+                <td>type</td>
+                <td>{property.propertyType}</td>
+              </tr>
+              <tr className="dossierRow">
+                <td>bedrooms</td>
+                <td>{property.bedrooms} beds</td>
+              </tr>
+              <tr className="dossierRow">
+                <td>size </td>
+                <td>{property.sizeSqm} m²</td>
+              </tr>
+              <tr className="dossierRow">
+                <td>BER</td>
+                <td>{property.berRating}</td>
+              </tr>
+
+            </tbody>
+          </table>
+        </div>
+
+        <table>
           <thead>
-            <tr>
-              <th className="bordersH">borrower & loan</th>
-              <th className="bordersH">value</th>
+            <tr className="dossierRow">
+              <th>property & valuation</th>
+              <th>value</th>
             </tr>
           </thead>
 
           <tbody>
             <tr>
-              <td colSpan={2} className="h-5"></td>
+              <td colSpan={2} className="invisibleRow"></td>
             </tr>
 
-          <tr>
-            <td className="borders">requested amount</td>
-            <td className="borders">€{application.requestedAmount}</td>
-          </tr>
-          <tr>
-            <td className="borders">term</td>
-            <td className="borders">{application.termYears}</td>
-          </tr>
-          <tr>
-            <td className="borders">gross annual income</td>
-            <td className="borders">€{application.grossAnnualIncome}</td>
-          </tr>
-          <tr>
-            <td className="borders">existing debt (months)</td>
-            <td className="borders">€{application.existingDebt}</td>
-          </tr>
-          <tr>
-            <td className="borders">deposit</td>
-            <td className="borders">€{application.deposit}</td>
-          </tr>
-
-          </tbody>
-        </table>
-
-        <table className="border-collapse ml-3">
-          <thead>
-            <tr>
-              <th className="bordersH">property & valuation</th>
-              <th className="bordersH">value</th>
+            <tr className="dossierRow">
+              <td>asking price</td>
+              <td>€{property.askingPrice}</td>
             </tr>
-          </thead>
-
-          <tbody>
-            <tr>
-              <td colSpan={2} className="h-5"></td>
+            <tr className="dossierRow">
+              <td>model value</td>
+              <td>not ready yet</td>
             </tr>
-
-          <tr>
-            <td className="borders">asking price</td>
-            <td className="borders">€{property.askingPrice}</td>
-          </tr>
-          <tr>
-            <td className="borders">model value</td>
-            <td className="borders">not ready yet</td>
-          </tr>
-          <tr>
-            <td className="borders">confidence range</td>
-            <td className="borders">not ready yet</td>
-          </tr>
-          <tr>
-            <td className="borders">verified ltv</td>
-            <td className="borders">not ready yet</td>
-          </tr>
-          <tr>
-            <td className="borders">overvalued?</td>
-            <td className="borders">not ready yet</td>
-          </tr>
-
-          </tbody>
-        </table>
-      </div>
-
-      <div className="flex mb-10 justify-center">
-        <table className="border-collapse ml-3">
-          <thead>
-            <tr>
-              <th className="bordersH">other</th>
-              <th className="bordersH">value</th>
+            <tr className="dossierRow">
+              <td>confidence range</td>
+              <td>not ready yet</td>
             </tr>
-          </thead>
-
-          <tbody>
-            <tr>
-              <td colSpan={2} className="h-5"></td>
+            <tr className="dossierRow">
+              <td>verified ltv</td>
+              <td>not ready yet</td>
             </tr>
-
-          <tr>
-              <td className="borders">county</td>
-              <td className="borders">{property.county}</td>
-            </tr>
-            <tr>
-              <td className="borders">type</td>
-              <td className="borders">{property.propertyType}</td>
-            </tr>
-            <tr>
-              <td className="borders">bedrooms</td>
-              <td className="borders">{property.bedrooms} beds</td>
-            </tr>
-            <tr>
-              <td className="borders">size </td>
-              <td className="borders">{property.sizeSqm} m²</td>
-            </tr>
-            <tr>
-              <td className="borders">BER</td>
-              <td className="borders">{property.berRating}</td>
+            <tr className="dossierRow">
+              <td>overvalued?</td>
+              <td>not ready yet</td>
             </tr>
 
           </tbody>
@@ -160,20 +161,20 @@ export default function LoanDossier() {
       <h2>DTI Breakdown</h2>
       <p className="subheading">Not ready yet (fake bar)</p>
         
-      <div className="justify-center mb-5">
-        <progress id="dti" max="100" value="70" className="w-full">70%</progress>
-        
+      <div>
         <div className="flex justify-between font-mono text-sm">
           <span>stress test repayment share</span>
           <span>net disposable surplus</span>
         </div>
+
+        <progress id="dti" max="100" value="70">70%</progress>
+        
+        <button className="progressButton" 
+                onClick={() => navigate(`/audit-console/${application.applicationId}`)}>
+                See Audit/Deliberation
+        </button>
         
       </div>
-
-      <button className="progressButton" 
-              onClick={() => navigate(`/audit-console/${application.applicationId}`)}>
-                See Audit/Deliberation
-      </button>
     </div>
   );
 }
