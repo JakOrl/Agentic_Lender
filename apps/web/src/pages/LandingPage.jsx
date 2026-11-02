@@ -3,7 +3,7 @@ import { useNavigate, Link } from "react-router-dom";
 export default function LandingPage() {
     return (
         <div>
-            <div className="fixed top-6 left-0 flex items-center">
+            <div className="fixed top-6 left-0 flex items-end">
                 <img src="/house-logo.png" alt="envelope" className="logo"/>
                 <p className="cursor-pointer">Agentic Lender</p>
             </div>
