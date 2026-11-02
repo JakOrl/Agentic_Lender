@@ -24,6 +24,27 @@ CATEGORICAL = ["county", "propertyType", "berRating"]
 TYPES = {"Detached", "Semi-D", "Terrace", "House", "Houses", "Studio", "End of Terrace", "Apartment", "Bungalow", "Duplex", "Townhouse"}
 BERS = {"A1", "A2", "A3", "B1", "B2", "B3", "C1", "C2", "C3", "D1", "D2", "E1", "E2", "F", "G"}
 
+def validate_property_numbers(property_data):
+    size, bedrooms = property_data.get("sizeSqm"), property_data.get("bedrooms")
+    if (isinstance(size, bool) or not isinstance(size, (int, float)) or size <= 0
+            or (isinstance(size, float) and not np.isfinite(size))):
+        raise ValueError("sizeSqm must be a finite number greater than 0")
+    if (isinstance(bedrooms, bool) or not isinstance(bedrooms, (int, float))
+            or (isinstance(bedrooms, float) and not np.isfinite(bedrooms))
+            or bedrooms < 0 or bedrooms % 1):
+        raise ValueError("bedrooms must be a finite whole number, 0 or more")
+
+def prediction_frame(row):
+    row = row.copy()
+    for key in NUMERIC:
+        row[key] = min(row[key], float(np.finfo(np.float32).max))
+    return pd.DataFrame([row])
+
+def input_limitations(property_data):
+    if not 20 <= property_data["sizeSqm"] <= 600 or not 1 <= property_data["bedrooms"] <= 10:
+        return ["Input is outside the saved model's original training filters; prediction is less supported"]
+    return []
+
 def clean_data(raw):
     """Fixed domain rules, no learned thresholds or price-derived predictors."""
     required = {"Title", "County", "Price", "Floor Area (m2)",
@@ -118,12 +139,7 @@ def predict_property(artifact_path, property_data):
     required = set(FEATURES)
     if required - property_data.keys():
         raise ValueError("Missing required property fields")
-    for field, lower, upper in [("sizeSqm", 20, 600), ("bedrooms", 1, 10)]:
-        value = property_data[field]
-        if isinstance(value, bool) or not isinstance(value, (int, float)) or not np.isfinite(value) or not lower <= value <= upper:
-            raise ValueError("Property outside training scope: " + field)
-    if property_data["bedrooms"] % 1:
-        raise ValueError("Bedrooms must be an integer")
+    validate_property_numbers(property_data)
     for field in ("county", "propertyType"):
         if not isinstance(property_data[field], str) or not property_data[field].strip():
             raise ValueError(f"{field} must be a nonempty string")
@@ -134,10 +150,10 @@ def predict_property(artifact_path, property_data):
         raise ValueError("Unknown county or unsupported property type")
     row = {key: property_data[key] for key in FEATURES}
     row["berRating"] = row["berRating"] if row["berRating"] in BERS else "Unknown"
-    value = float(bundle["model"].predict(pd.DataFrame([row]))[0])
+    value = float(bundle["model"].predict(prediction_frame(row))[0])
     return {"estimatedListingPrice": round(value, 2), "modelVersion": bundle["version"],
             "limitations": ["2024 listing-price proxy, not achieved sale price or current market appraisal",
-                            "No calibrated confidence interval; no lending decision"]}
+                            "No calibrated confidence interval; no lending decision"] + input_limitations(property_data)}
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()

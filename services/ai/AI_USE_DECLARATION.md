@@ -21,3 +21,24 @@ The assistant checked the 23-test suite after bringing main into AL_AI and
 updated documentation status for this local part-two commit. No runtime code
 or code comments were changed in part two. The personal review statement
 above remains the record dated 13 October; it is not extended to later changes.
+
+## Week 2 implementation
+
+OpenAI Codex (`gpt-6.1-sol`) generated `service_model.py`, `committee.py`,
+their tests and `reports/week2_metrics.json`, and updated `app.py`, API tests,
+the AI contract and service README. It also assisted with the review corrections.
+No new code comments were added.
+
+
+## Sprint 1 evidence update - 23 October 2026
+
+OpenAI Codex (`gpt-6.1-sol`) assisted with the Sprint 1 review, AI input-validation fixes, regression tests and evidence documentation. No new code comments were added.
+
+## README consolidation - 25 October 2026
+
+OpenAI Codex (model identifier unavailable in this session) consolidated the Sprint 1 notes and sourced GRN-01 facts into `README.md`, updated the backlog and links, and corrected the Core integration status. The qualifying BER grades remain unconfirmed. No runtime code or code comments were changed in this documentation update.
+
+
+## Provisional BER policy - 25 October 2026
+
+OpenAI Codex (model identifier unavailable in this session) updated `committee.py`, its unit/API tests, the README, AI contract, backlog and verification record. The implementation uses all accepted BER grades provisionally and records that assumption in code. The code note is a report string; no code comments were added. Final team agreement and proof verification are not claimed; the discount remains unapplied.

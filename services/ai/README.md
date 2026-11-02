@@ -1,84 +1,45 @@
-# AL-AI Engine - Foundation Prototype
+# AI service
 
-This folder contains the standalone Week 1 listing-price baseline alongside
-the original Flask walking skeleton. The API exposes a stable integration
-contract for AL-Core; the trained baseline is not connected to the API yet.
+`app.py` exposes `GET /health` and `POST /valuate` on port 5001. It returns a property valuation, a four-section report and an advisory recommendation. `AI_MODE=fixture` selects the original synthetic response. Missing models return 503 unless startup fixture fallback is enabled; inference failures always return 503.
 
-The current response is a reviewed **synthetic fixture**. It is not a trained
-valuation, a live LLM result, financial advice, or a lending decision. A human
-underwriter always retains final authority.
+- `valuation_model.py` cleans the data and trains the original baseline.
+- `service_model.py` trains and loads the house/apartment model, producing an estimate, calibrated range, version, asking-price comparison and model-based LTV.
+- `committee.py` validates Core inputs and combines affordability, valuation, market and underwriting results.
+- `tests/` checks the models, calculations, API and failure handling; `reports/` stores evaluation results.
 
-## Included
+Data comes from the [Ireland House Properties Dataset 2024](https://www.kaggle.com/datasets/adnankhalid007/ireland-house-properties-dataset-2024), with its publisher licence recorded as MIT. Inputs are county, floor area, bedrooms, property type and BER; the target is advertised price. `data/DATA_PROFILE.md` records cleaning and provenance. Raw data and trained models stay outside Git.
 
-- `app.py` - Flask service with `GET /health` and `POST /valuate`.
-- `examples/example_request.json` - request using the current Core/Firestore
-  field names.
-- `examples/example_response.json` - valuation, grouped four-agent report and
-  committee recommendation.
-- `tests/test_app.py` - transport, contract, safety and arithmetic checks.
-- `data/README.md` - dataset source and future model plan.
-- `data/DATA_PROFILE.md` - verified first-pass profile of the downloaded data.
-- `../../shared/contracts/ai-schema.md` - AI request/response contract.
-- `../../docs/architecture/ai-engine.md` - current and target architecture.
+Affordability uses illustrative prototype rules. Market evidence is unavailable. Every recommendation requires human review; Core owns database writes and application status changes.
 
-Week 1 model and handoff files:
+## Sprint 1
 
-- [WEEK1_README.md](WEEK1_README.md) - model setup, training and prediction instructions.
-- `valuation_model.py` - dataset cleaning, baseline training and local prediction.
-- `tests/test_model.py` - cleaning, training validation and saved-model checks.
-- `requirements-model.txt` - direct model dependencies.
-- `requirements-week1-lock.txt` - pinned environment for the complete Week 1 suite.
-- `models/` - ignored local model artifacts; its `.gitignore` keeps binaries out of Git.
-- [MODEL_CARD.md](MODEL_CARD.md) - model design, evaluation and limitations.
-- [reports/baseline_metrics.json](reports/baseline_metrics.json) - aggregate evaluation results and provenance hashes.
-- [reports/WEEK1_VERIFICATION.md](reports/WEEK1_VERIFICATION.md) - dated checks and delivery status.
-- [AGENT_APPROACH.md](AGENT_APPROACH.md) - proposed later committee architecture and integration constraints.
-- [AI_USE_DECLARATION.md](AI_USE_DECLARATION.md) - AI assistance and the dated review record.
+Covers AI-01/02/03/04/05/07/08 and the provisional GRN-01 rule. All 44 tests passed, covering cleaning, model loading, repayments, reports, invalid inputs and failures. Fresh-environment retraining reproduced the metrics and checksums in [reports](reports/); model limits are in [MODEL_CARD.md](MODEL_CARD.md).
 
-Raw CSVs, trained binaries and virtual environments stay local. The planning
-file `WEEK1_COMMIT_PLAN.md` is not part of the committed deliverable.
+### Use case
 
-## Run locally
+Core checks the borrower, property and application, then sends their facts to `/valuate`. AI returns `valuation`, `agentReport` and `committeeDecision`. Core stores them and moves `Applied` to `AI_Deliberated`; on AI failure it returns 502 and leaves `Applied`. The real-model Firestore flow still needs verification. Backend wireframe: n/a.
 
-From `services/ai`:
+Known limits: substantial listing-price error, warnings outside the training filters, 503 on unrepresentable calculations, and fixed synthetic fixture data. The four components are plain Python.
+
+### Run
+
+From `services/ai`, with the downloaded CSV at `data/raw/daft_housing_data.csv`:
 
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.txt
-python app.py
+python3.11 -m venv .venv
+.venv/bin/python -m pip install -r requirements-week1-lock.txt
+.venv/bin/python -B valuation_model.py --data data/raw/daft_housing_data.csv
+.venv/bin/python -B service_model.py --data data/raw/daft_housing_data.csv
+.venv/bin/python -B -m unittest discover -s tests -v
+AI_MODE=model .venv/bin/python -B app.py
 ```
 
-The service listens on `http://127.0.0.1:5001`. AL-Core uses port 5000.
+With the environment and models already present, use the last two commands. In another terminal, check `curl http://127.0.0.1:5001/health` and POST `examples/example_request.json` to `/valuate`. Stop with Control-C.
 
-## Try it
+### GRN-01
 
-```bash
-curl http://127.0.0.1:5001/health
+BER inputs follow [Core's contract](../../shared/contracts/api-contract.md#properties): A1, A2, A3, B1, B2, B3, C1, C2, C3, D1, D2, E1, E2, F and G. The [backlog](../../docs/team_documentation/AL_Product_Backlog.md#ep5-green-mortgage-smart-incentive) specifies a 0.25 percentage-point APR reduction, so 4.00% becomes 3.75% for a qualifying case.
 
-curl -X POST http://127.0.0.1:5001/valuate \
-  -H 'Content-Type: application/json' \
-  --data @examples/example_request.json
-```
+Green use case (Sprint 2): the borrower provides a BER grade and certificate reference; Core/the underwriter checks proof and approves the final APR. The agreed approach stores the reference, with no certificate-file upload. Checks must cover eligible, ineligible and missing-proof cases, plus duplicate submissions that must not repeat the reduction.
 
-During this foundation phase, any JSON object receives the same deterministic
-fixture. Non-JSON input is rejected. Real request validation, model inference
-and provider calls belong to later sprints.
-
-## Test
-
-For all Week 1 tests, first follow [WEEK1_README.md](WEEK1_README.md) to install
-the model dependencies and train the saved baseline. The Flask requirements
-alone cover only the API fixture.
-
-```bash
-source .venv/bin/activate
-python -m unittest discover -s tests -v
-```
-
-## Integration responsibilities
-
-- **AL-Core** calls this service, stores the valuation/report/decision and owns
-  authentication, persistence, lifecycle changes and underwriter actions.
-- **AL-Mobile** and **AL-Web** call Core, not this service directly.
-- The AI Engine never writes Firestore and never mints a loan note.
+**Provisional GRN-01 rule:** all 15 accepted grades, including G, qualify for now. `committee.py` records this temporary assumption and returns provisional eligibility, a proposed 25-basis-point discount and `greenDiscountApplied: false`. The team's final cutoff still needs confirmation. Core/underwriter proof checks and applying the final APR remain GRN-03/04 Sprint 2 work.

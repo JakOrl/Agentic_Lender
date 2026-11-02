@@ -1,15 +1,23 @@
-# Agent approach decision — 5 October 2026
+# AI committee approach
 
-Proposed approach for later development: use LangGraph for the four-component committee. Week 1 implements the independently testable supervised model and keeps the existing Flask fixture stable. This proposal is not a team-approved decision.
+**Current implementation, 23 October 2026:** plain Python components for
+affordability, valuation, an explicit market placeholder and underwriting.
+`committee.build_report` combines them into the existing three response objects.
+The numerical calculations remain independently testable and the recommendation
+always requires human review. There are no LLM calls or live agent framework.
 
-The supplied GroupProject-Year3-2026.pdf, pages 2–3, explicitly requires CrewAI, AutoGen or LangGraph, four named agent roles, external market research, two cloud APIs and Ollama. Plain Python alone is not the final compliant architecture. Sprint1_Adam_AI.md asks for the approach decision this week and permits framework adoption in Sprint 2; it places real market evidence in AI-06 and provider diversity in AI-09.
+The original Sprint 1 AI guide permits plain Python first and framework adoption
+in Sprint 2. Its AI-06 market-evidence work and later provider integration remain
+separate from this Sprint 1 report shape. Generic `house`/`apartment` inputs are
+now handled by `service_model.py`; the original subtype baseline remains available.
 
-LangGraph supports structured state and mixing deterministic calculations with model-driven steps: https://docs.langchain.com/oss/python/langgraph/overview (checked 5 October 2026). No framework, provider calls or live market research are claimed as implemented in this Week 1 delivery.
+The final project brief (GroupProject-Year3-2026.pdf, pages 2-3) requires CrewAI,
+AutoGen or LangGraph, four agent roles, external market research, two cloud LLM
+APIs and local Ollama inference. LangGraph is the proposed wrapper for the
+existing numerical functions, not an implemented framework or recorded team decision.
 
-Planned flow: validated Core input → valuation node + affordability node + market researcher node → underwriting strategist → schema validation → response. Deterministic numerical functions remain plain Python beneath the graph. Market evidence records source/date; placeholders remain explicit. The strategist may recommend but humanReviewRequired remains true. Core owns persistence and all status changes.
-
-No additional subscriptions or paid services are needed for Week 1. Keep schemaVersion 1.0.0 and the existing three output sections. Coordinate any optional fields with Jakub. Cloud adapters and Ollama remain later sprint work; no credentials belong in Git.
-
-Integration limitation: the fixture request uses generic propertyType="house", whereas training has Detached, Semi-D, Terrace and other subtypes. Do not silently invent a subtype. An input-compatibility strategy must be agreed before replacing the fixture. Current CLI predictions accept inspected dataset categories.
-
-Team notification: this decision is documented but has not been sent to the group chat. Adam must share it or explicitly authorise a send.
+Proposed later flow: validated input -> valuation and affordability nodes ->
+dated market evidence -> underwriting strategist -> schema-checked advisory
+response. Keep persistence and lifecycle changes in Core. Preserve existing
+field names and review response additions with Jakub before merge. Provider
+selection must stay within the agreed budget; credentials do not belong in Git.

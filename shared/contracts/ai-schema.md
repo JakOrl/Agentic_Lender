@@ -2,12 +2,13 @@
 
 **Owner:** Adam
 **Schema version:** `1.0.0`
-**Status:** Foundation synthetic fixture
+**Status:** Local Sprint 1 model prototype; additions pending Core review
 **Consumers:** AL-Core directly; AL-Mobile and AL-Web indirectly through Core
 
 This contract uses the camelCase field names and grouped agent-report structure
-defined in `firestore-schema.md` and `api-contract.md`. Current values are
-synthetic integration data, not a trained valuation or real lending decision.
+defined in `firestore-schema.md` and `api-contract.md`. Default output is a
+trained listing-price proxy and advisory prototype checks; the explicit
+fixture remains synthetic. Human underwriting authority is unchanged.
 
 ## Service endpoints
 
@@ -18,10 +19,12 @@ Returns service status, service/schema versions and current execution mode.
 ### `POST /valuate`
 
 - Request content type: `application/json`
-- Foundation behaviour: any JSON object returns the reviewed fixture
+- Default model mode validates the request and returns a complete report
+- Explicit fixture mode: any JSON object returns the reviewed fixture
 - Non-JSON content: `415`
 - JSON value that is not an object: `400`
-- Later-sprint invalid contract fields: `422`
+- Invalid model contract fields: `422`
+- Body above 64 KiB: `413`; unavailable model or failed report: `503`, no valuation
 
 AL-Core is the only production consumer. Mobile and Web call Core endpoints.
 
@@ -72,11 +75,11 @@ Top-level fields also include `schemaVersion`, `responseId`, `generatedAt`,
 |---|---:|---|
 | `valuationId` | string | AI/Core trace identifier |
 | `propertyId` | string | Core property reference |
-| `estimatedValue` | number | Midpoint estimate in EUR |
+| `estimatedValue` | number | Model point estimate in EUR |
 | `confidenceRange` | two-number array | Lower and upper EUR bounds |
 | `modelVersion` | string | Immutable model/fixture version |
-| `predictionStatus` | string | Currently `synthetic_not_model_generated` |
-| `confidenceScore` | number | Explicitly synthetic until calibrated |
+| `predictionStatus` | string | `model_generated_listing_price_proxy` or fixture `synthetic_not_model_generated` |
+| `confidenceScore` | number | Model-mode 0 sentinel, with `confidenceScoreAvailable: false` |
 | `limitations` | string array | Caveats clients must preserve |
 | `createdAt` | ISO 8601 UTC string | Creation time |
 
@@ -129,3 +132,15 @@ using AL-Core can authorise a lifecycle transition or later loan-note mint.
   schema version and coordinated client changes.
 - Money values are EUR numbers, ratios are decimal values, timestamps are UTC.
 - Prompt text, retrieved web content and model output are untrusted data.
+
+## Week 2 additions and consumer handoff
+
+- `/health.mode`: `model_demo`, `synthetic_fixture` or `unavailable`; adds `configuredMode`, `modelReady`, `fallbackActive`, `reason`. Default missing/corrupt models return 503. Opt-in startup fallback adds response `fallbackReason`; inference failures never become fixtures.
+- Request identifiers are nonempty strings up to 128 characters. Required property strings: county, house/apartment `propertyType`, BER grade from the accepted list in `api-contract.md`; unrecognised values are rejected. Numeric validation follows Core: finite positive floor area and asking price; finite whole bedrooms, 0 or more. Training filters do not impose API ceilings. Inputs outside the saved model's original training filters carry a limitation.
+- Application validation follows Core: finite positive loan and gross annual income; finite positive whole-year term; finite nonnegative monthly debt and deposit. No additional prototype ceilings apply. Boolean, string and nonfinite numeric values are invalid; supported county is checked against the model. If derived calculations cannot be represented as finite JSON numbers, the service returns 503 without a report.
+- Optional `netMonthlyIncome` and `monthlyLivingCosts`: finite nonnegative EUR/month; net cannot exceed gross monthly income. Unknown fields are discarded. Use pseudonymous IDs, never identity/documents.
+- Model output adds `requestId`, `workflowVersion` and ordered `workflowTrace`. Valuation adds `confidenceScoreAvailable`, `nominalIntervalCoverage` and `intervalMethod`. The interval is a separate-calibration residual range, not per-property confidence.
+- Existing `verifiedLtv` is an unverified model-based ratio. `withinRegulatoryCap: false` with `regulatoryCheckPerformed: false` means eligibility was not established. `withinPrototypeIncomeCap` records the local heuristic separately. Affordability adds assumption, deposit/funding and stressed-ratio fields.
+- Zero `centralBankBaseRate` and `approvalLikelihood` are unavailable sentinels with `baseRateAvailable: false` and `approvalLikelihoodAvailable: false`. Market `evidenceStatus` is `placeholder_not_sourced`; no sourced rates are claimed. Clients must preserve flags and limitations.
+- Strategy adds `fundingGap`, `greenMortgageEligibleProvisional`, `proposedGreenDiscountBasisPoints`, `greenDiscountApplied` and `greenMortgagePolicyNote`. Provisional GRN-01 uses every Core-accepted BER grade, including G; the final team cutoff remains unconfirmed. Model mode proposes 25 basis points, keeps `greenDiscountApplied: false` and requires a `ber_verification` condition. It does not change repayment rates or calculate a discounted APR; Core/underwriter proof checks and final APR application remain Sprint 2 work. All decisions remain advisory with `humanReviewRequired: true`.
+- Review these availability meanings and optional fields with Jakub before merge. Current Core persistence/status integration is a separate handoff; the AI does not update application state. Existing names/types and schema version 1.0.0 are retained.
