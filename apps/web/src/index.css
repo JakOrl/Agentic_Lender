@@ -1,7 +1,11 @@
 @import "tailwindcss";
 
 :root {
-  @apply text-[#D9D9D9] bg-[#080808] text-[19px]
+  @apply text-[#D9D9D9] text-[19px];
+}
+
+body {
+  @apply bg-[#080808] min-h-screen;
 }
 
 #root {
