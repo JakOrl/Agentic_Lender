@@ -106,6 +106,18 @@ tr:last-of-type td:last-of-type {
 /* NAVBAR                          */
 /* =============================== */
 
+.sidebar-label {
+  @apply grid grid-cols-[auto_1fr] m-4 pb-2 items-end hover:pt-2 hover:pb-4 hover:font-bold;
+}
+
+.sidebar-logo {
+  @apply cursor-pointer invert w-10 m-0 p-0 drop-shadow-lg;
+}
+
+.sidebar-title {
+  @apply cursor-pointer text-white text-[18px] m-0 p-0 text-shadow-lg;
+}
+
 .navbarLink {
   @apply hover:text-lg hover:text-white active:text-[18px] 
 }
@@ -119,7 +131,7 @@ tr:last-of-type td:last-of-type {
 }
 
 .navbarImageContainer {
-  @apply flex justify-center pt-6 pb-3
+  @apply flex justify-center pt-4 pb-4
 }
 
 .navbarImage{
@@ -152,19 +164,20 @@ tr:last-of-type td:last-of-type {
 /* =============================== */
 
 .input {
-  @apply bg-[#657E8D] pl-5 pt-1.5 pb-1.5 mt-5 flex
+  @apply bg-[#657E8D] pl-5 pr-5 py-1.5 mt-5
+  grid grid-cols-[auto_6rem_1fr] items-center gap-3 rounded-sm;
 }
 
 .input_image {
-  @apply size-6
+  @apply size-6;
 }
 
 .input_text {
-  @apply ml-2 mr-3 pl-1 pr-4 text-[#111111] cursor-text
+  @apply min-w-0 pl-1 pr-4 text-[#111111] cursor-text;
 }
 
 .input_label {
-  @apply ml-5 pl-1 pr-4 text-[#111111] cursor-text
+  @apply pl-1 pr-4 text-[#111111] cursor-text
 }
 
 .login_signup_switch {

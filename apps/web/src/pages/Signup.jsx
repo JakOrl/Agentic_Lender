@@ -1,4 +1,4 @@
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, Link } from "react-router-dom";
 
 export default function Signup() {
   const navigate = useNavigate();
@@ -65,7 +65,7 @@ export default function Signup() {
         <button className="progressButton" onClick={() => navigate(`/pipeline`)}>Sign Up</button>
       </div>
       
-      <div><a href="/login" className="login_signup_switch">Login</a></div>
+      <div><Link to="/login" className="login_signup_switch">Login</Link></div>
     
     </div>
   );
