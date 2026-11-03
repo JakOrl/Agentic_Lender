@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { BrowserRouter, Routes, Route, NavLink, Navigate, useLocation } from "react-router-dom";
+import { BrowserRouter, Routes, Route, NavLink, Navigate, useLocation, Link } from "react-router-dom";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
 import Pipeline from "./pages/Pipeline";
@@ -7,6 +7,10 @@ import LoanDossier from "./pages/LoanDossier";
 import AuditConsole from "./pages/AuditConsole";
 import DecisionAction from "./pages/DecisionAction";
 import LandingPage from "./pages/LandingPage";
+import { useNavigate } from "react-router-dom";
+import { signOut, onAuthStateChanged } from "firebase/auth";
+import { auth } from "./firebase";
+
 
 function NavItem({ to, children }) {
   return to ? (
@@ -19,19 +23,42 @@ function NavItem({ to, children }) {
       {children}
     </NavLink>
   ) : (
-    <span aria-disabled="true" className="navbarLink opacity-40 cursor-not-allowed">
+    <span aria-disabled="true" className="navbarLinkDisabled">
       {children}
     </span>
   );
 }
 
+
 function Arrow() {
   return (
-    <div className="flex justify-center py-1">
-      <img src="/link-arrow.png" alt="grey arrow" className="rotate-90 w-5" />
+    <div className="navbarArrowContainer">
+      <img src="/link-arrow.png" alt="grey arrow" className="navbarArrow" />
     </div>
   );
 }
+
+
+function LogoutButton() {
+  const navigate = useNavigate();
+
+  const handleLogout = async () => {
+    try {
+      await signOut(auth);
+    } catch (err) {
+      console.error("Sign out failed", err);
+      return;
+    }
+    navigate("/login", { replace: true });
+  };
+
+  return (
+    <button type="button" onClick={handleLogout} className="navbarLink">
+      log out
+    </button>
+  );
+}
+
 
 function Sidebar() {
   const { pathname } = useLocation();
@@ -45,13 +72,23 @@ function Sidebar() {
   if (pathname === "/login" || pathname === "/signup" || pathname === "/landing-page") return null;
 
   return (
-    <nav className="h-full w-1/6 fixed left-0 bg-[#657E8D]">
+    <nav className="navbarBackground">
       <ul>
-        <li className="flex justify-center py-7">
-          <img src="/default-avatar-profile-icon.png" alt="default avatar" className="size-24 rounded-full object-cover mb-0" />
+
+        <li>
+          <Link to="/landing-page" className="sidebar-label">
+            <img src="/house-logo.png" alt="envelope" className="sidebar-logo"/>
+            <p className="sidebar-title">Agentic Lender</p>
+          </Link>
+        </li>
+          
+        <hr className="navbarDivingLine"/>
+
+        <li className="navbarImageContainer">
+          <img src="/default-avatar-profile-icon.png" alt="default avatar" className="navbarImage" />
         </li>
 
-        <hr className="text-[#111111] mt-0 mb-8 border-2"/>
+        <hr className="navbarDivingLine"/>
 
         <li><NavItem to="/pipeline">Pipeline</NavItem></li>
         <li><Arrow /></li>
@@ -65,26 +102,37 @@ function Sidebar() {
         <li><NavItem to={lastId && `/decision-action/${lastId}`}>Decision Action</NavItem></li>
       </ul>
 
-      <hr className="text-[#111111] mt-10 mb-5 border-2"/>
+      <hr className="navbarDivingLine"/>
 
-      <NavItem to={`/login`}>log out</NavItem>
+      <LogoutButton />
     </nav>
   );
 }
+
+
+function RequireAuth({ children }) {
+  const [user, setUser] = useState(undefined);
+
+  useEffect(() => onAuthStateChanged(auth, setUser), []);
+
+  if (user === undefined) return null;
+  return user ? children : <Navigate to="/login" replace />;
+}
+
 
 function App() {
   return (
     <BrowserRouter>
       <Sidebar />
-      <main className="mr-auto ml-auto p-4">
+      <main className="mr-auto ml-auto pb-10">
         <Routes>
           <Route path="/landing-page" element={<LandingPage />}></Route>
           <Route path="/login" element={<Login />} />
           <Route path="/signup" element={<Signup />} />
-          <Route path="/pipeline" element={<Pipeline />} />
-          <Route path="/loan-dossier/:applicationId" element={<LoanDossier />} />
-          <Route path="/audit-console/:applicationId" element={<AuditConsole />} />
-          <Route path="/decision-action/:applicationId" element={<DecisionAction />} />
+          <Route path="/pipeline" element={<RequireAuth><Pipeline /></RequireAuth>} />
+          <Route path="/loan-dossier/:applicationId" element={<RequireAuth><LoanDossier /></RequireAuth>} />
+          <Route path="/audit-console/:applicationId" element={<RequireAuth><AuditConsole /></RequireAuth>} />
+          <Route path="/decision-action/:applicationId" element={<RequireAuth><DecisionAction /></RequireAuth>} />
           <Route path="*" element={<Navigate to="/landing-page" replace />} />
         </Routes>
       </main>
