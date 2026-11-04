@@ -1,204 +1,328 @@
 @import "tailwindcss";
 
-:root {
-  @apply text-[#D9D9D9] text-[19px];
+@utility card-shadow {
+  @apply shadow-[-0.5px_1px_5px] shadow-[#657E8D];
 }
 
-body {
-  @apply bg-[#080808] min-h-screen;
-}
+@layer components {
+  :root {
+    @apply text-white text-[19px];
+  }
 
-#root {
-  @apply text-center flex
-}
+  body {
+    @apply bg-[#080808] min-h-screen;
+  }
 
-.logo {
-  @apply ml-5 pl-1 pr-4 text-[#111111] cursor-pointer invert w-15 m-0 
-}
+  #root {
+    @apply flex;
+  }
+
+  main {
+    @apply pb-10 ml-auto mr-auto justify-center text-center;
+  }
+  
+  main:has(.landing-page-section-1) {
+    @apply w-full pb-0;
+  }
+
+  /* =============================== */
+  /* LANDING PAGE                    */
+  /* =============================== */
+
+  .landing-page-section-1 {
+    @apply relative isolate flex flex-col items-start justify-end min-h-screen p-2 pb-18;
+  }
+
+  .landing-page-section-1::before {
+    @apply content-[''] absolute inset-0 -z-10
+      bg-[url('/outerspace.gif')] bg-no-repeat bg-cover
+  }
+
+  .scrolling-path {
+    @apply flex flex-col justify-center flex-1 self-stretch pb-3 mt-18;
+  }
+
+  .scrolling-row-sticky {
+    @apply sticky top-2 flex items-end gap-3 justify-center;
+  }
+
+  .scrolling-row-absolute {
+    @apply sticky top-2 z-20 flex items-stretch gap-3 h-16 mx-2 -mt-18 justify-center;
+  }
+
+  .navbar-item {
+    @apply text-shadow-[-3px_3px_8px] text-shadow-[#657e8dbb] hover:text-shadow-[#eeeff082] hover:underline
+  }
+
+  .logo-title-div,
+  .navbar,
+  .action-button-div {
+    @apply flex items-center cursor-text
+      bg-[#080808] card-shadow p-2;
+  }
+
+  .logo-title-div {
+    @apply flex items-end
+  }
+
+  .navbar {
+    @apply grid grid-cols-3 gap-4 px-7;
+  }
+
+  .action-button-div {
+    @apply gap-3 cursor-auto px-4;
+  }
+
+  .logo {
+    @apply w-12 h-12 mr-2 bg-[#657E8D]
+      mask-[url('/house-logo.png')] mask-no-repeat mask-contain mask-center;
+  }
+
+  .logo-shadow {
+    @apply mr-2 drop-shadow-[-3px_1px_3px] drop-shadow-[#dadbdc7d];
+  }
+
+  .title {
+    @apply pr-1
+    text-shadow-[-3px_3px_8px] text-shadow-[#657e8dbb];
+  }
+
+  .action-button-login {
+    @apply border-transparent bg-[#657E8D] cursor-pointer active:bg-[#454C51]
+      py-2 px-6 text-center 
+      shadow-[-1px_2px_3.5px] shadow-[#eeeff082] hover:shadow-white
+      text-shadow-[-2px_2px_3px] text-shadow-[#080808] hover:text-shadow-[#eeeff082];
+  }
+
+  .action-button-signup {
+    @apply border-transparent bg-[#454C51] cursor-pointer active:bg-[#657E8D]
+      py-2 px-6 text-center 
+      shadow-[-1px_2px_3.5px] shadow-[#657e8dbb] hover:shadow-[#657E8D]
+      text-shadow-[-3px_4px_5px] text-shadow-[#080808] hover:text-shadow-[#657E8D];
+  }
+
+  .tagline-div {
+    @apply flex bg-[#080808]  
+      card-shadow pr-3;
+  }
+
+  .tagline-main {
+    @apply text-[64px] ml-3.5 
+    text-shadow-[-3px_3px_8px] text-shadow-[#657e8dbb];
+  }
+
+  .tagline-keyword {
+    @apply text-[64px] text-[#657E8D] 
+    text-shadow-[-3px_3px_8px] text-shadow-[#657e8dbb];
+  }
+
+  .description-action-button-div {
+    @apply flex gap-3
+  }
+
+  .description {
+    @apply text-[15px] text-[#54595d]
+    text-shadow-[-1px_1px_3px] text-shadow-[#657e8dbb] text-left;
+  }
+
+  .section-1-transition {
+    @apply p-10 h-full bg-no-repeat bg-cover;
+    background-image:
+      linear-gradient(to bottom, transparent, #080808),
+      url('/outerspace.gif');
+  }
+
+  .landing-page-about-section {
+    @apply grid grid-cols-2 min-h-screen pt-21 px-2 pb-3 gap-6
+  }
+
+  .about-left {
+    @apply bg-[#080808] h-full flex flex-col items-center justify-center
+      card-shadow
+      p-10;
+  }
+
+  .point-description-div {
+    @apply my-3 flex
+  }
+
+  .paragraph-point {
+    @apply bg-[#54595d] pr-2 h-full mr-3
+      shadow-[-1px_1px_4px] shadow-[#657E8D]
+  }
+
+  .about-right {
+    @apply bg-[url('/neighbourhood.jpg')] bg-no-repeat bg-cover h-full
+    card-shadow
+  }
+
+  /* =============================== */
+  /* HEADINGS                        */
+  /* =============================== */
+
+  h1 {
+    @apply text-[80px] mb-2 text-shadow-[-2px_2px_6px] text-shadow-[#657e8dbb];
+  }
+
+  h2 {
+    @apply text-[30px] mt-10 mb-2;
+  }
+
+  .subheading {
+    @apply mb-2 mt-0 p-0 text-[#454C51];
+  }
 
 
-/* =============================== */
-/* HEADINGS                        */
-/* =============================== */
+  /* =============================== */
+  /* TABLES                          */
+  /* =============================== */
 
-h1 {
-  @apply text-[40px] mt-10 mb-15
-}
+  table {
+    @apply border-collapse w-full relative isolate overflow-hidden cursor-pointer;
+  }
 
-h2 {
-  @apply text-[30px] mt-10 mb-2
-}
+  tr {
+    @apply grid 
+  }
+  tr:hover td:not(.invisibleRow) {
+    @apply pt-3.5 pb-3.5 bg-[#657e8d7d] underline underline-offset-2 text-white;
+  }
+  tr:active td:not(.invisibleRow) {
+    @apply bg-[#454C51];
+  }
 
-.subheading {
-  @apply mb-2 mt-0 p-0 text-[#454C51];
-}
+  td:not(.invisibleRow), th {
+    @apply relative border-[#7F7F7F] border-t-2 border-l-2 pr-2 pl-2 pt-1.5 pb-1.5;
+  }
+  td:not(.invisibleRow):last-of-type, th:last-of-type {
+    @apply border-r-2;
+  }
+  tr:last-of-type td, th {
+    @apply border-b-2;
+  }
 
+  th {
+    @apply border-white hover:bg-[#454C51] active:text-[#111111];
+  }
 
-/* =============================== */
-/* TABLES                          */
-/* =============================== */
+  td:not(.invisibleRow):hover::after,
+  th:hover::after {
+    @apply content-[''] absolute left-0 top-[-5000px] h-[10000px] w-full bg-[#657E8D] opacity-20 -z-1;
+  }
 
-table {
-  @apply border-collapse w-full relative isolate overflow-hidden cursor-pointer
-}
+  .invisibleRow {
+    @apply h-4 bg-[#080808]
+  }
 
-tr {
-  @apply grid 
-}
-tr:hover td:not(.invisibleRow) {
-  @apply pt-3.5 pb-3.5 bg-[#657e8d7d] underline underline-offset-2 text-white 
-}
-tr:active td:not(.invisibleRow) {
-  @apply bg-[#454C51];
-}
+  .pipelineRow {
+    @apply grid-cols-5
+  }
+  .dossierRow {
+    @apply grid-cols-2
+  }
 
-td:not(.invisibleRow), th {
-  @apply relative border-[#7F7F7F] border-t-2 border-l-2 pr-2 pl-2 pt-1.5 pb-1.5 font-mono
-}
-td:not(.invisibleRow):last-of-type, th:last-of-type {
-  @apply border-r-2
-}
-tr:last-of-type td, th {
-  @apply border-b-2
-}
+  /* =============================== */
+  /* SIDEBAR                         */
+  /* =============================== */
 
-th {
-  @apply border-[#D9D9D9] hover:bg-[#454C51] active:text-[#111111]
-}
+  .sidebar-logo-title-div {
+    @apply grid grid-cols-[auto_1fr] m-4 pb-2 items-end hover:pt-2 hover:pb-4 hover:font-bold;
+  }
 
-td:not(.invisibleRow):hover::after,
-th:hover::after {
-  @apply content-[''] absolute left-0 top-[-5000px] h-[10000px] w-full bg-[#657E8D] opacity-20 -z-1
-}
+  .sidebar-logo {
+    @apply cursor-pointer invert w-10 m-0 p-0 drop-shadow-lg;
+  }
 
-.invisibleRow {
-  @apply h-4 bg-[#080808]
-}
+  .sidebar-title {
+    @apply cursor-pointer text-[18px] m-0 p-0 text-shadow-lg;
+  }
 
-.pipelineRow {
-  @apply grid-cols-5
-}
-.dossierRow {
-  @apply grid-cols-2
-}
+  .sidebar-link {
+    @apply hover:text-lg hover:text-white active:text-[18px] 
+  }
 
-th:first-of-type {
-  @apply rounded-l-sm
-}
-th:last-of-type {
-  @apply rounded-r-sm
-}
-tr:has(.invisibleRow) + tr td:first-of-type {
-  @apply rounded-tl-sm
-}
-tr:has(.invisibleRow) + tr td:last-of-type {
-  @apply rounded-tr-sm
-}
-tr:last-of-type td:first-of-type {
-  @apply rounded-bl-sm
-}
-tr:last-of-type td:last-of-type {
-  @apply rounded-br-sm
-}
+  .sidebar-link-active {
+    @apply text-lg underline
+  }
 
+  .sidebar-link-disabled {
+    @apply hover:text-lg hover:text-white active:text-[18px] opacity-40 cursor-not-allowed
+  }
 
-/* =============================== */
-/* NAVBAR                          */
-/* =============================== */
+  .sidebar-background {
+    @apply h-full w-1/7 fixed left-0 bg-[#657E8D]
+  }
 
-.sidebar-label {
-  @apply grid grid-cols-[auto_1fr] m-4 pb-2 items-end hover:pt-2 hover:pb-4 hover:font-bold;
+  .sidebar-image-div {
+    @apply flex justify-center pt-4 pb-4
+  }
+
+  .sidebar-image{
+    @apply size-24 rounded-full object-cover
+  }
+
+  .sidebar-diving-line {
+    @apply text-[#111111] mt-4 mb-4 border-2
+  }
+
+  .sidebar-arrow-div {
+    @apply flex justify-center py-1
+  }
+
+  .sidebar-arrow {
+    @apply rotate-90 w-4
+  }
+
+  /* =============================== */
+  /* BUTTONS                         */
+  /* =============================== */
+
+  .progressButton {
+    @apply border-transparent bg-[#657E8D] pr-4 pl-4 pt-1.5 pb-1.5 cursor-pointer 
+    hover:text-white hover:font-bold active:bg-[#454C51];
+  }
+
+  /* =============================== */
+  /* FORMS                           */
+  /* =============================== */
+
+  .input {
+    @apply bg-[#657E8D] pl-5 pr-5 py-1.5 mt-5
+    grid grid-cols-[auto_6rem_1fr] items-center gap-3;
+  }
+
+  .input_image {
+    @apply size-6;
+  }
+
+  .input_text {
+    @apply min-w-0 pl-1 pr-4 text-[#111111] cursor-text;
+  }
+
+  .input_label {
+    @apply pl-1 pr-4 text-[#111111] cursor-text
+  }
+
+  .login_signup_switch {
+    @apply text-xs text-[#657E8D] underline cursor-pointer hover:text-white mt-1.5
+  }
+
+  .radio {
+    @apply mr-1.5 cursor-pointer
+  }
+
+  .radio_text {
+    @apply cursor-pointer
+  }
+
+  /* =============================== */
+  /* DATA                            */
+  /* =============================== */
+
+  progress {
+  @apply w-full h-5 overflow-hidden appearance-none border-none mb-5 bg-[#454C51] text-[#657e8dbb]
+    [&::-webkit-progress-bar]:bg-[#454C51]
+    [&::-webkit-progress-value]:bg-[#657e8dbb]
+    [&::-moz-progress-bar]:bg-[#657e8dbb];
 }
-
-.sidebar-logo {
-  @apply cursor-pointer invert w-10 m-0 p-0 drop-shadow-lg;
-}
-
-.sidebar-title {
-  @apply cursor-pointer text-white text-[18px] m-0 p-0 text-shadow-lg;
-}
-
-.navbarLink {
-  @apply hover:text-lg hover:text-white active:text-[18px] 
-}
-
-.navbarLinkDisabled {
-  @apply hover:text-lg hover:text-white active:text-[18px] opacity-40 cursor-not-allowed
-}
-
-.navbarBackground {
-  @apply h-full w-1/7 fixed left-0 bg-[#657E8D]
-}
-
-.navbarImageContainer {
-  @apply flex justify-center pt-4 pb-4
-}
-
-.navbarImage{
-  @apply size-24 rounded-full object-cover
-}
-
-.navbarDivingLine {
-  @apply text-[#111111] mt-4 mb-4 border-2
-}
-
-.navbarArrowContainer {
-  @apply flex justify-center py-1
-}
-
-.navbarArrow {
-  @apply rotate-90 w-4
-}
-
-/* =============================== */
-/* BUTTONS                         */
-/* =============================== */
-
-.progressButton {
-  @apply border-transparent bg-[#657E8D] pr-4 pl-4 pt-1.5 pb-1.5 cursor-pointer 
-  hover:text-white hover:font-bold active:bg-[#454C51] rounded-sm;
-}
-
-/* =============================== */
-/* FORMS                           */
-/* =============================== */
-
-.input {
-  @apply bg-[#657E8D] pl-5 pr-5 py-1.5 mt-5
-  grid grid-cols-[auto_6rem_1fr] items-center gap-3 rounded-sm;
-}
-
-.input_image {
-  @apply size-6;
-}
-
-.input_text {
-  @apply min-w-0 pl-1 pr-4 text-[#111111] cursor-text;
-}
-
-.input_label {
-  @apply pl-1 pr-4 text-[#111111] cursor-text
-}
-
-.login_signup_switch {
-  @apply text-xs text-[#657E8D] underline cursor-pointer hover:text-white mt-1.5
-}
-
-.radio {
-  @apply mr-1.5 cursor-pointer
-}
-
-.radio_text {
-  @apply cursor-pointer
-}
-
-/* =============================== */
-/* DATA                            */
-/* =============================== */
-
-progress {
-  @apply w-full h-5 rounded-sm overflow-hidden appearance-none border-none mb-5 bg-[#454C51] text-[#657e8dbb]
-    [&::-webkit-progress-bar]:bg-[#454C51] [&::-webkit-progress-bar]:rounded-sm
-    [&::-webkit-progress-value]:bg-[#657e8dbb] [&::-webkit-progress-value]:rounded-sm
-    [&::-moz-progress-bar]:bg-[#657e8dbb] [&::-moz-progress-bar]:rounded-sm;
 }

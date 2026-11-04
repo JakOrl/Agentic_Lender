@@ -17,13 +17,13 @@ function NavItem({ to, children }) {
     <NavLink
       to={to}
       className={({ isActive }) =>
-        `navbarLink ${isActive ? "text-white text-lg underline" : ""}`
+        `sidebar-link ${isActive ? "sidebar-link-active" : ""}`
       }
     >
       {children}
     </NavLink>
   ) : (
-    <span aria-disabled="true" className="navbarLinkDisabled">
+    <span aria-disabled="true" className="sidebar-link-disabled">
       {children}
     </span>
   );
@@ -32,8 +32,8 @@ function NavItem({ to, children }) {
 
 function Arrow() {
   return (
-    <div className="navbarArrowContainer">
-      <img src="/link-arrow.png" alt="grey arrow" className="navbarArrow" />
+    <div className="sidebar-arrow-div">
+      <img src="/link-arrow.png" alt="grey arrow" className="sidebar-arrow" />
     </div>
   );
 }
@@ -53,7 +53,7 @@ function LogoutButton() {
   };
 
   return (
-    <button type="button" onClick={handleLogout} className="navbarLink">
+    <button type="button" onClick={handleLogout} className="sidebar-link">
       log out
     </button>
   );
@@ -72,23 +72,23 @@ function Sidebar() {
   if (pathname === "/login" || pathname === "/signup" || pathname === "/landing-page") return null;
 
   return (
-    <nav className="navbarBackground">
+    <nav className="sidebar-background">
       <ul>
 
         <li>
-          <Link to="/landing-page" className="sidebar-label">
+          <Link to="/landing-page" className="sidebar-logo-title-div">
             <img src="/house-logo.png" alt="envelope" className="sidebar-logo"/>
             <p className="sidebar-title">Agentic Lender</p>
           </Link>
         </li>
           
-        <hr className="navbarDivingLine"/>
+        <hr className="sidebar-diving-line"/>
 
-        <li className="navbarImageContainer">
-          <img src="/default-avatar-profile-icon.png" alt="default avatar" className="navbarImage" />
+        <li className="sidebar-image-div">
+          <img src="/default-avatar-profile-icon.png" alt="default avatar" className="sidebar-image" />
         </li>
 
-        <hr className="navbarDivingLine"/>
+        <hr className="sidebar-diving-line"/>
 
         <li><NavItem to="/pipeline">Pipeline</NavItem></li>
         <li><Arrow /></li>
@@ -102,7 +102,7 @@ function Sidebar() {
         <li><NavItem to={lastId && `/decision-action/${lastId}`}>Decision Action</NavItem></li>
       </ul>
 
-      <hr className="navbarDivingLine"/>
+      <hr className="sidebar-diving-line"/>
 
       <LogoutButton />
     </nav>
@@ -124,7 +124,7 @@ function App() {
   return (
     <BrowserRouter>
       <Sidebar />
-      <main className="mr-auto ml-auto pb-10">
+      <main>
         <Routes>
           <Route path="/landing-page" element={<LandingPage />}></Route>
           <Route path="/login" element={<Login />} />
