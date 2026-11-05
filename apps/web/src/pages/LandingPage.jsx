@@ -1,15 +1,18 @@
 import { useNavigate, Link } from "react-router-dom";
+import AgentCarousel from "../components/agentCarousel";
+import Footer from "../components/footer";
 
 export default function LandingPage() {
+
     return (
         <div >
             
-            <div className="landing-page-section-1">
+            <div id="landing-page-section-1" className="landing-page-section-1">
                 <div className="scrolling-path">
                     <div className="scrolling-row-sticky">
                         <div className="tagline-div">
-                            <p className="tagline-main">There's No Secret To {" "}
-                            <span className="tagline-keyword">Speed.</span></p>
+                            <p className="tagline-main">THERE'S NO SECRET TO {" "}
+                            <span className="tagline-keyword">SPEED.</span></p>
                         </div>
                     </div>
                 </div>
@@ -20,13 +23,13 @@ export default function LandingPage() {
                     <div className="logo-shadow">
                         <div className="logo" role="img" aria-label="house" />
                     </div>
-                    <p className="title">AGENTIC LENDER</p>
+                    <a href="#landing-page-section-1" className="title">AGENTIC LENDER</a>
                 </div>
 
                 <div className="navbar">
-                    <a href="" className="navbar-item">About</a>
-                    <a href="" className="navbar-item">Features</a>
-                    <a href="" className="navbar-item">Agents</a>
+                    <a href="#landing-page-about-section" className="navbar-item">About</a>
+                    <a href="#landing-page-features-section" className="navbar-item">Features</a>
+                    <a href="#landing-page-agents-section" className="navbar-item">Agents</a>
                 </div>
 
                 <div className="action-button-div">
@@ -37,41 +40,97 @@ export default function LandingPage() {
 
             <div className="section-1-transition"></div>
 
-            <div className="landing-page-about-section">
-                <div className="about-left">
-                    <h1>ABOUT</h1>
-                    <div className="point-description-div">
-                        <div className="paragraph-point" />
-                        <p className="description">
-                            Securing a mortgage or home equity line of credit (HELOC) is traditionally slow, paper-heavy, and
-                            opaque. Financial institutions face significant underwriting overheads, while downstream loan activities
-                            and secondary-market sales require costly manual reconciliations between banks, title registries, and .brokers
-                        </p>
-                    </div>
+            <div className="long-scrolling-path">
+                <div id="landing-page-about-section" className="landing-page-about-section">
+                    <div className="about-left">
+                        <h1>ABOUT</h1>
+                        <div className="point-description-div">
+                            <div className="paragraph-point" />
+                            <p className="description">
+                                Securing a mortgage or HELOC is slow, paper-heavy, and opaque. Financial institutions face significant 
+                                underwriting overheads. Downstream loan activities and secondary-market sales require costly manual 
+                                reconciliations between banks, title registries, and brokers.
+                            </p>
+                        </div>
 
-                    <div className="point-description-div">
-                        <div className="paragraph-point" />
-                        <p className="description">
-                            FinTech pioneers such as Figure have demonstrated that placing loan
-                            origination on a distributed ledger cuts settlement times from weeks to minutes while creating a single,
-                            tamper-proof source of truth. By combining automated property valuation models (AVM) with multi-
-                            agent AI committees and smart contracts, lending institutions can automate applicant creditworthiness,
-                            appraise fair collateral values, and mint verifiable digital credit agreements.
-                        </p>
-                    </div>
+                        <div className="point-description-div">
+                            <div className="paragraph-point" />
+                            <p className="description">
+                                Placing loan origination on a distributed ledger cuts settlement times from weeks to minutes while 
+                                creating a single, tamper-proof source of truth. By combining automated property valuation models 
+                                (AVM) with multi-agent AI committees and smart contracts, lending institutions can automate applicant 
+                                creditworthiness, appraise fair collateral values, and mint verifiable digital credit agreements.
+                            </p>
+                        </div>
 
-                    <div className="point-description-div">
-                        <div className="paragraph-point" />
-                        <p className="description">
-                            AL-Web is where mortgage brokers and bank underwriting officers manage the loan pipeline, read every AI committee 
-                            deliberation, and sign off on-chain, with tamper-proof records at the end.
-                        </p>
+                        <div className="point-description-div">
+                            <div className="paragraph-point" />
+                            <p className="description">
+                                AL-Web is where mortgage brokers and bank underwriting officers manage the loan pipeline, read every 
+                                AI committee deliberation, and sign off on-chain, with tamper-proof records at the end. There's no
+                                secret to speed.
+                            </p>
+                        </div>
                     </div>
-                </div>
-                <div className="about-right">
+                    <div className="about-right">
+                        <div className="about-right-gif"></div>
+                    </div>
                 </div>
             </div>
+
             
+            <div className="long-scrolling-path">
+                <div id="landing-page-features-section" className="landing-page-features-section">
+                    <div className="features-left">
+                        <div className="features-left-gif">
+                            <div className="tagline-div">
+                                <p className="tagline-features">FEATURES</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="features-right">
+                        <div className="feature-card">
+                            <div className="feature-index">01</div>
+                            <div className="feature-text">
+                                <p className="feature-heading">Origination Pipeline</p>
+                                <p className="description">A central queue of incoming applications, grouped by LTV threshold, 
+                                    risk tier and lifecycle status.</p>
+                            </div>
+                        </div>
+                        <div className="feature-card">
+                            <div className="feature-index">02</div>
+                            <div className="feature-text">
+                                <p className="feature-heading">Loan File & Collateral Assessment</p>
+                                <p className="description">A full dossier per application: the seller's asking price against 
+                                    the ML valuation, with the borrower's complete DTI breakdown.</p>
+                            </div>
+                        </div>
+                        <div className="feature-card">
+                            <div className="feature-index">03</div>
+                            <div className="feature-text">
+                                <p className="feature-heading">AL-AI Audit & Deliberation Console</p>
+                                <p className="description">Read the multi-agent committee's reasoning logs, see where agents 
+                                    agree, and follow each individual decision trail.</p>
+                            </div>
+                        </div>
+                        <div className="feature-card">
+                            <div className="feature-index">04</div>
+                            <div className="feature-text">
+                                <p className="feature-heading">On-Chain Settlement & Decision Export</p>
+                                <p className="description">Authorised officials sign off to mint the digital loan note, then 
+                                    download PDF or CSV audit packs.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div className="long-scrolling-path">
+                <AgentCarousel />
+            </div>
+
+            <Footer />
         </div>
     )
 }
