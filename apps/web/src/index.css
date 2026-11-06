@@ -1,21 +1,43 @@
 @import "tailwindcss";
 
-@utility card-shadow {
-  @apply shadow-[-0.5px_1px_5px] shadow-[#eeeff082];
+@utility white-card-shadow {
+  @apply shadow-[-0.5px_1px_5px] shadow-fadedWhite hover:shadow-white;
+}
+@utility blue-card-shadow {
+  @apply shadow-[-0.5px_1px_5px] shadow-mainBlueFaded hover:shadow-mainBlue;
+}
+@utility my-blue-text-shadow {
+  @apply text-shadow-[-2px_2px_6px] text-shadow-mainBlueFaded;
+}
+@utility my-gray-text-shadow {
+  @apply text-shadow-[-2px_2px_6px] text-shadow-accentGray
+}
+@utility my-black-text-shadow {
+  @apply text-shadow-[-2px_2px_6px] text-shadow-offBlack
+}
+@utility my-gray-drop-shadow {
+  @apply drop-shadow-[-1.5px_0.5px_3px] drop-shadow-accentGray hover:drop-shadow-[-3px_1px_6px]
+}
+@utility link-effect {
+  @apply hover:underline active:scale-95
 }
 
 @theme {
   --color-mainBlue: #657E8D;
+  --color-mainBlueFaded: #657e8dbb;
+  --color-offBlack: #080808;
+  --color-accentGray: #454C51;
+  --color-alternativeGray: #3b474e7d;
+  --color-fadedWhite: #eeeff082;
 }
 
 @layer components {
   :root {
-    @apply text-white text-[19px]
-      text-shadow-[-3px_3px_8px] text-shadow-[#657e8dbb];
+    @apply text-white text-[19px] my-blue-text-shadow;
   }
 
   body {
-    @apply bg-[#080808] min-h-screen;
+    @apply bg-offBlack min-h-screen;
   }
 
   #root {
@@ -35,12 +57,12 @@
   /* =============================== */
 
   footer {
-    @apply bg-mainBlue pb-2
+    @apply bg-mainBlue pb-2 
   }
 
   .footer-header {
-    @apply text-[50px]
-      text-shadow-[-2px_2px_10px] text-shadow-[#2c3032]
+    @apply text-[50px] my-gray-text-shadow
+      
   }
 
   .footer-credits-div {
@@ -48,8 +70,7 @@
   }
 
   .credits-pair {
-    @apply flex justify-center gap-2
-     text-shadow-[-2px_2px_10px] text-shadow-[#2c3032]
+    @apply flex justify-center gap-2 my-gray-text-shadow
   }
 
   .credit-a {
@@ -57,12 +78,11 @@
   }
 
   .credit-b {
-    @apply font-semibold hover:underline
+    @apply font-semibold link-effect
   }
 
   .github-logo {
-    @apply ml-auto mr-auto w-15 mt-3 
-      drop-shadow-[-1.5px_0.5px_3px] drop-shadow-[#454C51]
+    @apply w-15 mt-3 my-gray-drop-shadow active:scale-95
   }
 
   /* =============================== */
@@ -75,7 +95,22 @@
 
   .landing-page-section-1::before {
     @apply content-[''] absolute inset-0 -z-10
-      bg-[url('/outerspace.gif')] bg-no-repeat bg-cover
+      bg-[url('/outerspace.gif')] bg-no-repeat bg-cover bg-bottom;
+  }
+
+  .section-1-transition {
+    @apply relative isolate overflow-hidden p-10 h-full;
+  }
+
+  .section-1-transition::before {
+    @apply content-[''] absolute inset-x-0 top-0 h-screen -z-20
+      bg-[url('/outerspace.gif')] bg-no-repeat bg-cover bg-bottom;
+    transform: scaleY(-1);
+  }
+
+  .section-1-transition::after {
+    @apply content-[''] absolute inset-0 -z-10;
+    background-image: linear-gradient(to bottom, transparent, #080808);
   }
 
   .scrolling-path {
@@ -95,13 +130,13 @@
   }
 
   .navbar-item {
-    @apply text-shadow-[-3px_3px_8px] text-shadow-[#657e8dbb] hover:text-shadow-[#eeeff082] hover:underline
+    @apply my-blue-text-shadow hover:text-shadow-fadedWhite link-effect
   }
 
   .logo-title-div,
   .navbar,
   .action-button-div {
-    @apply items-center bg-[#080808] card-shadow;
+    @apply items-center bg-offBlack white-card-shadow;
   }
 
   .logo-title-div {
@@ -118,50 +153,43 @@
 
   .logo {
     @apply size-10 mr-2 bg-mainBlue
-      mask-[url('/house-logo.png')] mask-no-repeat mask-contain mask-center;
+      mask-[url('/house-logo.png')] mask-no-repeat mask-contain mask-center cursor-crosshair;
   }
 
   .logo-shadow {
-    @apply mr-2 drop-shadow-[-1.5px_0.5px_3px] drop-shadow-[#dadbdc7d];
+    @apply mr-2 my-gray-drop-shadow ;
   }
 
   .title {
-    @apply pr-1
-    text-shadow-[-3px_3px_8px] text-shadow-[#657e8dbb] hover:underline;
+    @apply pr-1 my-blue-text-shadow hover:underline;
   }
 
   .action-button-login {
-    @apply bg-mainBlue cursor-pointer active:bg-[#454C51]
-      py-2 px-6 text-center 
-      shadow-[-1px_2px_3.5px] shadow-[#eeeff082] hover:shadow-white
-      text-shadow-[-2px_2px_3px] text-shadow-[#080808] hover:text-shadow-[#eeeff082];
+    @apply bg-mainBlue cursor-pointer active:bg-accentGray
+      py-2 px-6 text-center white-card-shadow
+      my-black-text-shadow hover:text-shadow-fadedWhite;
   }
 
   .action-button-signup {
-    @apply bg-[#454C51] cursor-pointer active:bg-mainBlue
-      py-2 px-6 text-center 
-      shadow-[-1px_2px_3.5px] shadow-[#657e8dbb] hover:shadow-mainBlue
-      text-shadow-[-3px_4px_5px] text-shadow-[#080808] hover:text-shadow-mainBlue;
+    @apply bg-accentGray cursor-pointer active:bg-mainBlue
+      py-2 px-6 text-center blue-card-shadow hover:shadow-mainBlue
+      my-black-text-shadow hover:text-shadow-mainBlue;
   }
 
   .tagline-div {
-    @apply flex bg-[#080808]  
-      card-shadow pr-3;
+    @apply flex bg-offBlack white-card-shadow pr-3;
   }
 
   .tagline-main {
-    @apply text-[74px] ml-3.5 
-    text-shadow-[-3px_3px_8px] text-shadow-[#657e8dbb];
+    @apply text-[74px] ml-3.5 my-blue-text-shadow;
   }
 
   .tagline-keyword {
-    @apply text-[74px] text-mainBlue
-    text-shadow-[-3px_3px_8px] text-shadow-[#657e8dbb];
+    @apply text-[74px] text-mainBlue my-blue-text-shadow;
   }
 
   .tagline-features {
-    @apply text-[50px] ml-3.5 cursor-text
-    text-shadow-[-3px_3px_8px] text-shadow-[#657e8dbb];
+    @apply text-[50px] ml-3.5 cursor-text my-blue-text-shadow;
   }
 
   .description-action-button-div {
@@ -169,15 +197,7 @@
   }
 
   .description {
-    @apply text-[15px] text-[#949a9f]
-    text-shadow-[-1px_1px_3px] text-shadow-[#657e8dbb] text-left;
-  }
-
-  .section-1-transition {
-    @apply p-10 h-full bg-no-repeat bg-cover;
-    background-image:
-      linear-gradient(to bottom, transparent, #080808),
-      url('/outerspace.gif');
+    @apply text-[15px] text-fadedWhite my-blue-text-shadow text-left;
   }
 
   .landing-page-about-section,
@@ -186,9 +206,7 @@
   }
 
   .about-left {
-    @apply h-full flex flex-col items-center justify-center
-      card-shadow
-      p-10;
+    @apply h-full flex flex-col items-center justify-center white-card-shadow p-10;
   }
 
   .point-description-div {
@@ -196,36 +214,34 @@
   }
 
   .paragraph-point {
-    @apply bg-[#54595d] pr-2 h-full mr-3
+    @apply bg-fadedWhite pr-2 h-full mr-3
       shadow-[-1px_1px_4px] shadow-mainBlue
   }
 
   .about-right-gif {
-    @apply bg-[url('/swaying-clouds.gif')] bg-no-repeat bg-cover h-full cursor-crosshair
-    card-shadow
+    @apply bg-[url('/swaying-clouds.gif')] bg-no-repeat bg-cover h-full cursor-crosshair white-card-shadow
   }
 
   .about-right,
   .features-right,
   .features-left,
   .agent-card {
-    @apply grid grid-cols-1 gap-4 p-10 card-shadow
+    @apply grid grid-cols-1 gap-4 p-10 white-card-shadow
   }
 
   .feature-card {
-    @apply flex flex-2 text-left gap-5 card-shadow items-center p-6 bg-[#3b474e7d]
-      inset-shadow-sm inset-shadow-[#080808] hover:bg-[#657e8dbb]
+    @apply flex flex-2 text-left gap-5 white-card-shadow items-center p-6 bg-alternativeGray
+      inset-shadow-sm inset-shadow-offBlack hover:bg-mainBlueFaded
   }
 
   .feature-index {
-    @apply text-[45px] font-bold bg-[#454C51] p-2
-      text-shadow-[-2px_2px_3px] text-shadow-[#080808]
-      card-shadow inset-shadow-sm inset-shadow-[#080808]
+    @apply text-[45px] font-bold bg-accentGray p-2
+      my-black-text-shadow white-card-shadow inset-shadow-sm inset-shadow-offBlack
   }
 
   .features-left-gif {
-    @apply card-shadow bg-[url('/village-model.gif')] bg-no-repeat bg-cover h-full cursor-crosshair
-      bg-position-[0px_33px]
+    @apply white-card-shadow bg-[url('/village-model.gif')] bg-no-repeat bg-cover h-full cursor-crosshair
+      bg-position-[0px_36px]
   }
 
   .landing-page-agents-section {  
@@ -237,15 +253,14 @@
   }
 
   .carousel-button-div {
-    @apply absolute inset-0 flex items-center justify-between p-10 pointer-events-none
+    @apply absolute inset-0 flex items-center justify-between p-10 pointer-events-none m-[10em]
   }
 
   .carousel-button {
     @apply pointer-events-auto 
-      hover:bg-[#454c51a2] cursor-pointer px-2 py-18
-      shadow-[-1px_2px_3.5px] shadow-[#eeeff082] hover:shadow-white
-      text-shadow-[-2px_2px_3px] text-shadow-[#080808] hover:text-shadow-[#eeeff082]
-      active:bg-[#3b474e7d] active:px-1.5 active:py-17.5;
+      hover:bg-alternativeGray cursor-pointer px-2 py-18
+      white-card-shadow
+      active:bg-accentGray active:px-1.5 active:py-17.5;
   }
 
   .landing-page-agents-section::-webkit-scrollbar {
@@ -261,25 +276,23 @@
   }
 
   .agent-gif-1 {
-    @apply card-shadow bg-[url('/agent-1.gif')] bg-no-repeat bg-center bg-size-[82%] h-full cursor-crosshair
+    @apply white-card-shadow bg-[url('/agent-1.gif')] bg-no-repeat bg-center bg-size-[82%] h-full cursor-crosshair
   }
   .agent-gif-2 {
-    @apply card-shadow bg-[url('/agent-2.gif')] bg-no-repeat bg-center bg-size-[90%] h-full cursor-crosshair
+    @apply white-card-shadow bg-[url('/agent-2.gif')] bg-no-repeat bg-position-[50%_calc(50%+4px)] bg-size-[90%] h-full cursor-crosshair
   }
   .agent-gif-3 {
-    @apply card-shadow bg-[url('/agent-3.gif')] bg-no-repeat bg-center bg-size-[130%] h-full cursor-crosshair 
+    @apply white-card-shadow bg-[url('/agent-3.gif')] bg-no-repeat bg-position-[50%_calc(50%+12px)] bg-size-[130%] h-full cursor-crosshair 
   }
   .agent-gif-4 {
-    @apply card-shadow bg-[url('/agent-4.gif')] bg-no-repeat bg-center bg-size-[73%] h-full cursor-crosshair  
+    @apply white-card-shadow bg-[url('/agent-4.gif')] bg-no-repeat bg-position-[50%_calc(50%+6px)] bg-size-[71%] h-full cursor-crosshair  
   }
 
   .agent-heading-before {
-    @apply font-bold text-[30px] text-[#454C51] pr-3.5
-      text-shadow-[-0.5px_0.5px_5px] text-shadow-[#454C51]
+    @apply font-bold text-[30px] text-accentGray pr-3.5 my-gray-text-shadow
   }
   .agent-heading {
-    @apply font-bold text-[30px]
-      text-shadow-[-2px_2px_6px] text-shadow-[#657e8dbb]
+    @apply font-bold text-[30px] my-blue-text-shadow
   }
   .agent-heading-div {
     @apply flex justify-center 
@@ -290,7 +303,7 @@
   /* =============================== */
 
   h1 {
-    @apply text-[80px] mb-2 text-shadow-[-2px_2px_6px] text-shadow-[#657e8dbb];
+    @apply text-[80px] mb-2 my-blue-text-shadow;
   }
 
   h2 {
@@ -298,7 +311,7 @@
   }
 
   .subheading {
-    @apply mb-2 mt-0 p-0 text-[#454C51];
+    @apply mb-2 mt-0 p-0 text-accentGray;
   }
 
 
@@ -314,14 +327,14 @@
     @apply grid 
   }
   tr:hover td:not(.invisibleRow) {
-    @apply pt-3.5 pb-3.5 bg-[#657e8d7d] underline underline-offset-2 text-white;
+    @apply pt-3.5 pb-3.5 bg-mainBlueFaded underline underline-offset-2 text-white;
   }
   tr:active td:not(.invisibleRow) {
-    @apply bg-[#454C51];
+    @apply bg-accentGray;
   }
 
   td:not(.invisibleRow), th {
-    @apply relative border-[#7F7F7F] border-t-2 border-l-2 pr-2 pl-2 pt-1.5 pb-1.5;
+    @apply relative border-fadedWhite border-t-2 border-l-2 pr-2 pl-2 pt-1.5 pb-1.5;
   }
   td:not(.invisibleRow):last-of-type, th:last-of-type {
     @apply border-r-2;
@@ -331,7 +344,7 @@
   }
 
   th {
-    @apply border-white hover:bg-[#454C51] active:text-[#111111];
+    @apply border-white hover:bg-accentGray active:text-offBlack;
   }
 
   td:not(.invisibleRow):hover::after,
@@ -340,7 +353,7 @@
   }
 
   .invisibleRow {
-    @apply h-4 bg-[#080808]
+    @apply h-4 bg-offBlack
   }
 
   .pipelineRow {
@@ -359,7 +372,7 @@
   }
 
   .sidebar-logo {
-    @apply cursor-pointer invert w-10 m-0 p-0 drop-shadow-lg;
+    @apply cursor-pointer invert w-10 m-0 p-0 my-gray-drop-shadow ;
   }
 
   .sidebar-title {
@@ -367,7 +380,7 @@
   }
 
   .sidebar-link {
-    @apply hover:text-lg hover:text-white active:text-[18px] 
+    @apply hover:text-lg link-effect
   }
 
   .sidebar-link-active {
@@ -375,7 +388,7 @@
   }
 
   .sidebar-link-disabled {
-    @apply hover:text-lg hover:text-white active:text-[18px] opacity-40 cursor-not-allowed
+    @apply hover:text-lg hover:text-white opacity-40 cursor-not-allowed
   }
 
   .sidebar-background {
@@ -391,7 +404,7 @@
   }
 
   .sidebar-diving-line {
-    @apply text-[#111111] mt-4 mb-4 border-2
+    @apply text-offBlack mt-4 mb-4 border-2
   }
 
   .sidebar-arrow-div {
@@ -408,7 +421,7 @@
 
   .progressButton {
     @apply border-transparent bg-mainBlue pr-4 pl-4 pt-1.5 pb-1.5 cursor-pointer 
-    hover:text-white hover:font-bold active:bg-[#454C51];
+    hover:text-white hover:font-bold active:bg-accentGray;
   }
 
   /* =============================== */
@@ -425,11 +438,11 @@
   }
 
   .input_text {
-    @apply min-w-0 pl-1 pr-4 text-[#111111] cursor-text;
+    @apply min-w-0 pl-1 pr-4 text-offBlack cursor-text;
   }
 
   .input_label {
-    @apply pl-1 pr-4 text-[#111111] cursor-text
+    @apply pl-1 pr-4 text-offBlack cursor-text
   }
 
   .login_signup_switch {
@@ -449,9 +462,9 @@
   /* =============================== */
 
   progress {
-  @apply w-full h-5 overflow-hidden appearance-none border-none mb-5 bg-[#454C51] text-[#657e8dbb]
-    [&::-webkit-progress-bar]:bg-[#454C51]
-    [&::-webkit-progress-value]:bg-[#657e8dbb]
-    [&::-moz-progress-bar]:bg-[#657e8dbb];
+  @apply w-full h-5 overflow-hidden appearance-none border-none mb-5 bg-accentGray text-mainBlueFaded
+    [&::-webkit-progress-bar]:bg-accentGray
+    [&::-webkit-progress-value]:bg-mainBlueFaded
+    [&::-moz-progress-bar]:bg-mainBlueFaded;
 }
 }

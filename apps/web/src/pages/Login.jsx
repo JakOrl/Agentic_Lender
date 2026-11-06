@@ -2,6 +2,7 @@ import { useNavigate, Link } from "react-router-dom";
 import { useState } from "react";
 import { signInWithEmailAndPassword, sendPasswordResetEmail } from "firebase/auth";
 import { auth } from "../firebase";
+import Footer from "../components/footer";
 
 export default function Login() {
   const navigate = useNavigate();
@@ -90,6 +91,8 @@ export default function Login() {
       <div>
         <Link to="/signup" className="login_signup_switch">Create an account</Link>
       </div>
+
+      <Footer />
     </div>
   );
 }

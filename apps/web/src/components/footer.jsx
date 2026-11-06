@@ -28,9 +28,11 @@ export default function Footer() {
                     </p>
                 </div>
             </div>
-            <a href="https://github.com/JakOrl/Agentic_Lender">
-                <img src="/github-logo.png" alt="github-logo" className="github-logo"/>
-            </a>
+            <div className="flex justify-center">
+                <a href="https://github.com/JakOrl/Agentic_Lender">
+                    <img src="/github-logo.png" alt="github-logo" className="github-logo"/>
+                </a>
+            </div>
         </footer>
     )
 }

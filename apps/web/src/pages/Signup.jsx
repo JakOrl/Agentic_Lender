@@ -1,4 +1,5 @@
 import { useParams, useNavigate, Link } from "react-router-dom";
+import Footer from "../components/footer";
 
 export default function Signup() {
   const navigate = useNavigate();
@@ -67,6 +68,7 @@ export default function Signup() {
       
       <div><Link to="/login" className="login_signup_switch">Login</Link></div>
     
+      <Footer />
     </div>
   );
 }
