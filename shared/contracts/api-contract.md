@@ -137,6 +137,8 @@ Role: `borrower` only. The `borrowerId` is taken from the login token, never fro
 - `berRating`: required, one of `A1`, `A2`, `A3`, `B1`, `B2`, `B3`, `C1`, `C2`, `C3`, `D1`, `D2`, `E1`, `E2`, `F`, `G`
 - `askingPrice`: required, number greater than 0, EUR
 
+**Green Mortgage:** B3 or better qualifies (`A1`, `A2`, `A3`, `B1`, `B2`, `B3`); `C1` through `G` remain valid inputs but do not qualify. The proposed discount is 0.25 percentage points; Core/the underwriter must verify BER proof and approve it. AI keeps `greenDiscountApplied: false`.
+
 **Response `201`**
 ```json
 {

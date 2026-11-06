@@ -34,7 +34,7 @@ class CommitteeTests(unittest.TestCase):
         for changes in ({"grossAnnualIncome": 10000}, {"netMonthlyIncome": 1000, "monthlyLivingCosts": 1500}):
             self.assertEqual(affordability_check({**a, **changes})["recommendation"], "Decline")
 
-    def test_complete_advisory_report_with_provisional_accepted_ber_policy(self):
+    def test_complete_advisory_report_with_agreed_b3_cutoff(self):
         self.payload["application"].update(requestedAmount=100000, grossAnnualIncome=100000, deposit=310000)
         for rating in ("A1", "A2", "A3", "B1", "B2", "B3", "C1", "C2", "C3", "D1", "D2", "E1", "E2", "F", "G"):
             self.payload["property"]["berRating"] = rating
@@ -44,11 +44,12 @@ class CommitteeTests(unittest.TestCase):
             self.assertEqual(len(body["workflowTrace"]), 4)
             self.assertEqual(body["agentReport"]["marketResearcher"]["evidenceStatus"], "placeholder_not_sourced")
             strategy = body["agentReport"]["underwritingStrategist"]
-            self.assertTrue(strategy["greenMortgageEligibleProvisional"])
-            self.assertEqual(strategy["proposedGreenDiscountBasisPoints"], 25)
+            eligible = rating in {"A1", "A2", "A3", "B1", "B2", "B3"}
+            self.assertEqual(strategy["greenMortgageEligibleProvisional"], eligible)
+            self.assertEqual(strategy["proposedGreenDiscountBasisPoints"], 25 if eligible else 0)
             self.assertFalse(strategy["greenDiscountApplied"])
-            self.assertIn("Provisional", strategy["greenMortgagePolicyNote"])
-            self.assertIn("final qualifying cutoff still needs confirmation", strategy["greenMortgagePolicyNote"])
+            self.assertIn("B3 or better", strategy["greenMortgagePolicyNote"])
+            self.assertIn("until BER proof is verified", strategy["greenMortgagePolicyNote"])
             self.assertIn(strategy["greenMortgagePolicyNote"], strategy["riskFlags"])
             self.assertTrue(set(strategy).isdisjoint({"baselineApr", "illustrativeDiscountedApr"}))
             self.assertIn("ber_verification", [c["type"] for c in body["committeeDecision"]["conditions"]])

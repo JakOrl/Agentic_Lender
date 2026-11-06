@@ -42,4 +42,4 @@ BER inputs follow [Core's contract](../../shared/contracts/api-contract.md#prope
 
 Green use case (Sprint 2): the borrower provides a BER grade and certificate reference; Core/the underwriter checks proof and approves the final APR. The agreed approach stores the reference, with no certificate-file upload. Checks must cover eligible, ineligible and missing-proof cases, plus duplicate submissions that must not repeat the reduction.
 
-**Provisional GRN-01 rule:** all 15 accepted grades, including G, qualify for now. `committee.py` records this temporary assumption and returns provisional eligibility, a proposed 25-basis-point discount and `greenDiscountApplied: false`. The team's final cutoff still needs confirmation. Core/underwriter proof checks and applying the final APR remain GRN-03/04 Sprint 2 work.
+**Agreed GRN-01 rule:** B3 or better qualifies: A1, A2, A3, B1, B2 and B3. C1 through G remain valid inputs but do not qualify. `committee.py` proposes 25 basis points for eligible grades or zero otherwise, with `greenDiscountApplied: false`. Core/underwriter proof checks and applying the final APR remain GRN-03/04 Sprint 2 work.

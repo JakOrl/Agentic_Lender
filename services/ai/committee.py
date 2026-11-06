@@ -7,11 +7,11 @@ from service_model import InvalidInput
 from valuation_model import BERS, validate_property_numbers
 
 
-GREEN_MORTGAGE_ELIGIBLE_BERS = frozenset(BERS)
+GREEN_MORTGAGE_ELIGIBLE_BERS = frozenset({"A1", "A2", "A3", "B1", "B2", "B3"})
 GREEN_MORTGAGE_DISCOUNT_BASIS_POINTS = 25
 GREEN_MORTGAGE_POLICY_NOTE = (
-    "Provisional: all Core-accepted BER grades qualify for now; "
-    "the final qualifying cutoff still needs confirmation. "
+    "Agreed BER cutoff: B3 or better (A1, A2, A3, B1, B2, B3). "
+    "Eligibility is provisional until BER proof is verified. "
     "Core/the underwriter must verify BER proof before applying any discount."
 )
 

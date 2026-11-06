@@ -31,17 +31,17 @@ class Week2ApiTests(unittest.TestCase):
         self.assertFalse(r.json["valuation"]["confidenceScoreAvailable"])
         self.assertEqual(r.json["schemaVersion"], "1.0.0")
 
-    def test_green_policy_is_provisional_and_does_not_apply_an_unverified_discount(self):
-        for rating in ("A1", "G"):
+    def test_green_policy_uses_b3_cutoff_and_does_not_apply_an_unverified_discount(self):
+        for rating, eligible in (("A1", True), ("B3", True), ("C1", False), ("G", False)):
             self.payload["property"]["berRating"] = rating
             with self.subTest(rating=rating):
                 response = self.client.post("/valuate", json=self.payload)
                 self.assertEqual(response.status_code, 200)
                 strategy = response.json["agentReport"]["underwritingStrategist"]
-                self.assertTrue(strategy["greenMortgageEligibleProvisional"])
-                self.assertEqual(strategy["proposedGreenDiscountBasisPoints"], 25)
+                self.assertEqual(strategy["greenMortgageEligibleProvisional"], eligible)
+                self.assertEqual(strategy["proposedGreenDiscountBasisPoints"], 25 if eligible else 0)
                 self.assertFalse(strategy["greenDiscountApplied"])
-                self.assertIn("Provisional", strategy["greenMortgagePolicyNote"])
+                self.assertIn("B3 or better", strategy["greenMortgagePolicyNote"])
                 self.assertTrue(response.json["committeeDecision"]["humanReviewRequired"])
                 self.assertIn("ber_verification", [c["type"] for c in response.json["committeeDecision"]["conditions"]])
 
