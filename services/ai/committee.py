@@ -7,12 +7,14 @@ from service_model import InvalidInput
 from valuation_model import BERS, input_limitations, validate_property_numbers
 
 
+ILLUSTRATIVE_BASE_APR = 4.0
 GREEN_MORTGAGE_ELIGIBLE_BERS = frozenset({"A1", "A2", "A3", "B1", "B2", "B3"})
 GREEN_MORTGAGE_DISCOUNT_BASIS_POINTS = 25
 GREEN_MORTGAGE_POLICY_NOTE = (
     "Agreed BER cutoff: B3 or better (A1, A2, A3, B1, B2, B3). "
     "Eligibility is provisional until BER proof is verified. "
     "Core/the underwriter must verify BER proof before applying any discount."
+    " APR figures are illustrative proposals; no rate is applied by the AI."
 )
 
 
@@ -78,7 +80,7 @@ def affordability_check(a):
         (multiple > 4, "Above prototype 4x income limit"), (ratio > 0.4, "Above prototype 40% stressed debt/gross ratio"),
         (surplus < 0, "Negative stressed surplus"), (a["deposit"] / funds < 0.1, "Deposit below 10% of declared purchase funds")) if failed]
     return {"netDisposableSurplus": round(surplus, 2), "stressTestedRepayment": round(stressed, 2),
-            "baseMonthlyRepayment": round(monthly_repayment(a["requestedAmount"], 4, a["termYears"]), 2),
+            "baseMonthlyRepayment": round(monthly_repayment(a["requestedAmount"], ILLUSTRATIVE_BASE_APR, a["termYears"]), 2),
             "withinRegulatoryCap": False, "regulatoryCheckPerformed": False,
             "withinPrototypeIncomeCap": multiple <= 4, "loanToGrossIncomeMultiple": round(multiple, 4),
             "stressedDebtToGrossIncome": round(ratio, 4), "depositContribution": a["deposit"], "declaredPurchaseFunds": funds,
@@ -87,7 +89,7 @@ def affordability_check(a):
                                else "Conditionally_Approve" if flags else "Approve"),
             "summary": f"Prototype stressed surplus EUR {surplus:.2f}; income multiple {multiple:.2f}x; human verification required",
             "riskFlags": flags, "policyVersion": "AL_DEMO_V2",
-            "assumptions": ["Illustrative APRs: 4% base, 6% stress; not live rates or regulatory eligibility",
+            "assumptions": [f"Illustrative APRs: {ILLUSTRATIVE_BASE_APR:g}% base, 6% stress; not live rates or regulatory eligibility",
                             "existingDebt is monthly debt service; absent net income uses 65% of gross, living costs EUR 1500"]}
 
 
@@ -103,6 +105,7 @@ def underwriting(payload, affordability, valuation, market):
     declined = affordability["recommendation"] == "Decline" or valuation["verifiedLtv"] > 0.9
     gap = max(0, p["askingPrice"] - a["requestedAmount"] - a["deposit"])
     green_eligible = p["berRating"] in GREEN_MORTGAGE_ELIGIBLE_BERS
+    discount_basis_points = GREEN_MORTGAGE_DISCOUNT_BASIS_POINTS if green_eligible else 0
     followups = []
     if affordability["riskFlags"]:
         followups.append({"type": "affordability_review", "description": "Resolve affordability flags: " + "; ".join(affordability["riskFlags"])})
@@ -135,7 +138,9 @@ def underwriting(payload, affordability, valuation, market):
     return {"recommendation": decision, "notes": summary, "approvalLikelihood": 0.0, "approvalLikelihoodAvailable": False,
             "fundingGap": round(gap, 2), "riskFlags": flags,
             "greenMortgageEligibleProvisional": green_eligible,
-            "proposedGreenDiscountBasisPoints": GREEN_MORTGAGE_DISCOUNT_BASIS_POINTS if green_eligible else 0,
+            "baselineApr": ILLUSTRATIVE_BASE_APR, "aprIsIllustrative": True,
+            "proposedGreenDiscountBasisPoints": discount_basis_points,
+            "illustrativeDiscountedApr": round(ILLUSTRATIVE_BASE_APR - discount_basis_points / 100, 2),
             "greenDiscountApplied": False, "greenMortgagePolicyNote": GREEN_MORTGAGE_POLICY_NOTE}, {
             "decision": decision, "reasoningSummary": summary, "conditions": conditions, "humanReviewRequired": True}
 
@@ -157,7 +162,7 @@ def build_report(payload, valuer):
                 "agentReport": {"reportId": "rep_" + token, "applicationId": payload["applicationId"], "createdAt": now,
                                 "affordability": affordability, "valuation": detail, "marketResearcher": market, "underwritingStrategist": strategist},
                 "committeeDecision": {**decision, "decisionId": "dec_" + token, "applicationId": payload["applicationId"], "createdAt": now},
-                "workflowVersion": "python-components-1.1.0", "workflowTrace": ["affordability", "valuation", "marketResearcher", "underwritingStrategist"],
+                "workflowVersion": "python-components-1.2.0", "workflowTrace": ["affordability", "valuation", "marketResearcher", "underwritingStrategist"],
                 "disclaimer": "Coursework prototype: listing-price proxy and illustrative rules; no appraisal, regulatory determination or lending offer"}
     json.dumps(response, allow_nan=False)
     return response

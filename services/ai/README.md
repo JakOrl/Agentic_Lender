@@ -33,8 +33,8 @@ The 9 November 2026 follow-up adds all three advisory outcomes:
 still use the flagged illustrative defaults when absent, and market evidence
 remains explicitly unavailable. Every outcome keeps `humanReviewRequired: true`
 and the income, professional valuation, market, BER-proof and underwriter
-verification conditions. The full suite now has 49 tests, including all three
-outcomes through the real-model API. This follow-up was added after Sprint 1.
+verification conditions. That follow-up passed 49 tests, including all three
+outcomes through the real-model API. It was added after Sprint 1.
 
 ### Run
 
@@ -94,4 +94,30 @@ BER inputs follow [Core's contract](../../shared/contracts/api-contract.md#prope
 
 Green use case (Sprint 2): the borrower provides a BER grade and certificate reference; Core/the underwriter checks proof and approves the final APR. The agreed approach stores the reference, with no certificate-file upload. Checks must cover eligible, ineligible and missing-proof cases, plus duplicate submissions that must not repeat the reduction.
 
-**Agreed GRN-01 rule:** B3 or better qualifies: A1, A2, A3, B1, B2 and B3. C1 through G remain valid inputs but do not qualify. `committee.py` proposes 25 basis points for eligible grades or zero otherwise, with `greenDiscountApplied: false`. Core/underwriter proof checks and applying the final APR remain GRN-03/04 Sprint 2 work.
+**Agreed GRN-01 rule:** B3 or better qualifies: A1, A2, A3, B1, B2 and B3. C1 through G remain valid inputs but do not qualify. `committee.py` proposes 25 basis points for eligible grades or zero otherwise, with `greenDiscountApplied: false`. The GRN-03 proposal is described below; Core/underwriter proof checks and applying the final APR remain GRN-04 work.
+
+## Sprint 2: provisional Green Mortgage result (GRN-03)
+
+`POST /valuate` includes the proposal in `agentReport.underwritingStrategist`:
+
+| Example | `baselineApr` | `proposedGreenDiscountBasisPoints` | `illustrativeDiscountedApr` |
+|---|---:|---:|---:|
+| B3, eligible | 4.00 | 25 | 3.75 |
+| C1, ineligible | 4.00 | 0 | 4.00 |
+
+APRs are percentages: 25 basis points is a **0.25 percentage-point** reduction.
+The baseline is the same illustrative 4% used for the base repayment;
+`aprIsIllustrative: true` identifies it as an assumption, not a sourced rate or
+approved offer. Core must establish the final APR through its underwriter flow.
+
+Every model response keeps `greenDiscountApplied: false`, human review and BER
+proof verification. The proposal does not change repayments or the application
+input. Each request calculates from the 4% baseline, so repeating it cannot
+compound the discount. Extra client APR/proof/application flags are discarded.
+The three-outcome recommendation rules are unchanged, including for declined
+applications that have an eligible BER.
+
+The full suite now has **52 tests**. To try the examples, use the valuation
+commands above with `berRating` set to `B3` and then `C1`. Invalid or missing BER
+returns 422 without a proposal. See [UC-EP5](../../docs/use_cases/UC-EP5-Green.md)
+for the AI flow and tests. The stress-test endpoint is separate pending work.

@@ -98,6 +98,28 @@ Each section carries structured metrics, a recommendation/summary, visible
 assumptions and/or risk flags. Missing or failed evidence must remain visible;
 Core must never treat an absent report as approval.
 
+### Provisional Green Mortgage fields (GRN-03)
+
+In model mode, `agentReport.underwritingStrategist` contains:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `greenMortgageEligibleProvisional` | boolean | True for A1, A2, A3, B1, B2 or B3, subject to BER proof checks |
+| `baselineApr` | number | Normal illustrative APR, currently 4.0 percent; also used for the base repayment |
+| `proposedGreenDiscountBasisPoints` | number | 25 for an eligible grade, otherwise 0; 25 basis points equals 0.25 percentage points |
+| `illustrativeDiscountedApr` | number | `baselineApr - proposedGreenDiscountBasisPoints / 100`, rounded to two decimals |
+| `aprIsIllustrative` | boolean | Always true while the baseline uses the prototype assumption |
+| `greenDiscountApplied` | boolean | Always false; the AI does not approve or apply a final APR |
+| `greenMortgagePolicyNote` | string | Cutoff, proof-verification and illustrative-APR explanation |
+
+For B3 the proposal is 4.0 -> 3.75; for C1 it is 4.0 -> 4.0. Missing or invalid
+BER returns 422, not a guessed eligible/ineligible result. The normal request
+shape is unchanged: client-supplied APR or proof-confirmation fields are ignored.
+The proposal is calculated fresh from the baseline and does not change the
+affordability calculations, input application, or saved state. Eligibility can
+be true for a declined application; it does not override the recommendation.
+Core owns proof verification and the final applied rate through GRN-04.
+
 ## `committeeDecision`
 
 | Field | Type | Meaning |
@@ -149,8 +171,8 @@ market evidence remain flagged, and BER discounts remain unapplied.
 - Request identifiers are nonempty strings up to 128 characters. Required property strings: county, house/apartment `propertyType`, BER grade from the accepted list in `api-contract.md`; unrecognised values are rejected. Numeric validation follows Core: finite positive floor area and asking price; finite whole bedrooms, 0 or more. Training filters do not impose API ceilings. Inputs outside the saved model's original training filters carry a limitation.
 - Application validation follows Core: finite positive loan and gross annual income; finite positive whole-year term; finite nonnegative monthly debt and deposit. No additional prototype ceilings apply. Boolean, string and nonfinite numeric values are invalid; supported county is checked against the model. If derived calculations cannot be represented as finite JSON numbers, the service returns 503 without a report.
 - Optional `netMonthlyIncome` and `monthlyLivingCosts`: finite nonnegative EUR/month; net cannot exceed gross monthly income. Unknown fields are discarded. Use pseudonymous IDs, never identity/documents.
-- Model output adds `requestId`, `workflowVersion` and ordered `workflowTrace`. The three-outcome follow-up uses `workflowVersion: "python-components-1.1.0"`; schema version 1.0.0 and response field types are unchanged. Valuation adds `confidenceScoreAvailable`, `nominalIntervalCoverage` and `intervalMethod`. The interval is a separate-calibration residual range, not per-property confidence.
+- Model output adds `requestId`, `workflowVersion` and ordered `workflowTrace`. GRN-03 uses `workflowVersion: "python-components-1.2.0"`; schema version 1.0.0 and existing response field types are unchanged. Valuation adds `confidenceScoreAvailable`, `nominalIntervalCoverage` and `intervalMethod`. The interval is a separate-calibration residual range, not per-property confidence.
 - Existing `verifiedLtv` is an unverified model-based ratio. `withinRegulatoryCap: false` with `regulatoryCheckPerformed: false` means eligibility was not established. `withinPrototypeIncomeCap` records the local heuristic separately. Affordability adds assumption, deposit/funding and stressed-ratio fields.
 - Zero `centralBankBaseRate` and `approvalLikelihood` are unavailable sentinels with `baseRateAvailable: false` and `approvalLikelihoodAvailable: false`. Market `evidenceStatus` is `placeholder_not_sourced`; no sourced rates are claimed. Clients must preserve flags and limitations.
-- Strategy adds `fundingGap`, `greenMortgageEligibleProvisional`, `proposedGreenDiscountBasisPoints`, `greenDiscountApplied` and `greenMortgagePolicyNote`. The agreed cutoff is B3 or better (A1, A2, A3, B1, B2, B3). Model mode proposes 25 basis points for eligible grades and zero for C1 through G. Eligibility still requires BER proof verification; `greenDiscountApplied` stays false and a `ber_verification` condition is returned. The AI does not yet calculate the APR breakdown or apply a final discount; those remain Sprint 2 work. All decisions are advisory with `humanReviewRequired: true`.
+- Strategy includes `fundingGap` and the GRN-03 fields above. The agreed cutoff is B3 or better (A1, A2, A3, B1, B2, B3). The normal and adjusted APRs are illustrative proposals; eligibility still requires BER proof verification. `greenDiscountApplied` stays false and a `ber_verification` condition is returned. Core/underwriter final APR application remains GRN-04 work. All decisions are advisory with `humanReviewRequired: true`.
 - Core persistence/status integration passed isolated local real-model checks on 5 November 2026. Core performs the writes and state transition; AI does not update application state. Existing names/types and schema version 1.0.0 are retained. Review any later contract changes with the Core owner before merge.

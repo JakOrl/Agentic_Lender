@@ -4,7 +4,7 @@
 |---|---|
 | **Feature** | EP4 AI Valuation and Committee |
 | **Owner** | Adam O'Neill |
-| **Stories covered** | AI-01, AI-02, AI-03, AI-04, AI-05, AI-07, AI-08, plus GRN-01 eligibility (subject to proof verification) |
+| **Stories covered** | AI-01, AI-02, AI-03, AI-04, AI-05, AI-07, AI-08, plus GRN-01 eligibility and the GRN-03 provisional APR result |
 | **Primary actor** | AL-Core (system), acting for the borrower |
 | **Other actors** | Underwriter (reads the result in Sprint 2), Borrower (starts the request through Mobile) |
 | **Wireframe** | Not applicable. The AI Engine is a backend service with no screens |
@@ -30,7 +30,7 @@ Core sends `POST /valuate` after a borrower asks for their application to be val
 3. **Affordability agent.** Works out the monthly repayment at an illustrative 4% rate and a stressed 6% rate, the loan-to-income multiple, the stressed debt-to-income ratio and the monthly surplus. It raises risk flags for a loan above 4 times income, a stressed debt ratio above 40%, a negative surplus, or a deposit below 10%. **(AI-04)**
 4. **Valuation agent.** The trained model estimates the property's value with a calibrated price range and its model version, compares the estimate with the asking price, and works out the loan-to-value. It flags the property as overvalued if the asking price is more than 10% above the estimate. **(AI-03, AI-05)**
 5. **Market researcher agent.** Returns a placeholder, clearly marked as "not sourced", because no live market data is connected in Sprint 1.
-6. **Underwriting strategist agent.** Combines the three results, works out any funding gap, and records whether the BER provisionally qualifies for the Green Mortgage discount. The discount is never applied by the AI. **(AI-07, GRN-01)**
+6. **Underwriting strategist agent.** Combines the three results, works out any funding gap, and records whether the BER provisionally qualifies for the Green Mortgage discount. It returns the illustrative normal APR, proposed discount and adjusted APR, with `aprIsIllustrative: true` and `greenDiscountApplied: false`. See [UC-EP5](UC-EP5-Green.md). **(AI-07, GRN-01, GRN-03)**
 7. The committee recommends Decline if affordability fails or model-based loan-to-value is above 90%. Otherwise it recommends Conditionally Approve if affordability risk flags, a funding gap, an asking price more than 10% above the estimate, or inputs outside the training filters need follow-up. With none of those issues, it recommends Approve. All three retain human verification conditions and a short reasoning summary. See [the recommendation rule](../../services/ai/README.md#recommendation-rule-ai-07). **(AI-07)**
 8. The AI Engine returns one response holding the valuation, one agent report with all four sections, and the committee decision, marked as needing human review. **(AI-08)**
 9. Core saves the three parts and moves the application to `AI_Deliberated`.
@@ -59,7 +59,7 @@ Core sends `POST /valuate` after a borrower asks for their application to be val
 - The AI Engine never writes to the database or changes an application's status. Core does both.
 - No personal details are sent to or stored by the AI Engine.
 - Missing evidence is always shown as missing, never filled in. For example, `baseRateAvailable: false` identifies the market rate as unavailable; the numeric zero is a placeholder.
-- **Green Mortgage rule (GRN-01):** B3 or better qualifies: A1, A2, A3, B1, B2 and B3. The AI proposes 25 basis points for those grades and zero for C1 through G. Eligibility remains provisional until Core/the underwriter verifies the BER proof; `greenDiscountApplied` stays false. A proposed 0.25 percentage point reduction would turn 4.00% into 3.75%; the APR breakdown and final application belong to Sprint 2. At Sprint 1 close the cutoff was still unagreed; the B3 change was implemented on 2 November and merged on 6 November 2026.
+- **Green Mortgage rule (GRN-01, GRN-03):** B3 or better qualifies: A1, A2, A3, B1, B2 and B3. The AI proposes 25 basis points for those grades and zero for C1 through G. The normal APR is the illustrative 4.00% used for the base repayment; the adjusted proposal is 3.75% when eligible, otherwise 4.00%. Eligibility remains provisional until Core/the underwriter verifies BER proof; `greenDiscountApplied` stays false and repayments remain unchanged. Core owns final APR application. At Sprint 1 close the cutoff was still unagreed; the B3 change was implemented on 2 November and merged on 6 November 2026.
 - The two trained models are included in Git. Raw training data and Python environments stay local. **(AI-01)**
 
 ## Design
@@ -70,7 +70,7 @@ Core sends `POST /valuate` after a borrower asks for their application to be val
 
 ## Test cases
 
-Covered by 49 automated tests in `services/ai/tests`. From `services/ai`, use the
+Covered by 52 automated tests in `services/ai/tests`. From `services/ai`, use the
 prepared environment's Python with `-B -m unittest discover -s tests -v`.
 Windows/macOS setup and a real-model HTTP request example are in
 [the AI README](../../services/ai/README.md#run).
@@ -85,7 +85,7 @@ Windows/macOS setup and a real-model HTTP request example are in
 | TC-AI-06 | AI-07 | Approve, Conditionally_Approve and Decline through the real-model API; threshold boundaries, specific follow-up conditions and human review |
 | TC-AI-07 | AI-08 | One report with all four agent sections, and `humanReviewRequired` is always true |
 | TC-AI-08 | AI-02 | A missing or broken model returns 503, never a fake result |
-| TC-AI-09 | GRN-01 | B3-or-better eligibility, ineligible C1-G cases and the 25 basis point proposal, with the discount never applied |
+| TC-AI-09 | GRN-01, GRN-03 | All BER grades, normal/adjusted APRs, invalid grades, repeated requests and unchanged repayments/application input; the discount is never applied |
 | TC-AI-10 | COR-05 | Core's 12 valuation tests cover how Core handles each AI success and failure |
 
 ## Verification update - 6 November 2026

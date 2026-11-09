@@ -22,9 +22,8 @@ changes automatically.
 | 2 November | B3 eligibility change and matching code, test and documentation updates. |
 | 5-6 November | Local model recovery and rebuild, test and integration checks, teammate helper, model pack and setup instructions. |
 | 6 November | Documentation corrections and consolidation of this record. |
-| 9 November | Preparation of the trained-model commit, AI documentation and setup updates, and the three-outcome advisory recommendation policy with its tests. |
+| 9 November | Assisted with the preparation of the trained-model commit, AI documentation and setup updates, the three-outcome recommendation policy, and GRN-03 provisional APR calculations, tests and use cases. |
 
 The 13-23 October records identify `gpt-6.1-sol`; an exact model identifier was
 not recorded for the later sessions. Metrics and test results come from actual
-training and test runs. They do not establish teammate approval or personal
-understanding of the code.
+training and test runs.

@@ -52,9 +52,50 @@ class CommitteeTests(unittest.TestCase):
             self.assertIn("B3 or better", strategy["greenMortgagePolicyNote"])
             self.assertIn("until BER proof is verified", strategy["greenMortgagePolicyNote"])
             self.assertIn(strategy["greenMortgagePolicyNote"], strategy["riskFlags"])
-            self.assertTrue(set(strategy).isdisjoint({"baselineApr", "illustrativeDiscountedApr"}))
+            self.assertEqual(strategy["baselineApr"], 4.0)
+            self.assertEqual(strategy["illustrativeDiscountedApr"], 3.75 if eligible else 4.0)
+            self.assertTrue(strategy["aprIsIllustrative"])
             self.assertIn("ber_verification", [c["type"] for c in body["committeeDecision"]["conditions"]])
             self.assertFalse(strategy["approvalLikelihoodAvailable"])
+
+    def test_green_apr_proposal_does_not_change_repayments_or_inputs(self):
+        self.payload["application"].update(status="Applied", greenDiscountApplied=False)
+        original = deepcopy(self.payload)
+        results = []
+        for rating, expected_apr in (("B3", 3.75), ("C1", 4.0)):
+            payload = deepcopy(self.payload)
+            payload["property"]["berRating"] = rating
+            before = deepcopy(payload)
+            report = build_report(payload, self.valuer)
+            self.assertEqual(payload, before)
+            strategy = report["agentReport"]["underwritingStrategist"]
+            self.assertEqual(strategy["illustrativeDiscountedApr"], expected_apr)
+            self.assertFalse(strategy["greenDiscountApplied"])
+            results.append(report["agentReport"]["affordability"])
+        self.assertEqual(results[0], results[1])
+        self.assertEqual(results[0]["baseMonthlyRepayment"], 1565.92)
+        self.assertEqual(results[0]["stressTestedRepayment"], 1966.53)
+        self.assertEqual(self.payload, original)
+
+    def test_client_claims_and_repeated_requests_cannot_apply_or_compound_discount(self):
+        self.payload["property"].update(berRating="B3", berCertificateRef="unverified-reference")
+        self.payload["application"].update(baselineApr=3.75, illustrativeDiscountedApr=3.5,
+                                           greenDiscountApplied=True, greenProofConfirmed=True)
+        self.payload["agentReport"] = {"underwritingStrategist": {"greenDiscountApplied": True}}
+        original = deepcopy(self.payload)
+        for attempt in range(2):
+            with self.subTest(attempt=attempt):
+                report = build_report(self.payload, self.valuer)
+                strategy = report["agentReport"]["underwritingStrategist"]
+                self.assertEqual(strategy["baselineApr"], 4.0)
+                self.assertEqual(strategy["proposedGreenDiscountBasisPoints"], 25)
+                self.assertEqual(strategy["illustrativeDiscountedApr"], 3.75)
+                self.assertTrue(strategy["aprIsIllustrative"])
+                self.assertFalse(strategy["greenDiscountApplied"])
+                self.assertNotIn("greenProofConfirmed", strategy)
+                self.assertTrue(report["committeeDecision"]["humanReviewRequired"])
+                self.assertIn("ber_verification", [c["type"] for c in report["committeeDecision"]["conditions"]])
+                self.assertEqual(self.payload, original)
 
     def test_decline_funding_gap_and_privacy_filter(self):
         self.payload["application"].update(requestedAmount=900000, grossAnnualIncome=30000, name="Private Person")
