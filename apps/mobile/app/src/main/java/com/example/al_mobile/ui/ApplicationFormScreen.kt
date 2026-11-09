@@ -25,7 +25,8 @@ fun ApplicationFormScreen(
     propertyId: String?,
     snackbarHostState: SnackbarHostState,
     onApplicationCreated: (String) -> Unit,
-    onAddPropertyClicked: () -> Unit
+    onAddPropertyClicked: () -> Unit,
+    onViewValuationClicked: () -> Unit
 ) {
     var grossAnnualIncome by remember { mutableStateOf("") }
     var requestedLoanAmount by remember { mutableStateOf("") }
@@ -72,6 +73,14 @@ fun ApplicationFormScreen(
                     Text("Status: $applicationStatus", style = MaterialTheme.typography.headlineMedium)
                     Spacer(modifier = Modifier.height(8.dp))
                     Text("Your application has been successfully submitted.")
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Button(
+                        onClick = onViewValuationClicked,
+                        shape = RectangleShape,
+                        colors = ButtonDefaults.buttonColors(containerColor = SlateBlue)
+                    ) {
+                        Text("View valuation", color = Color.White)
+                    }
                 }
             }
         } else {

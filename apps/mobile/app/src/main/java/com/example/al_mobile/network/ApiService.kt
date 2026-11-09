@@ -62,6 +62,20 @@ data class ApplicationListItem(
 
 data class ApplicationListResponse(val applications: List<ApplicationListItem>)
 
+data class SavedValuationResponse(
+    val estimatedValue: Double,
+    val confidenceRange: List<Double>?,
+    val modelVersion: String?
+)
+
+data class DecisionCondition(val type: String?, val description: String)
+
+data class DecisionResponse(
+    val decision: String,
+    val reasoningSummary: String?,
+    val conditions: List<DecisionCondition>?
+)
+
 interface ApiService {
     @POST("properties")
     suspend fun createProperty(
@@ -87,6 +101,17 @@ interface ApiService {
 
     @GET("applications")
     suspend fun getApplications(@Header("Authorization") token: String): ApplicationListResponse
+    @GET("applications/{id}/valuation")
+    suspend fun getValuation(
+        @Header("Authorization") token: String,
+        @Path("id") applicationId: String
+    ): SavedValuationResponse
+
+    @GET("applications/{id}/decision")
+    suspend fun getDecision(
+        @Header("Authorization") token: String,
+        @Path("id") applicationId: String
+    ): DecisionResponse
     companion object {
         private const val BASE_URL = "http://10.0.2.2:5000/"
 

@@ -34,7 +34,8 @@ fun PropertyCheckerScreen(
     navController: NavController,
     snackbarHostState: SnackbarHostState,
     onPropertyCreated: (String) -> Unit,
-    onApplyClicked: () -> Unit
+    onApplyClicked: () -> Unit,
+    onLogoutClicked: () -> Unit
 ) {
     // Form field states
     var county by remember { mutableStateOf("Cork") }
@@ -69,6 +70,17 @@ fun PropertyCheckerScreen(
             .verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(end = 8.dp),
+            horizontalArrangement = Arrangement.End
+        ) {
+            TextButton(onClick = onLogoutClicked) {
+                Text("Log out")
+            }
+        }
+
         Surface(
             modifier = Modifier.fillMaxWidth()
         ) {

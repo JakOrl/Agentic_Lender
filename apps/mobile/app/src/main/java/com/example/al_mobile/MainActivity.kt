@@ -6,10 +6,29 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.ui.Modifier
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.automirrored.filled.ShowChart
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.al_mobile.ui.ApplicationFormScreen
 import com.example.al_mobile.ui.ApplicationTimelineScreen
@@ -17,26 +36,7 @@ import com.example.al_mobile.ui.LoginScreen
 import com.example.al_mobile.ui.PropertyCheckerScreen
 import com.example.al_mobile.ui.ValuationStatusScreen
 import com.example.al_mobile.ui.theme.ALMobileTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.Text
-import androidx.compose.runtime.getValue
-import androidx.navigation.NavGraph.Companion.findStartDestination
-import androidx.navigation.compose.currentBackStackEntryAsState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.ShowChart
-import androidx.compose.material3.Icon
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import com.google.firebase.auth.FirebaseAuth
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -54,6 +54,21 @@ class MainActivity : ComponentActivity() {
                 var currentPropertyId by rememberSaveable { mutableStateOf<String?>(null) }
                 var currentApplicationId by rememberSaveable { mutableStateOf<String?>(null) }
                 val snackbarHostState = remember { SnackbarHostState() }
+
+                // Signs out, clears the saved ids so the next user can't see them, and shows the login screen
+                val onLogout: () -> Unit = {
+                    FirebaseAuth.getInstance().signOut()
+                    currentPropertyId = null
+                    currentApplicationId = null
+                    isLoggedIn = false
+                }
+
+                // Goes to login and clears the back stack so Back can't return to a signed-in screen
+                val redirectToLogin: () -> Unit = {
+                    navController.navigate("login") {
+                        popUpTo(navController.graph.id) { inclusive = true }
+                    }
+                }
 
                 Scaffold(
                     modifier = Modifier.fillMaxSize(),
@@ -83,7 +98,7 @@ class MainActivity : ComponentActivity() {
                                         }
                                     },
                                     label = { Text("Valuation") },
-                                    icon = { Icon(Icons.Default.ShowChart, contentDescription = "Valuation") }
+                                    icon = { Icon(Icons.AutoMirrored.Filled.ShowChart, contentDescription = "Valuation") }
                                 )
                                 NavigationBarItem(
                                     selected = currentRoute == "application_form",
@@ -135,26 +150,29 @@ class MainActivity : ComponentActivity() {
                                     currentApplicationId = applicationId
                                     navController.navigate("valuation_status")
                                 }
-                            ) else LaunchedEffect(Unit) { navController.navigate("login") }
+                            ) else LaunchedEffect(Unit) { redirectToLogin() }
                         }
                         composable("property_checker") {
                             if (isLoggedIn) PropertyCheckerScreen(
                                 navController = navController,
                                 snackbarHostState = snackbarHostState,
                                 onPropertyCreated = { propertyId -> currentPropertyId = propertyId },
-                                onApplyClicked = { navController.navigate("application_form") }
-                            ) else LaunchedEffect(Unit) { navController.navigate("login") }
+                                onApplyClicked = { navController.navigate("application_form") },
+                                onLogoutClicked = onLogout
+                            ) else LaunchedEffect(Unit) { redirectToLogin() }
                         }
                         composable("valuation_status") {
-                            if (isLoggedIn) ValuationStatusScreen() else LaunchedEffect(Unit) { navController.navigate("login") }
+                            if (isLoggedIn) ValuationStatusScreen(applicationId = currentApplicationId)
+                            else LaunchedEffect(Unit) { redirectToLogin() }
                         }
                         composable("application_form") {
                             if (isLoggedIn) ApplicationFormScreen(
                                 propertyId = currentPropertyId,
                                 snackbarHostState = snackbarHostState,
                                 onApplicationCreated = { applicationId -> currentApplicationId = applicationId },
-                                onAddPropertyClicked = { navController.navigate("property_checker") }
-                            ) else LaunchedEffect(Unit) { navController.navigate("login") }
+                                onAddPropertyClicked = { navController.navigate("property_checker") },
+                                onViewValuationClicked = { navController.navigate("valuation_status") }
+                            ) else LaunchedEffect(Unit) { redirectToLogin() }
                         }
                     }
                 }
