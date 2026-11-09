@@ -38,6 +38,38 @@ Seed logins for each role are listed in the group chat and loaded with
 ### `GET /me`
 Returns the logged-in user: `{ "uid": "...", "role": "borrower", "email": "..." }`.
 Any role. Use it to check that login and the token work. `401` if the token is missing or invalid.
+
+
+### `POST /users`
+An underwriter creates a staff account from AL-Web. Role: `underwriter` only.
+
+Borrowers don't use this route. They sign up on Mobile and become borrowers automatically. There is no public staff sign-up.
+
+**Request**
+```json
+{
+  "email": "broker3@al.test",
+  "password": "temporary123",
+  "name": "Broker Three",
+  "role": "broker"
+}
+```
+
+- `email`: required, valid email
+- `password`: required, at least 6 characters. Temporary, given to the new staff member by the underwriter
+- `name`: required
+- `role`: required, `broker` or `underwriter`
+
+**Response `201`**
+```json
+{
+  "userId": "user_202",
+  "email": "broker3@al.test",
+  "role": "broker"
+}
+```
+
+**Errors:** `400` invalid field or role. `401` no or bad token. `403` caller is not an underwriter. `409` email already in use.
  
 ## Applications
 

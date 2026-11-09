@@ -44,6 +44,7 @@ Applied → AI_Deliberated → Underwriter_Approved → Funded → Closed
 | `email` | string | |
 | `phone` | string | optional |
 | `createdAt` | timestamp | |
+| `createdBy` | string \| null | ref → `User`. The underwriter who created this staff account. Not set for borrowers or seeded accounts |
 
 ### `Property`
 | Field | Type | Notes |
