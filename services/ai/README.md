@@ -7,7 +7,7 @@
 - `committee.py` validates Core inputs and combines affordability, valuation, market and underwriting results.
 - `tests/` checks the models, calculations, API and failure handling; `reports/` stores evaluation results.
 
-Data comes from the [Ireland House Properties Dataset 2024](https://www.kaggle.com/datasets/adnankhalid007/ireland-house-properties-dataset-2024), with its publisher licence recorded as MIT. Inputs are county, floor area, bedrooms, property type and BER; the target is advertised price. `data/DATA_PROFILE.md` records cleaning and provenance. Raw data and trained models stay outside Git.
+Data comes from the [Ireland House Properties Dataset 2024](https://www.kaggle.com/datasets/adnankhalid007/ireland-house-properties-dataset-2024), with its publisher licence recorded as MIT. Inputs are county, floor area, bedrooms, property type and BER; the target is advertised price. `data/DATA_PROFILE.md` records cleaning and provenance. The two trained models are included in Git so a fresh clone can run the service and tests. Raw training data and Python environments stay local.
 
 Affordability uses illustrative prototype rules. Market evidence is unavailable. Every recommendation requires human review; Core owns database writes and application status changes.
 
@@ -23,18 +23,35 @@ Known limits: substantial listing-price error, warnings outside the training fil
 
 ### Run
 
-From `services/ai`, with the downloaded CSV at `data/raw/daft_housing_data.csv`:
+A fresh clone includes `models/service_model.joblib` for the API and
+`models/baseline.joblib` for the tests. Install Python 3.11, then run the
+following from `services/ai`. No training dataset or separate download is
+needed to use the included models.
+
+macOS/Linux:
 
 ```bash
 python3.11 -m venv .venv
 .venv/bin/python -m pip install -r requirements-week1-lock.txt
-.venv/bin/python -B valuation_model.py --data data/raw/daft_housing_data.csv
-.venv/bin/python -B service_model.py --data data/raw/daft_housing_data.csv
 .venv/bin/python -B -m unittest discover -s tests -v
-AI_MODE=model .venv/bin/python -B app.py
+AI_MODE=model AI_ALLOW_FIXTURE_FALLBACK=false .venv/bin/python -B app.py
 ```
 
-With the environment and models already present, use the last two commands. In another terminal, check `curl http://127.0.0.1:5001/health` and POST `examples/example_request.json` to `/valuate`. Stop with Control-C.
+Windows PowerShell:
+
+```powershell
+py -3.11 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-week1-lock.txt
+.\.venv\Scripts\python.exe -B -m unittest discover -s tests -v
+$env:AI_MODE = "model"
+$env:AI_ALLOW_FIXTURE_FALLBACK = "false"
+.\.venv\Scripts\python.exe -B app.py
+```
+
+Keep the server terminal open, then visit <http://127.0.0.1:5001/health>.
+Expect `modelReady: true` and `mode: "model_demo"`. The bare address has no page;
+valuations use POST JSON at `/valuate`. Core uses `AI_URL=http://127.0.0.1:5001`.
+Stop the server with Ctrl+C.
 
 ### GRN-01
 
