@@ -45,23 +45,23 @@ export default function AuditConsole() {
       <p className="subheading">Borrower: {application.borrowerId}</p>
 
       <div className="flex mb-10 justify-center">
-        <table className="border-collapse mr-3">
+        <table>
           <thead>
             <tr>
-              <th className="bordersH">underwriting strategist</th>
+              <th>underwriting strategist</th>
             </tr>
           </thead>
 
           <tbody>
             <tr>
-              <td colSpan={1} className="h-5"></td>
+              <td colSpan={1} className="invisibleRow"></td>
             </tr>
 
           <tr>
-            <td className="borders">recommendation: not ready yet</td>
+            <td>recommendation: not ready yet</td>
           </tr>
           <tr>
-            <td className="borders">notes: not ready yet</td>
+            <td>notes: not ready yet</td>
           </tr>
 
           </tbody>
@@ -69,55 +69,55 @@ export default function AuditConsole() {
 
       </div>
 
-      <div className="flex mb-10 justify-center">
-        <table className="border-collapse mr-3">
+      <div className="grid grid-cols-2 gap-4 items-start mb-10">
+        <table>
           <thead>
             <tr>
-              <th className="bordersH">valuation agent</th>
+              <th>valuation agent</th>
             </tr>
           </thead>
 
           <tbody>
             <tr>
-              <td colSpan={1} className="h-5"></td>
+              <td colSpan={1} className="invisibleRow"></td>
             </tr>
 
           <tr>
-            <td className="borders">asking: €{property.askingPrice}</td>
+            <td>asking: €{property.askingPrice}</td>
           </tr>
           <tr>
-            <td className="borders">model: not ready yet</td>
+            <td>model: not ready yet</td>
           </tr>
           <tr>
-            <td className="borders">overvalued: not ready yet</td>
+            <td>overvalued: not ready yet</td>
           </tr>
           <tr>
-            <td className="borders">ltv: not ready yet</td>
+            <td>ltv: not ready yet</td>
           </tr>
 
           </tbody>
         </table>
 
-        <table className="border-collapse ml-3 mr-3">
+        <table>
           <thead>
             <tr>
-              <th className="bordersH">affordability agent</th>
+              <th>affordability agent</th>
             </tr>
           </thead>
 
           <tbody>
             <tr>
-              <td colSpan={1} className="h-5"></td>
+              <td colSpan={1} className="invisibleRow"></td>
             </tr>
 
           <tr>
-            <td className="borders">surplus: not ready yet</td>
+            <td>surplus: not ready yet</td>
           </tr>
           <tr>
-            <td className="borders">stressed repayment: not ready yet</td>
+            <td>stressed repayment: not ready yet</td>
           </tr>
           <tr>
-            <td className="borders">within cap: not ready yet</td>
+            <td>within cap: not ready yet</td>
           </tr>
 
           </tbody>
@@ -125,48 +125,47 @@ export default function AuditConsole() {
       </div>
 
       <div className="flex mb-10 justify-center">
-        <table className="border-collapse mr-3">
+        <table>
           <thead>
             <tr>
-              <th className="bordersH">market and macro researcher</th>
+              <th>market and macro researcher</th>
             </tr>
           </thead>
 
           <tbody>
             <tr>
-              <td colSpan={1} className="h-5"></td>
+              <td colSpan={1} className="invisibleRow"></td>
             </tr>
 
           <tr>
-            <td className="borders">base rate: not ready yet</td>
+            <td>base rate: not ready yet</td>
           </tr>
           <tr>
-            <td className="borders">benchmark trend: not ready yet</td>
+            <td>benchmark trend: not ready yet</td>
           </tr>
 
           </tbody>
         </table>
-
       </div>
 
       <div className="flex mb-10 justify-center">
-        <table className="border-collapse mr-3">
+        <table className="border-collapse">
           <thead>
             <tr>
-              <th className="bordersH">committee decision</th>
+              <th>committee decision</th>
             </tr>
           </thead>
 
           <tbody>
             <tr>
-              <td colSpan={1} className="h-5"></td>
+              <td colSpan={1} className="invisibleRow"></td>
             </tr>
 
           <tr>
-            <td className="borders">not ready yet</td>
+            <td>not ready yet</td>
           </tr>
           <tr>
-            <td className="borders">not ready yet</td>
+            <td>not ready yet</td>
           </tr>
 
           </tbody>

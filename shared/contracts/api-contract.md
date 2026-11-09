@@ -137,6 +137,8 @@ Role: `borrower` only. The `borrowerId` is taken from the login token, never fro
 - `berRating`: required, one of `A1`, `A2`, `A3`, `B1`, `B2`, `B3`, `C1`, `C2`, `C3`, `D1`, `D2`, `E1`, `E2`, `F`, `G`
 - `askingPrice`: required, number greater than 0, EUR
 
+**Green Mortgage:** B3 or better qualifies (`A1`, `A2`, `A3`, `B1`, `B2`, `B3`); `C1` through `G` remain valid inputs but do not qualify. The proposed discount is 0.25 percentage points; Core/the underwriter must verify BER proof and approve it. AI keeps `greenDiscountApplied: false`.
+
 **Response `201`**
 ```json
 {
@@ -209,9 +211,34 @@ The full agent report and committee decision are read with `GET /applications/:i
 
 ## AI Deliberation
 
+### `GET /applications/:id/valuation`
+Returns the saved valuation for an application. Used by Web's dossier and Mobile's valuation screen.
+
+Access: the owner borrower, the assigned broker, or any underwriter.
+
+**Response `200`**
+```json
+{
+  "valuationId": "val_321",
+  "applicationId": "app_456",
+  "propertyId": "prop_123",
+  "estimatedValue": 295000,
+  "confidenceRange": [280000, 310000],
+  "modelVersion": "v0-synthetic",
+  "createdAt": "2026-10-10T09:14:00Z"
+}
+```
+
+**Errors:** `401` no or bad token, `403` not allowed to see this application, `404` application not found or not valued yet.
+
+
 ### `GET /applications/:id/agent-report`
 Returns the grouped agent report (one doc per application, all 4 agents together —
 per the resolved schema decision).
+
+Access: the owner borrower, the assigned broker, or any underwriter.
+
+**Errors:** `401` no or bad token, `403` not allowed to see this application, `404` application not found or not valued yet.
 
 **Response `200`**
 ```json
@@ -244,6 +271,10 @@ per the resolved schema decision).
 ### `GET /applications/:id/decision`
 Returns the committee's final decision record.
 
+Access: the owner borrower, the assigned broker, or any underwriter.
+
+**Errors:** `401` no or bad token, `403` not allowed to see this application, `404` application not found or not valued yet.
+
 **Response `200`**
 ```json
 {
@@ -263,16 +294,22 @@ Returns the committee's final decision record.
 ## Underwriter actions
 
 ### `POST /applications/:id/underwriter-decision`
-Underwriter signs off (or declines) via AL-Web. Moves `status` to
-`Underwriter_Approved` or `Declined`.
+Underwriter approves or declines an application via AL-Web. Role: `underwriter` only.
+
+The application must be `AI_Deliberated`. It moves to `Underwriter_Approved` or `Declined`.
 
 **Request**
 ```json
 {
   "decision": "Underwriter_Approved",
-  "notes": "Conditions satisfied, deposit increased."
+  "notes": "Conditions satisfied, deposit increased.",
+  "greenProofConfirmed": true
 }
 ```
+
+- `decision`: required, `Underwriter_Approved` or `Declined`
+- `notes`: text, required when declining
+- `greenProofConfirmed`: optional, true or false. Set to true when the underwriter has checked the BER certificate. Used by GRN-04
 
 **Response `200`**
 ```json
@@ -282,6 +319,8 @@ Underwriter signs off (or declines) via AL-Web. Moves `status` to
   "updatedAt": "2026-10-10T14:00:00Z"
 }
 ```
+
+**Errors:** `400` invalid decision, notes missing on decline, or bad field type. `401` no or bad token. `403` caller is not an underwriter. `404` application not found. `409` application is not `AI_Deliberated`.
 
 ### `POST /applications/:id/mint`
 Triggers on-chain loan-note minting once underwriter-approved. Writes `LoanNote`

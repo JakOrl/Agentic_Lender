@@ -34,32 +34,32 @@ export default function Pipeline() {
 
       {applications.length === 0 && <p>No applications yet.</p>}
 
-      <table className="border-collapse">
+      <table>
         <thead>
-          <tr>
-            <th className="bordersH">application id</th>
-            <th className="bordersH">requested amount</th>
-            <th className="bordersH">ltv</th>
-            <th className="bordersH">risk tier</th>
-            <th className="bordersH">status</th>
+          <tr className="pipelineRow">
+            <th>application id</th>
+            <th>requested amount</th>
+            <th>ltv</th>
+            <th>risk tier</th>
+            <th>status</th>
           </tr>
         </thead>
         <tbody>
           <tr>
-            <td colSpan={5} className="h-5"></td>
+            <td colSpan={1} className="invisibleRow"></td>
           </tr>
 
           {applications.map((app) => (
             <tr
               key={app.applicationId}
               onClick={() => navigate(`/loan-dossier/${app.applicationId}`)}
-              className="cursor-pointer"
+              className="pipelineRow"
             >
-              <td className="borders">{app.applicationId}</td>
-              <td className="borders">€{app.requestedAmount}</td>
-              <td className="borders">not ready yet</td>
-              <td className="borders">not ready yet</td>
-              <td className="borders">{app.status}</td>
+              <td>{app.applicationId}</td>
+              <td>€{app.requestedAmount}</td>
+              <td>not ready yet</td>
+              <td>not ready yet</td>
+              <td>{app.status}</td>
             </tr>
           ))}
         </tbody>

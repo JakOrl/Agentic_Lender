@@ -3,8 +3,10 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 
-# Raw/derived data and model artefacts stay local.
+# Keep raw data and generated artifacts local; include the two tested models.
 data/*
 !data/DATA_PROFILE.md
 *.joblib
 *.pkl
+!models/baseline.joblib
+!models/service_model.joblib

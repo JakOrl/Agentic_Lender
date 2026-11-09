@@ -2,7 +2,7 @@
 
 **Owner:** Adam
 **Schema version:** `1.0.0`
-**Status:** Local Sprint 1 model prototype; additions pending Core review
+**Status:** Sprint 1 implementation merged; B3 update merged 6 November 2026
 **Consumers:** AL-Core directly; AL-Mobile and AL-Web indirectly through Core
 
 This contract uses the camelCase field names and grouped agent-report structure
@@ -112,6 +112,16 @@ Core must never treat an absent report as approval.
 
 The committee value is an AI recommendation. Only an authenticated underwriter
 using AL-Core can authorise a lifecycle transition or later loan-note mint.
+Since the 9 November 2026 follow-up, model mode returns all three values.
+`Decline` takes precedence when affordability fails or model-based LTV exceeds
+90%. `Conditionally_Approve` identifies remaining affordability flags, funding
+gaps, asking-price concerns or inputs outside the training filters. `Approve`
+means those prototype checks pass. The full rule is in
+[the AI README](../../services/ai/README.md#recommendation-rule-ai-07).
+
+Every outcome retains human verification requirements in `conditions`. `Approve`
+does not verify evidence: illustrative income/cost assumptions and unavailable
+market evidence remain flagged, and BER discounts remain unapplied.
 
 ## Core mapping
 
@@ -119,8 +129,8 @@ using AL-Core can authorise a lifecycle transition or later loan-note mint.
 - Core stores the three sections using the existing Firestore entity shapes.
 - Core changes `LoanApplication.status` to `AI_Deliberated` only after the full
   response has been validated and stored.
-- Core exposes its existing valuation, agent-report and decision endpoints to
-  Mobile/Web.
+- Core owns the read endpoints used by Mobile/Web; the additional AI-result
+  read routes are Sprint 2 integration work.
 - Core owns authentication, role access, audit hashing and all ledger actions.
 
 ## Compatibility rules
@@ -139,8 +149,8 @@ using AL-Core can authorise a lifecycle transition or later loan-note mint.
 - Request identifiers are nonempty strings up to 128 characters. Required property strings: county, house/apartment `propertyType`, BER grade from the accepted list in `api-contract.md`; unrecognised values are rejected. Numeric validation follows Core: finite positive floor area and asking price; finite whole bedrooms, 0 or more. Training filters do not impose API ceilings. Inputs outside the saved model's original training filters carry a limitation.
 - Application validation follows Core: finite positive loan and gross annual income; finite positive whole-year term; finite nonnegative monthly debt and deposit. No additional prototype ceilings apply. Boolean, string and nonfinite numeric values are invalid; supported county is checked against the model. If derived calculations cannot be represented as finite JSON numbers, the service returns 503 without a report.
 - Optional `netMonthlyIncome` and `monthlyLivingCosts`: finite nonnegative EUR/month; net cannot exceed gross monthly income. Unknown fields are discarded. Use pseudonymous IDs, never identity/documents.
-- Model output adds `requestId`, `workflowVersion` and ordered `workflowTrace`. Valuation adds `confidenceScoreAvailable`, `nominalIntervalCoverage` and `intervalMethod`. The interval is a separate-calibration residual range, not per-property confidence.
+- Model output adds `requestId`, `workflowVersion` and ordered `workflowTrace`. The three-outcome follow-up uses `workflowVersion: "python-components-1.1.0"`; schema version 1.0.0 and response field types are unchanged. Valuation adds `confidenceScoreAvailable`, `nominalIntervalCoverage` and `intervalMethod`. The interval is a separate-calibration residual range, not per-property confidence.
 - Existing `verifiedLtv` is an unverified model-based ratio. `withinRegulatoryCap: false` with `regulatoryCheckPerformed: false` means eligibility was not established. `withinPrototypeIncomeCap` records the local heuristic separately. Affordability adds assumption, deposit/funding and stressed-ratio fields.
 - Zero `centralBankBaseRate` and `approvalLikelihood` are unavailable sentinels with `baseRateAvailable: false` and `approvalLikelihoodAvailable: false`. Market `evidenceStatus` is `placeholder_not_sourced`; no sourced rates are claimed. Clients must preserve flags and limitations.
-- Strategy adds `fundingGap`, `greenMortgageEligibleProvisional`, `proposedGreenDiscountBasisPoints`, `greenDiscountApplied` and `greenMortgagePolicyNote`. Provisional GRN-01 uses every Core-accepted BER grade, including G; the final team cutoff remains unconfirmed. Model mode proposes 25 basis points, keeps `greenDiscountApplied: false` and requires a `ber_verification` condition. It does not change repayment rates or calculate a discounted APR; Core/underwriter proof checks and final APR application remain Sprint 2 work. All decisions remain advisory with `humanReviewRequired: true`.
-- Review these availability meanings and optional fields with Jakub before merge. Current Core persistence/status integration is a separate handoff; the AI does not update application state. Existing names/types and schema version 1.0.0 are retained.
+- Strategy adds `fundingGap`, `greenMortgageEligibleProvisional`, `proposedGreenDiscountBasisPoints`, `greenDiscountApplied` and `greenMortgagePolicyNote`. The agreed cutoff is B3 or better (A1, A2, A3, B1, B2, B3). Model mode proposes 25 basis points for eligible grades and zero for C1 through G. Eligibility still requires BER proof verification; `greenDiscountApplied` stays false and a `ber_verification` condition is returned. The AI does not yet calculate the APR breakdown or apply a final discount; those remain Sprint 2 work. All decisions are advisory with `humanReviewRequired: true`.
+- Core persistence/status integration passed isolated local real-model checks on 5 November 2026. Core performs the writes and state transition; AI does not update application state. Existing names/types and schema version 1.0.0 are retained. Review any later contract changes with the Core owner before merge.

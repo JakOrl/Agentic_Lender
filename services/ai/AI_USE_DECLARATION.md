@@ -1,44 +1,30 @@
-# AI use declaration — Week 1
+# AI assistance record
 
 **Student:** Adam O'Neill
-**Recorded:** 13 October 2026
-**Scope:** AI-01 data record, AI-03 valuation baseline, tests and supporting documentation.
-**Assistance dates:** Original work on 5 October 2026; local review and revisions on 13 October 2026.
-**Tool/provider:** OpenAI Codex coding agent, through this chat.
-**AI model identifier:** `gpt-6.1-sol` (verified from the recorded Codex session metadata).
-## My contribution and review
 
-I completed the Week 1 deliverable with assistance from OpenAI Codex, and I have reviewed all of its code, tests and supporting documentation. I directed the work, specified its scope and constraints, and take responsibility for the deliverable. This review statement is my confirmation, given in this chat on 13 October 2026; automated tests alone do not establish personal review or understanding.
+**Tool:** OpenAI Codex
 
-## Part 2 documentation assistance — 16 October 2026
+**Updated:** 9 November 2026
 
-OpenAI Codex (`gpt-6.1-sol`) assisted with the model card, aggregate metrics
-report, proposed agent approach, verification record and README file overview.
-Substantial earlier assistance also covered the Week 1 model implementation
-and tests. The metrics report contains outputs from the local training run;
-it is not independently authored analysis or evidence of teammate approval.
-The assistant checked the 23-test suite after bringing main into AL_AI and
-updated documentation status for this local part-two commit. No runtime code
-or code comments were changed in part two. The personal review statement
-above remains the record dated 13 October; it is not extended to later changes.
+Codex generated and revised substantial parts of the AI implementation, tests
+and documentation. This included model-training code, `service_model.py`,
+`committee.py`, Flask service changes and the teammate test helper.
 
-## Week 2 implementation
+Adam directed the scope and requirements. A personal review of the Week 1
+deliverable was recorded on 13 October; that statement does not cover later
+changes automatically.
 
-OpenAI Codex (`gpt-6.1-sol`) generated `service_model.py`, `committee.py`,
-their tests and `reports/week2_metrics.json`, and updated `app.py`, API tests,
-the AI contract and service README. It also assisted with the review corrections.
-No new code comments were added.
+| Period | Assistance used |
+|---|---|
+| 5-13 October | Data preparation, baseline model implementation, tests and the data record. |
+| 16 October | Model card, results report, approach note, verification record and README. |
+| 20-25 October | Service model and committee implementation, API changes, tests, validation fixes and the provisional Green Mortgage rule. |
+| 2 November | B3 eligibility change and matching code, test and documentation updates. |
+| 5-6 November | Local model recovery and rebuild, test and integration checks, teammate helper, model pack and setup instructions. |
+| 6 November | Documentation corrections and consolidation of this record. |
+| 9 November | Preparation of the trained-model commit, AI documentation and setup updates, and the three-outcome advisory recommendation policy with its tests. |
 
-
-## Sprint 1 evidence update - 23 October 2026
-
-OpenAI Codex (`gpt-6.1-sol`) assisted with the Sprint 1 review, AI input-validation fixes, regression tests and evidence documentation. No new code comments were added.
-
-## README consolidation - 25 October 2026
-
-OpenAI Codex (model identifier unavailable in this session) consolidated the Sprint 1 notes and sourced GRN-01 facts into `README.md`, updated the backlog and links, and corrected the Core integration status. The qualifying BER grades remain unconfirmed. No runtime code or code comments were changed in this documentation update.
-
-
-## Provisional BER policy - 25 October 2026
-
-OpenAI Codex (model identifier unavailable in this session) updated `committee.py`, its unit/API tests, the README, AI contract, backlog and verification record. The implementation uses all accepted BER grades provisionally and records that assumption in code. The code note is a report string; no code comments were added. Final team agreement and proof verification are not claimed; the discount remains unapplied.
+The 13-23 October records identify `gpt-6.1-sol`; an exact model identifier was
+not recorded for the later sessions. Metrics and test results come from actual
+training and test runs. They do not establish teammate approval or personal
+understanding of the code.

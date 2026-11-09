@@ -31,19 +31,41 @@ class Week2ApiTests(unittest.TestCase):
         self.assertFalse(r.json["valuation"]["confidenceScoreAvailable"])
         self.assertEqual(r.json["schemaVersion"], "1.0.0")
 
-    def test_green_policy_is_provisional_and_does_not_apply_an_unverified_discount(self):
-        for rating in ("A1", "G"):
+    def test_green_policy_uses_b3_cutoff_and_does_not_apply_an_unverified_discount(self):
+        for rating, eligible in (("A1", True), ("B3", True), ("C1", False), ("G", False)):
             self.payload["property"]["berRating"] = rating
             with self.subTest(rating=rating):
                 response = self.client.post("/valuate", json=self.payload)
                 self.assertEqual(response.status_code, 200)
                 strategy = response.json["agentReport"]["underwritingStrategist"]
-                self.assertTrue(strategy["greenMortgageEligibleProvisional"])
-                self.assertEqual(strategy["proposedGreenDiscountBasisPoints"], 25)
+                self.assertEqual(strategy["greenMortgageEligibleProvisional"], eligible)
+                self.assertEqual(strategy["proposedGreenDiscountBasisPoints"], 25 if eligible else 0)
                 self.assertFalse(strategy["greenDiscountApplied"])
-                self.assertIn("Provisional", strategy["greenMortgagePolicyNote"])
+                self.assertIn("B3 or better", strategy["greenMortgagePolicyNote"])
                 self.assertTrue(response.json["committeeDecision"]["humanReviewRequired"])
                 self.assertIn("ber_verification", [c["type"] for c in response.json["committeeDecision"]["conditions"]])
+
+    def test_real_model_returns_all_three_advisory_decisions(self):
+        cases = (({}, "Approve"), ({"deposit": 0}, "Conditionally_Approve"),
+                 ({"grossAnnualIncome": 30000}, "Decline"))
+        for changes, expected in cases:
+            payload = deepcopy(self.payload)
+            payload["application"].update(changes)
+            with self.subTest(expected=expected):
+                response = self.client.post("/valuate", json=payload)
+                self.assertEqual(response.status_code, 200)
+                body = response.json
+                self.assertEqual(body["mode"], "model_demo")
+                self.assertEqual(body["committeeDecision"]["decision"], expected)
+                self.assertEqual(body["agentReport"]["underwritingStrategist"]["recommendation"], expected)
+                self.assertTrue(body["committeeDecision"]["humanReviewRequired"])
+                self.assertFalse(body["agentReport"]["underwritingStrategist"]["greenDiscountApplied"])
+                self.assertEqual(body["agentReport"]["marketResearcher"]["evidenceStatus"], "placeholder_not_sourced")
+                self.assertFalse(body["agentReport"]["marketResearcher"]["baseRateAvailable"])
+                self.assertEqual(body["workflowVersion"], "python-components-1.1.0")
+                if expected == "Conditionally_Approve":
+                    self.assertEqual(body["agentReport"]["underwritingStrategist"]["fundingGap"], 82000)
+                    self.assertIn("funding_gap", [c["type"] for c in body["committeeDecision"]["conditions"]])
 
     def test_transport_validation_and_scope(self):
         self.assertEqual(self.client.post("/valuate", data="x").status_code, 415)
