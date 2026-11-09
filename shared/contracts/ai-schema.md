@@ -112,9 +112,16 @@ Core must never treat an absent report as approval.
 
 The committee value is an AI recommendation. Only an authenticated underwriter
 using AL-Core can authorise a lifecycle transition or later loan-note mint.
-The current model-mode policy returns `Conditionally_Approve` or `Decline`.
-`Approve` remains an allowed contract value, but the current policy does not
-generate it.
+Since the 9 November 2026 follow-up, model mode returns all three values.
+`Decline` takes precedence when affordability fails or model-based LTV exceeds
+90%. `Conditionally_Approve` identifies remaining affordability flags, funding
+gaps, asking-price concerns or inputs outside the training filters. `Approve`
+means those prototype checks pass. The full rule is in
+[the AI README](../../services/ai/README.md#recommendation-rule-ai-07).
+
+Every outcome retains human verification requirements in `conditions`. `Approve`
+does not verify evidence: illustrative income/cost assumptions and unavailable
+market evidence remain flagged, and BER discounts remain unapplied.
 
 ## Core mapping
 
@@ -142,7 +149,7 @@ generate it.
 - Request identifiers are nonempty strings up to 128 characters. Required property strings: county, house/apartment `propertyType`, BER grade from the accepted list in `api-contract.md`; unrecognised values are rejected. Numeric validation follows Core: finite positive floor area and asking price; finite whole bedrooms, 0 or more. Training filters do not impose API ceilings. Inputs outside the saved model's original training filters carry a limitation.
 - Application validation follows Core: finite positive loan and gross annual income; finite positive whole-year term; finite nonnegative monthly debt and deposit. No additional prototype ceilings apply. Boolean, string and nonfinite numeric values are invalid; supported county is checked against the model. If derived calculations cannot be represented as finite JSON numbers, the service returns 503 without a report.
 - Optional `netMonthlyIncome` and `monthlyLivingCosts`: finite nonnegative EUR/month; net cannot exceed gross monthly income. Unknown fields are discarded. Use pseudonymous IDs, never identity/documents.
-- Model output adds `requestId`, `workflowVersion` and ordered `workflowTrace`. Valuation adds `confidenceScoreAvailable`, `nominalIntervalCoverage` and `intervalMethod`. The interval is a separate-calibration residual range, not per-property confidence.
+- Model output adds `requestId`, `workflowVersion` and ordered `workflowTrace`. The three-outcome follow-up uses `workflowVersion: "python-components-1.1.0"`; schema version 1.0.0 and response field types are unchanged. Valuation adds `confidenceScoreAvailable`, `nominalIntervalCoverage` and `intervalMethod`. The interval is a separate-calibration residual range, not per-property confidence.
 - Existing `verifiedLtv` is an unverified model-based ratio. `withinRegulatoryCap: false` with `regulatoryCheckPerformed: false` means eligibility was not established. `withinPrototypeIncomeCap` records the local heuristic separately. Affordability adds assumption, deposit/funding and stressed-ratio fields.
 - Zero `centralBankBaseRate` and `approvalLikelihood` are unavailable sentinels with `baseRateAvailable: false` and `approvalLikelihoodAvailable: false`. Market `evidenceStatus` is `placeholder_not_sourced`; no sourced rates are claimed. Clients must preserve flags and limitations.
 - Strategy adds `fundingGap`, `greenMortgageEligibleProvisional`, `proposedGreenDiscountBasisPoints`, `greenDiscountApplied` and `greenMortgagePolicyNote`. The agreed cutoff is B3 or better (A1, A2, A3, B1, B2, B3). Model mode proposes 25 basis points for eligible grades and zero for C1 through G. Eligibility still requires BER proof verification; `greenDiscountApplied` stays false and a `ber_verification` condition is returned. The AI does not yet calculate the APR breakdown or apply a final discount; those remain Sprint 2 work. All decisions are advisory with `humanReviewRequired: true`.

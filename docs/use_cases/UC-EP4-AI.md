@@ -31,7 +31,7 @@ Core sends `POST /valuate` after a borrower asks for their application to be val
 4. **Valuation agent.** The trained model estimates the property's value with a calibrated price range and its model version, compares the estimate with the asking price, and works out the loan-to-value. It flags the property as overvalued if the asking price is more than 10% above the estimate. **(AI-03, AI-05)**
 5. **Market researcher agent.** Returns a placeholder, clearly marked as "not sourced", because no live market data is connected in Sprint 1.
 6. **Underwriting strategist agent.** Combines the three results, works out any funding gap, and records whether the BER provisionally qualifies for the Green Mortgage discount. The discount is never applied by the AI. **(AI-07, GRN-01)**
-7. The committee makes its recommendation: Decline if affordability fails or the loan-to-value is above 90%, otherwise Conditionally Approve. It adds the conditions an underwriter must check, and a short summary. The current policy does not produce an unconditional Approve recommendation. **(AI-07)**
+7. The committee recommends Decline if affordability fails or model-based loan-to-value is above 90%. Otherwise it recommends Conditionally Approve if affordability risk flags, a funding gap, an asking price more than 10% above the estimate, or inputs outside the training filters need follow-up. With none of those issues, it recommends Approve. All three retain human verification conditions and a short reasoning summary. See [the recommendation rule](../../services/ai/README.md#recommendation-rule-ai-07). **(AI-07)**
 8. The AI Engine returns one response holding the valuation, one agent report with all four sections, and the committee decision, marked as needing human review. **(AI-08)**
 9. Core saves the three parts and moves the application to `AI_Deliberated`.
 
@@ -55,6 +55,7 @@ Core sends `POST /valuate` after a borrower asks for their application to be val
 ## Business rules
 
 - Every recommendation is advisory and is marked `humanReviewRequired: true`. Only an underwriter can approve or decline, through Core.
+- `Approve` means the prototype financial checks pass, including any flagged assumptions. Income, valuation, market evidence and BER proof still need human verification; missing market data remains explicitly unavailable.
 - The AI Engine never writes to the database or changes an application's status. Core does both.
 - No personal details are sent to or stored by the AI Engine.
 - Missing evidence is always shown as missing, never filled in. For example, `baseRateAvailable: false` identifies the market rate as unavailable; the numeric zero is a placeholder.
@@ -69,7 +70,7 @@ Core sends `POST /valuate` after a borrower asks for their application to be val
 
 ## Test cases
 
-Covered by 44 automated tests in `services/ai/tests`. From `services/ai`, use the
+Covered by 49 automated tests in `services/ai/tests`. From `services/ai`, use the
 prepared environment's Python with `-B -m unittest discover -s tests -v`.
 Windows/macOS setup and a real-model HTTP request example are in
 [the AI README](../../services/ai/README.md#run).
@@ -81,7 +82,7 @@ Windows/macOS setup and a real-model HTTP request example are in
 | TC-AI-03 | AI-02 | Non-JSON, non-object, oversized and invalid requests are rejected with the right code |
 | TC-AI-04 | AI-04 | Repayment calculations and each affordability risk flag |
 | TC-AI-05 | AI-05 | Estimate, price range, model version, asking price comparison and loan-to-value |
-| TC-AI-06 | AI-07 | Decline when affordability fails or LTV is above 90%, Conditionally Approve otherwise |
+| TC-AI-06 | AI-07 | Approve, Conditionally_Approve and Decline through the real-model API; threshold boundaries, specific follow-up conditions and human review |
 | TC-AI-07 | AI-08 | One report with all four agent sections, and `humanReviewRequired` is always true |
 | TC-AI-08 | AI-02 | A missing or broken model returns 503, never a fake result |
 | TC-AI-09 | GRN-01 | B3-or-better eligibility, ineligible C1-G cases and the 25 basis point proposal, with the discount never applied |
@@ -95,3 +96,7 @@ Core/Firestore path passed isolated local integration checks on 5 November,
 covering saved results, duplicate requests and unchanged state on AI failure.
 These later checks are not evidence that integration had been verified at the
 Sprint 1 deadline.
+
+**9 November follow-up:** the three-outcome recommendation policy was added
+after Sprint 1. All 49 tests passed, including API cases for each outcome and
+checks that human review and unverified BER/market evidence remain visible.
