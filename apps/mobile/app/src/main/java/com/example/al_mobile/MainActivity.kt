@@ -24,10 +24,10 @@ import androidx.compose.runtime.getValue
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Mail
 import androidx.compose.material.icons.filled.ShowChart
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.LaunchedEffect
@@ -35,7 +35,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.google.firebase.auth.FirebaseAuth
-
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -49,10 +50,14 @@ class MainActivity : ComponentActivity() {
                 val navController = rememberNavController()
                 val navBackStackEntry by navController.currentBackStackEntryAsState()
                 val currentRoute = navBackStackEntry?.destination?.route
-                var isLoggedIn by remember { mutableStateOf(false) }
+                var isLoggedIn by rememberSaveable { mutableStateOf(false) }
+                var currentPropertyId by rememberSaveable { mutableStateOf<String?>(null) }
+                var currentApplicationId by rememberSaveable { mutableStateOf<String?>(null) }
+                val snackbarHostState = remember { SnackbarHostState() }
 
                 Scaffold(
                     modifier = Modifier.fillMaxSize(),
+                    snackbarHost = { SnackbarHost(snackbarHostState) },
                     bottomBar = {
                         if (isLoggedIn) {
                             NavigationBar {
@@ -101,8 +106,8 @@ class MainActivity : ComponentActivity() {
                                             restoreState = true
                                         }
                                     },
-                                    label = { Text("Contact") },
-                                    icon = { Icon(Icons.Default.Mail, contentDescription = "Contact") }
+                                    label = { Text("My applications", maxLines = 1) },
+                                    icon = { Icon(Icons.AutoMirrored.Filled.List, contentDescription = "My applications") }
                                 )
                             }
                         }
@@ -125,10 +130,20 @@ class MainActivity : ComponentActivity() {
                             )
                         }
                         composable("application_form") {
-                            if (isLoggedIn) ApplicationFormScreen() else LaunchedEffect(Unit) { navController.navigate("login") }
+                            if (isLoggedIn) ApplicationFormScreen(
+                                propertyId = currentPropertyId,
+                                snackbarHostState = snackbarHostState,
+                                onApplicationCreated = { applicationId -> currentApplicationId = applicationId },
+                                onAddPropertyClicked = { navController.navigate("property_checker") }
+                            ) else LaunchedEffect(Unit) { navController.navigate("login") }
                         }
                         composable("property_checker") {
-                            if (isLoggedIn) PropertyCheckerScreen(navController) else LaunchedEffect(Unit) { navController.navigate("login") }
+                            if (isLoggedIn) PropertyCheckerScreen(
+                                navController = navController,
+                                snackbarHostState = snackbarHostState,
+                                onPropertyCreated = { propertyId -> currentPropertyId = propertyId },
+                                onApplyClicked = { navController.navigate("application_form") }
+                            ) else LaunchedEffect(Unit) { navController.navigate("login") }
                         }
                         composable("valuation_status") {
                             if (isLoggedIn) ValuationStatusScreen() else LaunchedEffect(Unit) { navController.navigate("login") }
