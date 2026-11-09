@@ -16,9 +16,9 @@ import androidx.compose.ui.unit.sp
 import com.example.al_mobile.network.ApiService
 import com.example.al_mobile.network.ApplicationRequest
 import com.example.al_mobile.network.ValuationRequest
+import com.example.al_mobile.network.describeError
 import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.launch
-import com.example.al_mobile.network.describeError
 
 @Composable
 fun ApplicationFormScreen(
@@ -49,7 +49,6 @@ fun ApplicationFormScreen(
         Spacer(modifier = Modifier.height(16.dp))
 
         if (propertyId == null) {
-            // Bug 2: no property has been saved yet, so there is nothing to apply for
             Text("Add a property first. An application needs a saved property.")
             Spacer(modifier = Modifier.height(12.dp))
             Button(
@@ -90,7 +89,6 @@ fun ApplicationFormScreen(
             Button(
                 onClick = {
                     coroutineScope.launch {
-                        // Bug 6: check every field before sending, instead of turning bad input into 0
                         val income = grossAnnualIncome.replace(",", "").trim().toDoubleOrNull()
                         val loanAmount = requestedLoanAmount.replace(",", "").trim().toDoubleOrNull()
                         val debt = existingDebt.replace(",", "").trim().toDoubleOrNull()
@@ -132,7 +130,6 @@ fun ApplicationFormScreen(
                                 coroutineScope.launch {
                                     var message = ""
                                     try {
-                                        // 1. Create the application using the real propertyId
                                         val application = apiService.submitApplication(
                                             token,
                                             ApplicationRequest(
@@ -148,7 +145,6 @@ fun ApplicationFormScreen(
                                         applicationStatus = application.status
                                         message = "Application submitted (${application.status})"
 
-                                        // 2. Bug 3: only now can the valuation run, with the real applicationId
                                         try {
                                             val valuation = apiService.requestValuation(
                                                 token,
@@ -164,7 +160,6 @@ fun ApplicationFormScreen(
                                         message = "Submission failed: ${describeError(e)}"
                                     }
 
-                                    // Stop the spinner first, because showSnackbar waits until it is dismissed
                                     isLoading = false
                                     snackbarHostState.showSnackbar(message)
                                 }

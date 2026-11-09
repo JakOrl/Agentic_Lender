@@ -129,12 +129,12 @@ class MainActivity : ComponentActivity() {
                                 }
                             )
                         }
-                        composable("application_form") {
-                            if (isLoggedIn) ApplicationFormScreen(
-                                propertyId = currentPropertyId,
-                                snackbarHostState = snackbarHostState,
-                                onApplicationCreated = { applicationId -> currentApplicationId = applicationId },
-                                onAddPropertyClicked = { navController.navigate("property_checker") }
+                        composable("application_timeline") {
+                            if (isLoggedIn) ApplicationTimelineScreen(
+                                onApplicationClick = { applicationId ->
+                                    currentApplicationId = applicationId
+                                    navController.navigate("valuation_status")
+                                }
                             ) else LaunchedEffect(Unit) { navController.navigate("login") }
                         }
                         composable("property_checker") {
@@ -148,8 +148,13 @@ class MainActivity : ComponentActivity() {
                         composable("valuation_status") {
                             if (isLoggedIn) ValuationStatusScreen() else LaunchedEffect(Unit) { navController.navigate("login") }
                         }
-                        composable("application_timeline") {
-                            if (isLoggedIn) ApplicationTimelineScreen() else LaunchedEffect(Unit) { navController.navigate("login") }
+                        composable("application_form") {
+                            if (isLoggedIn) ApplicationFormScreen(
+                                propertyId = currentPropertyId,
+                                snackbarHostState = snackbarHostState,
+                                onApplicationCreated = { applicationId -> currentApplicationId = applicationId },
+                                onAddPropertyClicked = { navController.navigate("property_checker") }
+                            ) else LaunchedEffect(Unit) { navController.navigate("login") }
                         }
                     }
                 }

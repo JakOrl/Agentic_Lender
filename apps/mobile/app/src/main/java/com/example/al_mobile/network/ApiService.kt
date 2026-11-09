@@ -12,7 +12,8 @@ data class PropertyRequest(
     val bedrooms: Int,
     val propertyType: String,
     val berRating: String,
-    val askingPrice: Double
+    val askingPrice: Double,
+    val berCertificateRef: String? = null
 )
 
 data class PropertyResponse(
@@ -52,6 +53,15 @@ data class ApplicationResponse(
 
 data class MeResponse(val uid: String, val role: String, val email: String)
 
+data class ApplicationListItem(
+    val applicationId: String,
+    val status: String,
+    val requestedAmount: Double,
+    val createdAt: String
+)
+
+data class ApplicationListResponse(val applications: List<ApplicationListItem>)
+
 interface ApiService {
     @POST("properties")
     suspend fun createProperty(
@@ -75,6 +85,8 @@ interface ApiService {
     @GET("me")
     suspend fun getMe(@Header("Authorization") token: String): MeResponse
 
+    @GET("applications")
+    suspend fun getApplications(@Header("Authorization") token: String): ApplicationListResponse
     companion object {
         private const val BASE_URL = "http://10.0.2.2:5000/"
 
