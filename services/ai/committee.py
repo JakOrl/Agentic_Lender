@@ -4,7 +4,7 @@ import math
 from uuid import uuid4
 
 from service_model import InvalidInput
-from valuation_model import BERS, validate_property_numbers
+from valuation_model import BERS, input_limitations, validate_property_numbers
 
 
 GREEN_MORTGAGE_ELIGIBLE_BERS = frozenset({"A1", "A2", "A3", "B1", "B2", "B3"})
@@ -83,7 +83,8 @@ def affordability_check(a):
             "withinPrototypeIncomeCap": multiple <= 4, "loanToGrossIncomeMultiple": round(multiple, 4),
             "stressedDebtToGrossIncome": round(ratio, 4), "depositContribution": a["deposit"], "declaredPurchaseFunds": funds,
             "usesAssumedNetIncome": "netMonthlyIncome" not in a, "usesAssumedLivingCosts": "monthlyLivingCosts" not in a,
-            "recommendation": "Decline" if multiple > 4 or ratio > 0.4 or (known and surplus < 0) else "Conditionally_Approve",
+            "recommendation": ("Decline" if multiple > 4 or ratio > 0.4 or (known and surplus < 0)
+                               else "Conditionally_Approve" if flags else "Approve"),
             "summary": f"Prototype stressed surplus EUR {surplus:.2f}; income multiple {multiple:.2f}x; human verification required",
             "riskFlags": flags, "policyVersion": "AL_DEMO_V2",
             "assumptions": ["Illustrative APRs: 4% base, 6% stress; not live rates or regulatory eligibility",
@@ -100,19 +101,33 @@ def market_placeholder():
 def underwriting(payload, affordability, valuation, market):
     p, a = payload["property"], payload["application"]
     declined = affordability["recommendation"] == "Decline" or valuation["verifiedLtv"] > 0.9
-    decision = "Decline" if declined else "Conditionally_Approve"
     gap = max(0, p["askingPrice"] - a["requestedAmount"] - a["deposit"])
     green_eligible = p["berRating"] in GREEN_MORTGAGE_ELIGIBLE_BERS
+    followups = []
+    if affordability["riskFlags"]:
+        followups.append({"type": "affordability_review", "description": "Resolve affordability flags: " + "; ".join(affordability["riskFlags"])})
+    if valuation["askingPriceVariancePercent"] > 10:
+        followups.append({"type": "asking_price_review", "description": "Review asking price more than 10% above the model estimate"})
+    if input_limitations(p):
+        followups.append({"type": "model_scope_review", "description": "Review property inputs outside the model's original training filters"})
+    if gap > 0.01:
+        followups.append({"type": "funding_gap", "description": f"Resolve EUR {gap:.2f} purchase funding shortfall and transaction costs"})
+    if declined:
+        decision = "Decline"
+        summary = "Prototype risk threshold exceeded; human review required"
+    elif followups:
+        decision = "Conditionally_Approve"
+        summary = "Conditional recommendation: " + "; ".join(item["description"] for item in followups) + "; human review required"
+    else:
+        decision = "Approve"
+        summary = "Passes prototype financial checks; human verification of income, valuation and market evidence is still required"
     conditions = [{"type": name, "description": description} for name, description in (
         ("income_and_liabilities", "Verify income, debt service and living costs"),
         ("professional_valuation", "Obtain an independent current property valuation"),
         ("market_evidence", "Obtain dated current market evidence"),
         ("ber_verification", "Core/the underwriter must verify the BER certificate reference and provisional eligibility before applying any discount"),
-        ("underwriter_signoff", "Only an authorised human underwriter makes the final decision"))]
-    if gap > 0.01:
-        conditions.append({"type": "funding_gap", "description": f"Resolve EUR {gap:.2f} purchase funding shortfall and transaction costs"})
-    summary = "Prototype risk threshold exceeded; human review required" if declined else "Conditional on verified income, valuation and market evidence"
-    if gap > 0.01:
+        ("underwriter_signoff", "Only an authorised human underwriter makes the final decision"))] + followups
+    if declined and gap > 0.01:
         summary += f"; purchase funding shortfall EUR {gap:.2f}"
     flags = affordability["riskFlags"] + valuation["limitations"] + market["riskFlags"] + [GREEN_MORTGAGE_POLICY_NOTE]
     if valuation["verifiedLtv"] > 0.9:
@@ -142,7 +157,7 @@ def build_report(payload, valuer):
                 "agentReport": {"reportId": "rep_" + token, "applicationId": payload["applicationId"], "createdAt": now,
                                 "affordability": affordability, "valuation": detail, "marketResearcher": market, "underwritingStrategist": strategist},
                 "committeeDecision": {**decision, "decisionId": "dec_" + token, "applicationId": payload["applicationId"], "createdAt": now},
-                "workflowVersion": "python-components-1.0.0", "workflowTrace": ["affordability", "valuation", "marketResearcher", "underwritingStrategist"],
+                "workflowVersion": "python-components-1.1.0", "workflowTrace": ["affordability", "valuation", "marketResearcher", "underwritingStrategist"],
                 "disclaimer": "Coursework prototype: listing-price proxy and illustrative rules; no appraisal, regulatory determination or lending offer"}
     json.dumps(response, allow_nan=False)
     return response
