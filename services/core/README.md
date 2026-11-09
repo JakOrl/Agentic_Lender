@@ -56,6 +56,9 @@ Start the emulators, then run `npm run seed`. Run it again after every emulator 
 | `GET /applications` | Any logged-in user | Lists applications: borrowers get their own, brokers get their assigned ones, underwriters get all. Optional `?status=` filter |
 | `POST /properties` | Borrower | Creates a property owned by the caller |
 | `POST /properties/:id/valuation` | Borrower | Sends the property and application to the AI Engine, saves the valuation, agent report and committee decision, and moves the application to `AI_Deliberated`. Returns 502 and leaves it `Applied` if the AI fails |
+| `GET /applications/:id/valuation` | Any logged-in user | The saved AI valuation: estimate, range and model version. Owner borrower, assigned broker or any underwriter. 404 if not valued yet |
+| `GET /applications/:id/agent-report` | Any logged-in user | The saved four-section agent report. Same access rules |
+| `GET /applications/:id/decision` | Any logged-in user | The saved committee recommendation, summary and conditions. Same access rules |
 
 The full planned API is in `shared/contracts/api-contract.md`.
 
@@ -63,11 +66,14 @@ The full planned API is in `shared/contracts/api-contract.md`.
 
 Run with the emulators running, from `services/core`:
 
+
 ```
 npm test
 ```
 
-Expect 62 passing tests.
+Test files run one at a time (`--test-concurrency=1`), because `applications.test.js` and `valuation.test.js` both create brokers and would otherwise race on the round robin counter.
+Expect 84 passing tests.
+
 
 ### `auth.test.js` (COR-01, 5 tests)
 
@@ -96,6 +102,18 @@ Before it runs, this file deletes all broker and underwriter `users` docs and th
 | Unassigned broker reads it | 403 |
 | Underwriter reads any property | 200 |
 | Property does not exist | 404 |
+
+**AI result routes** (each test runs once for `valuation`, `agent-report` and `decision`)
+
+| Test | Expected |
+|---|---|
+| Owner borrower reads the result | 200, matching `applicationId` |
+| Assigned broker reads it | 200 |
+| Underwriter reads it | 200 |
+| Another borrower reads it | 403 |
+| Unassigned broker reads it | 403 |
+| Application not valued yet | 404 |
+| Application does not exist | 404 |
 
 **Applications**
 
