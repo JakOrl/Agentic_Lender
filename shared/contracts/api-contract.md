@@ -294,16 +294,22 @@ Access: the owner borrower, the assigned broker, or any underwriter.
 ## Underwriter actions
 
 ### `POST /applications/:id/underwriter-decision`
-Underwriter signs off (or declines) via AL-Web. Moves `status` to
-`Underwriter_Approved` or `Declined`.
+Underwriter approves or declines an application via AL-Web. Role: `underwriter` only.
+
+The application must be `AI_Deliberated`. It moves to `Underwriter_Approved` or `Declined`.
 
 **Request**
 ```json
 {
   "decision": "Underwriter_Approved",
-  "notes": "Conditions satisfied, deposit increased."
+  "notes": "Conditions satisfied, deposit increased.",
+  "greenProofConfirmed": true
 }
 ```
+
+- `decision`: required, `Underwriter_Approved` or `Declined`
+- `notes`: text, required when declining
+- `greenProofConfirmed`: optional, true or false. Set to true when the underwriter has checked the BER certificate. Used by GRN-04
 
 **Response `200`**
 ```json
@@ -313,6 +319,8 @@ Underwriter signs off (or declines) via AL-Web. Moves `status` to
   "updatedAt": "2026-10-10T14:00:00Z"
 }
 ```
+
+**Errors:** `400` invalid decision, notes missing on decline, or bad field type. `401` no or bad token. `403` caller is not an underwriter. `404` application not found. `409` application is not `AI_Deliberated`.
 
 ### `POST /applications/:id/mint`
 Triggers on-chain loan-note minting once underwriter-approved. Writes `LoanNote`

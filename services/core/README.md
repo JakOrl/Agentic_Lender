@@ -59,6 +59,7 @@ Start the emulators, then run `npm run seed`. Run it again after every emulator 
 | `GET /applications/:id/valuation` | Any logged-in user | The saved AI valuation: estimate, range and model version. Owner borrower, assigned broker or any underwriter. 404 if not valued yet |
 | `GET /applications/:id/agent-report` | Any logged-in user | The saved four-section agent report. Same access rules |
 | `GET /applications/:id/decision` | Any logged-in user | The saved committee recommendation, summary and conditions. Same access rules |
+| `POST /applications/:id/underwriter-decision` | Underwriter | Approves or declines an `AI_Deliberated` application. Saves the underwriter, notes and time. Notes required when declining |
 
 The full planned API is in `shared/contracts/api-contract.md`.
 
@@ -72,7 +73,7 @@ npm test
 ```
 
 Test files run one at a time (`--test-concurrency=1`), because `applications.test.js` and `valuation.test.js` both create brokers and would otherwise race on the round robin counter.
-Expect 84 passing tests.
+Expect 93 passing tests.
 
 
 ### `auth.test.js` (COR-01, 5 tests)
@@ -177,4 +178,18 @@ Starts a fake AI server on a random port and points `AI_URL` at it.
 | Successful valuation | 200, `AI_Deliberated`, one valuation, agent report and decision saved |
 | Data sent to the AI | No uid, `borrowerId` or email |
 | Valuing the same application again | 409 |
+
+**Underwriter decision**
+
+| Test | Expected |
+|---|---|
+| Broker makes a decision | 403 |
+| Borrower makes a decision | 403 |
+| Invalid decision value | 400 |
+| Decline without notes | 400 |
+| Application still `Applied` | 409 |
+| Application does not exist | 404 |
+| Underwriter approves | 200, `Underwriter_Approved`, underwriter id, notes and BER confirmation saved |
+| Deciding twice | 409 |
+| Underwriter declines with notes | 200, `Declined` |
 
