@@ -246,3 +246,49 @@ test('invalid status filter gets 400', async () => {
     const res = await request(app).get('/applications?status=Nope').set(auth(underwriter));
     assert.strictEqual(res.status, 400);
 });
+
+const RESULT_ROUTES = ['valuation', 'agent-report', 'decision'];
+
+test('save AI results for the first application', async () => {
+    await db.collection('valuations').doc().set({ valuationId: 'v_test', applicationId: app1, propertyId: propertyA, estimatedValue: 295000, confidenceRange: [280000, 310000], modelVersion: 'test' });
+    await db.collection('agentReports').doc().set({ reportId: 'r_test', applicationId: app1, affordability: {}, valuation: {}, marketResearcher: {}, underwritingStrategist: {} });
+    await db.collection('committeeDecisions').doc().set({ decisionId: 'd_test', applicationId: app1, decision: 'Conditionally_Approve', conditions: [], humanReviewRequired: true });
+});
+
+for (const route of RESULT_ROUTES) {
+    test(`owner borrower can read the ${route}`, async () => {
+        const res = await request(app).get(`/applications/${app1}/${route}`).set(auth(borrowerA));
+        assert.strictEqual(res.status, 200);
+        assert.strictEqual(res.body.applicationId, app1);
+    });
+
+    test(`assigned broker can read the ${route}`, async () => {
+        const res = await request(app).get(`/applications/${app1}/${route}`).set(auth(brokerOrder[0]));
+        assert.strictEqual(res.status, 200);
+    });
+
+    test(`underwriter can read the ${route}`, async () => {
+        const res = await request(app).get(`/applications/${app1}/${route}`).set(auth(underwriter));
+        assert.strictEqual(res.status, 200);
+    });
+
+    test(`another borrower cannot read the ${route}, gets 403`, async () => {
+        const res = await request(app).get(`/applications/${app1}/${route}`).set(auth(borrowerB));
+        assert.strictEqual(res.status, 403);
+    });
+
+    test(`unassigned broker cannot read the ${route}, gets 403`, async () => {
+        const res = await request(app).get(`/applications/${app1}/${route}`).set(auth(brokerOrder[1]));
+        assert.strictEqual(res.status, 403);
+    });
+
+    test(`${route} for an application not valued yet gets 404`, async () => {
+        const res = await request(app).get(`/applications/${app2}/${route}`).set(auth(underwriter));
+        assert.strictEqual(res.status, 404);
+    });
+
+    test(`${route} for an application that does not exist gets 404`, async () => {
+        const res = await request(app).get(`/applications/nope/${route}`).set(auth(underwriter));
+        assert.strictEqual(res.status, 404);
+    });
+}

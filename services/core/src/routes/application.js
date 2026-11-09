@@ -37,6 +37,41 @@ function validateApplication(body){
     }
     return errors;
 }
+
+function canView(application, user){
+    if (user.role === 'borrower'){
+        return application.borrowerId === user.uid;
+    }
+    if (user.role === 'broker'){
+        return application.brokerId === user.uid;
+    }
+    return user.role === 'underwriter';
+}
+
+//===============================================
+// Checks and routes repending on user status and what they want to view
+//===============================================
+function resultRoute(collection, label){
+    return async (req, res, next) =>{
+        try{
+            const appSnap = await db.collection('applications').doc(req.params.id).get();
+            if (!appSnap.exists){
+                return res.status(404).json({error: 'application not found'})
+            }
+            if (!canView(appSnap.data(), req.user)) {
+                return res.status(403).json({ error: 'Not allowed to view this application' });
+            }
+            const snap = await db.collection(collection).where('applicationId', '==', req.params.id).limit(1).get();
+            if (snap.empty) {
+                return res.status(404).json({ error: `${label} not found, the application has not been valued yet` });
+            }
+            return res.json(snap.docs[0].data());
+        } catch (err){
+            return next(err);
+        }
+    }
+}
+
 //====================================
 // Receives the application data and validates
 //====================================
@@ -142,17 +177,21 @@ router.get('/:id', authenticate, async(req, res, next) =>{
         const application = snap.data();
         const {uid, role} = req.user;
         // role checks and authorization to view
-        if (role === 'borrower' && application.borrowerId !== uid){
-            return res.status(403).json({error: 'Not allowed to view this application'});
-        }
-        if (role === 'broker' && application.brokerId !== uid){
-            return res.status(403).json({error: 'Not allowed to view this application'});
-        }
+        if (!canView(application, req.user)) {
+    return res.status(403).json({error: 'Not allowed to view this application'});
+}
         // if not borrower or broker, must be underwriter therefore permitted to view
         return res.json(application);
     } catch (err){
         return next(err);
     }
 });
+
+//====================================================
+// Uses result Route instead of making 3 seperate route logic blocks
+//====================================================
+router.get('/:id/valuation', authenticate, resultRoute('valuations', 'valuation'));
+router.get('/:id/agent-report', authenticate, resultRoute('agentReports', 'agent report'));
+router.get('/:id/decision', authenticate, resultRoute('committeeDecisions', 'decision'));
 
 module.exports = router;

@@ -211,9 +211,34 @@ The full agent report and committee decision are read with `GET /applications/:i
 
 ## AI Deliberation
 
+### `GET /applications/:id/valuation`
+Returns the saved valuation for an application. Used by Web's dossier and Mobile's valuation screen.
+
+Access: the owner borrower, the assigned broker, or any underwriter.
+
+**Response `200`**
+```json
+{
+  "valuationId": "val_321",
+  "applicationId": "app_456",
+  "propertyId": "prop_123",
+  "estimatedValue": 295000,
+  "confidenceRange": [280000, 310000],
+  "modelVersion": "v0-synthetic",
+  "createdAt": "2026-10-10T09:14:00Z"
+}
+```
+
+**Errors:** `401` no or bad token, `403` not allowed to see this application, `404` application not found or not valued yet.
+
+
 ### `GET /applications/:id/agent-report`
 Returns the grouped agent report (one doc per application, all 4 agents together —
 per the resolved schema decision).
+
+Access: the owner borrower, the assigned broker, or any underwriter.
+
+**Errors:** `401` no or bad token, `403` not allowed to see this application, `404` application not found or not valued yet.
 
 **Response `200`**
 ```json
@@ -245,6 +270,10 @@ per the resolved schema decision).
 
 ### `GET /applications/:id/decision`
 Returns the committee's final decision record.
+
+Access: the owner borrower, the assigned broker, or any underwriter.
+
+**Errors:** `401` no or bad token, `403` not allowed to see this application, `404` application not found or not valued yet.
 
 **Response `200`**
 ```json
