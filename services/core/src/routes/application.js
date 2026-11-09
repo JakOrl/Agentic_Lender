@@ -8,8 +8,8 @@ const {authenticate, requireRole} = require('../middleware/auth');
 const {assignBroker} = require('../assignBroker');
 
 const router = express.Router();
-const {STATUSES}= require('../status');
-
+const {STATUSES, assertTransition}= require('../status');
+const DECISIONS = ['Underwriter_Approved', 'Declined']
 
 //========================================
 // Function with the validation logic
@@ -186,6 +186,57 @@ router.get('/:id', authenticate, async(req, res, next) =>{
         return next(err);
     }
 });
+
+//======================================================
+// Underwriter-only route for creating a decision, approved or declined
+//======================================================
+router.post('/:id/underwriter-decision', authenticate, requireRole('underwriter'), async (req, res, next) =>{
+    try{
+        const {decision, notes, greenProofConfirmed} = req.body || {};
+
+        if (!DECISIONS.includes(decision)){
+            return res.status(400).json({error: 'decision must be Underwriter_Approved or Declined'});
+        }
+        if (notes !== undefined && typeof notes !== 'string') {
+            return res.status(400).json({ error: 'notes must be text' });
+        }
+        if (decision === 'Declined' && (!notes || notes.trim() === '')) {
+            return res.status(400).json({ error: 'notes are required when declining' });
+        }
+        if (greenProofConfirmed !== undefined && typeof greenProofConfirmed !== 'boolean') {
+            return res.status(400).json({ error: 'greenProofConfirmed must be true or false' });
+        }
+
+        const appRed = db.collection('applications').doc(req.params.id);
+        const now = new Date().toISOString();
+
+        const update = await db.runTransaction(async (tx) =>{
+            const snap = await tx.get(appRef);
+            if (!snap.exists){
+                const err = new Error('application not found');
+                err.status = 404;
+                throw err;
+            }
+            assertTransition(snap.data().status, decision);
+            const changes = {
+                status: decision,
+                underwriterId: req.user.uid,
+                underwriterNotes: notes ? notes.trim() : null,
+                greenProofConfirmed: greenProofConfirmed === true,
+                decidedAt: now,
+                updatedAt: now,
+            };
+            tx.update(appRef, changes);
+            return changes;
+        });
+        return res.json({applicationId: req.params.id, status: update.status, updatedAt: update.updatedAt});
+    } catch (err){
+        if (err.status === 404 || err.status === 409){
+            return res.status(err.status).json({error: err.message});
+        }
+        return next(err);
+    }
+})
 
 //====================================================
 // Uses result Route instead of making 3 seperate route logic blocks

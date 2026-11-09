@@ -73,6 +73,9 @@ Applied → AI_Deliberated → Underwriter_Approved → Funded → Closed
 | `status` | string | one of the lifecycle states above |
 | `createdAt` | timestamp | |
 | `updatedAt` | timestamp | |
+| `underwriterNotes` | string \| null | Set by the underwriter decision. Required when declining |
+| `greenProofConfirmed` | boolean | True if the underwriter confirmed the BER certificate. Used by GRN-04 |
+| `decidedAt` | ISO 8601 string \| null | When the underwriter decided |
 
 ### `ValuationResult`
 | Field | Type | Notes |
