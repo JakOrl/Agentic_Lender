@@ -8,8 +8,8 @@ const {authenticate, requireRole} = require('../middleware/auth');
 const {assignBroker} = require('../assignBroker');
 
 const router = express.Router();
-const {STATUSES}= require('../status');
-
+const {STATUSES, assertTransition}= require('../status');
+const DECISIONS = ['Underwriter_Approved', 'Declined']
 
 //========================================
 // Function with the validation logic
@@ -37,6 +37,41 @@ function validateApplication(body){
     }
     return errors;
 }
+
+function canView(application, user){
+    if (user.role === 'borrower'){
+        return application.borrowerId === user.uid;
+    }
+    if (user.role === 'broker'){
+        return application.brokerId === user.uid;
+    }
+    return user.role === 'underwriter';
+}
+
+//===============================================
+// Checks and routes repending on user status and what they want to view
+//===============================================
+function resultRoute(collection, label){
+    return async (req, res, next) =>{
+        try{
+            const appSnap = await db.collection('applications').doc(req.params.id).get();
+            if (!appSnap.exists){
+                return res.status(404).json({error: 'application not found'})
+            }
+            if (!canView(appSnap.data(), req.user)) {
+                return res.status(403).json({ error: 'Not allowed to view this application' });
+            }
+            const snap = await db.collection(collection).where('applicationId', '==', req.params.id).limit(1).get();
+            if (snap.empty) {
+                return res.status(404).json({ error: `${label} not found, the application has not been valued yet` });
+            }
+            return res.json(snap.docs[0].data());
+        } catch (err){
+            return next(err);
+        }
+    }
+}
+
 //====================================
 // Receives the application data and validates
 //====================================
@@ -142,17 +177,72 @@ router.get('/:id', authenticate, async(req, res, next) =>{
         const application = snap.data();
         const {uid, role} = req.user;
         // role checks and authorization to view
-        if (role === 'borrower' && application.borrowerId !== uid){
-            return res.status(403).json({error: 'Not allowed to view this application'});
-        }
-        if (role === 'broker' && application.brokerId !== uid){
-            return res.status(403).json({error: 'Not allowed to view this application'});
-        }
+        if (!canView(application, req.user)) {
+    return res.status(403).json({error: 'Not allowed to view this application'});
+}
         // if not borrower or broker, must be underwriter therefore permitted to view
         return res.json(application);
     } catch (err){
         return next(err);
     }
 });
+
+//======================================================
+// Underwriter-only route for creating a decision, approved or declined
+//======================================================
+router.post('/:id/underwriter-decision', authenticate, requireRole('underwriter'), async (req, res, next) =>{
+    try{
+        const {decision, notes, greenProofConfirmed} = req.body || {};
+
+        if (!DECISIONS.includes(decision)){
+            return res.status(400).json({error: 'decision must be Underwriter_Approved or Declined'});
+        }
+        if (notes !== undefined && typeof notes !== 'string') {
+            return res.status(400).json({ error: 'notes must be text' });
+        }
+        if (decision === 'Declined' && (!notes || notes.trim() === '')) {
+            return res.status(400).json({ error: 'notes are required when declining' });
+        }
+        if (greenProofConfirmed !== undefined && typeof greenProofConfirmed !== 'boolean') {
+            return res.status(400).json({ error: 'greenProofConfirmed must be true or false' });
+        }
+
+        const appRef = db.collection('applications').doc(req.params.id);
+        const now = new Date().toISOString();
+
+        const update = await db.runTransaction(async (tx) =>{
+            const snap = await tx.get(appRef);
+            if (!snap.exists){
+                const err = new Error('application not found');
+                err.status = 404;
+                throw err;
+            }
+            assertTransition(snap.data().status, decision);
+            const changes = {
+                status: decision,
+                underwriterId: req.user.uid,
+                underwriterNotes: notes ? notes.trim() : null,
+                greenProofConfirmed: greenProofConfirmed === true,
+                decidedAt: now,
+                updatedAt: now,
+            };
+            tx.update(appRef, changes);
+            return changes;
+        });
+        return res.json({applicationId: req.params.id, status: update.status, updatedAt: update.updatedAt});
+    } catch (err){
+        if (err.status === 404 || err.status === 409){
+            return res.status(err.status).json({error: err.message});
+        }
+        return next(err);
+    }
+})
+
+//====================================================
+// Uses result Route instead of making 3 seperate route logic blocks
+//====================================================
+router.get('/:id/valuation', authenticate, resultRoute('valuations', 'valuation'));
+router.get('/:id/agent-report', authenticate, resultRoute('agentReports', 'agent report'));
+router.get('/:id/decision', authenticate, resultRoute('committeeDecisions', 'decision'));
 
 module.exports = router;

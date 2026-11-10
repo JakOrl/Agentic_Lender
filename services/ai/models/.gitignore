@@ -1,2 +1,4 @@
 *
 !.gitignore
+!baseline.joblib
+!service_model.joblib

@@ -11,6 +11,7 @@ const app = express();
 app.use(cors({origin: process.env.CORS_ORIGIN}));
 app.use(express.json());
 
+
 //=================================
 // Health Check (public) endpoint
 //=================================
@@ -34,10 +35,11 @@ app.get('/me', authenticate, (req, res) =>{
 // returns properties from db via /get
 // validates and authorises based on uid, please view
 // documentation
+// Create account end point for Underwriters and brokers
 //=======================================================
 app.use('/properties', require('./routes/properties'));
 app.use('/applications', require('./routes/application'));
-
+app.use('/users', require('./routes/users'));
 //========================================================
 // Error Handler
 // Turns unexpected errors into a json 500 instead of html

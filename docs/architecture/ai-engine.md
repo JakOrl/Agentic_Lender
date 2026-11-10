@@ -1,6 +1,9 @@
 # AL-AI Engine Architecture
 
-## Implemented on AL_AI
+## Implemented service
+
+The Sprint 1 AI implementation was merged into main on 25 October. The B3
+eligibility update was merged on 6 November 2026.
 
 Flask exposes `GET /health` and `POST /valuate` on localhost port 5001.
 Default model mode combines a trained listing-price model with four deterministic
@@ -35,13 +38,15 @@ identifies model, fixture, fallback and unavailable states.
 AI returns advisory data and always requires human review. Core authenticates
 callers, checks ownership, stores the three result objects and controls status
 changes. COR-05 implements those calls and transactional writes. The real-model
-Firestore flow still needs an end-to-end run. Mobile/Web result display is
-planned for Sprint 2.
+Core/Firestore path passed isolated local integration checks on 5 November,
+including saved results, duplicates and AI failures. This did not test the
+Mobile/Web screens; result display is planned for Sprint 2.
 
-Raw data, model binaries and credentials remain outside Git. Unknown request
-fields are discarded; only pseudonymous IDs and numerical/property facts are
-needed. Model limitations, illustrative policy assumptions and missing market
-evidence remain visible to consumers.
+The two trained models are included in Git so a fresh clone can run the service
+and tests. Raw training data, Python environments and credentials remain local.
+Unknown request fields are discarded; only pseudonymous IDs and
+numerical/property facts are needed. Model limitations, illustrative policy
+assumptions and missing market evidence remain visible to consumers.
 
 ## Later-sprint design
 

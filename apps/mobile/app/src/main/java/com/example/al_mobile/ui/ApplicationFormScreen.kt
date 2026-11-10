@@ -1,152 +1,128 @@
 package com.example.al_mobile.ui
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.unit.sp
 import com.example.al_mobile.network.ApiService
 import com.example.al_mobile.network.ApplicationRequest
+import com.example.al_mobile.network.ValuationRequest
 import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.launch
-
+import com.example.al_mobile.network.describeError
 
 @Composable
-fun ApplicationFormScreen() {
+fun ApplicationFormScreen(
+    propertyId: String?,
+    snackbarHostState: SnackbarHostState,
+    onApplicationCreated: (String) -> Unit,
+    onAddPropertyClicked: () -> Unit
+) {
     var grossAnnualIncome by remember { mutableStateOf("") }
     var requestedLoanAmount by remember { mutableStateOf("") }
     var existingDebt by remember { mutableStateOf("") }
     var termYears by remember { mutableStateOf("") }
     var deposit by remember { mutableStateOf("") }
 
-    var errorMessage by remember { mutableStateOf<String?>(null) }
     var applicationStatus by remember { mutableStateOf<String?>(null) }
 
-    // API
     val coroutineScope = rememberCoroutineScope()
     val apiService = remember { ApiService.create() }
     var isLoading by remember { mutableStateOf(false) }
-    var submissionMessage by remember { mutableStateOf("") }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(24.dp),
-        verticalArrangement = Arrangement.Center
+            .verticalScroll(rememberScrollState())
+            .padding(24.dp)
     ) {
         Text("Loan & Affordability Application", style = MaterialTheme.typography.titleLarge)
         Spacer(modifier = Modifier.height(16.dp))
 
-        if (applicationStatus != null) {
+        if (propertyId == null) {
+            // Bug 2: no property has been saved yet, so there is nothing to apply for
+            Text("Add a property first. An application needs a saved property.")
+            Spacer(modifier = Modifier.height(12.dp))
+            Button(
+                onClick = onAddPropertyClicked,
+                shape = RectangleShape,
+                colors = ButtonDefaults.buttonColors(containerColor = SlateBlue)
+            ) {
+                Text("Go to property checker", color = Color.White)
+            }
+        } else if (applicationStatus != null) {
             Card(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
-                modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 16.dp)
             ) {
-                Column(modifier = Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
                     Text("Status: $applicationStatus", style = MaterialTheme.typography.headlineMedium)
                     Spacer(modifier = Modifier.height(8.dp))
                     Text("Your application has been successfully submitted.")
                 }
             }
         } else {
-            OutlinedTextField(
-                value = grossAnnualIncome,
-                onValueChange = { grossAnnualIncome = it },
-                label = { Text("Gross Annual Income ") },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                colors = OutlinedTextFieldDefaults.colors(
-                    unfocusedContainerColor = Color(0xFFD3D3D3),
-                    focusedContainerColor = Color(0xFFD3D3D3)
-                ),
-                modifier = Modifier.fillMaxWidth()
-            )
-
+            NumberField("Gross Annual Income (€)", grossAnnualIncome) { grossAnnualIncome = it }
             Spacer(modifier = Modifier.height(12.dp))
-
-            OutlinedTextField(
-                value = requestedLoanAmount,
-                onValueChange = { requestedLoanAmount = it },
-                label = { Text("Requested Loan Amount") },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                colors = OutlinedTextFieldDefaults.colors(
-                    unfocusedContainerColor = Color(0xFFD3D3D3),
-                    focusedContainerColor = Color(0xFFD3D3D3)
-                ),
-                modifier = Modifier.fillMaxWidth()
-            )
-
+            NumberField("Requested Loan Amount (€)", requestedLoanAmount) { requestedLoanAmount = it }
             Spacer(modifier = Modifier.height(12.dp))
-
-            OutlinedTextField(
-                value = existingDebt,
-                onValueChange = { existingDebt = it },
-                label = { Text("Existing Debt ") },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                colors = OutlinedTextFieldDefaults.colors(
-                    unfocusedContainerColor = Color(0xFFD3D3D3),
-                    focusedContainerColor = Color(0xFFD3D3D3)
-                ),
-                modifier = Modifier.fillMaxWidth()
-            )
-
+            NumberField("Existing Debt (€)", existingDebt) { existingDebt = it }
             Spacer(modifier = Modifier.height(12.dp))
-
-            OutlinedTextField(
-                value = termYears,
-                onValueChange = { termYears = it },
-                label = { Text("Term(Years) ") },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                colors = OutlinedTextFieldDefaults.colors(
-                    unfocusedContainerColor = Color(0xFFD3D3D3),
-                    focusedContainerColor = Color(0xFFD3D3D3)
-                ),
-                modifier = Modifier.fillMaxWidth()
-            )
-
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            OutlinedTextField(
-                value = deposit,
-                onValueChange = { deposit = it },
-                label = { Text("Deposit(€)") },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                colors = OutlinedTextFieldDefaults.colors(
-                    unfocusedContainerColor = Color(0xFFD3D3D3),
-                    focusedContainerColor = Color(0xFFD3D3D3)
-                ),
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            if (errorMessage != null) {
-                Text(text = errorMessage!!, color = MaterialTheme.colorScheme.error)
-                Spacer(modifier = Modifier.height(8.dp))
-            }
-
+            NumberField("Term (Years)", termYears) { termYears = it }
+            Spacer(modifier = Modifier.height(12.dp))
+            NumberField("Deposit (€)", deposit) { deposit = it }
             Spacer(modifier = Modifier.height(16.dp))
 
             Button(
                 onClick = {
-                    // Basic validation check
-                    if (grossAnnualIncome.isBlank() || requestedLoanAmount.isBlank() || termYears.isBlank() || existingDebt.isBlank() || deposit.isBlank()) {
-                        submissionMessage = "Please fill in all fields"
-                        return@Button
-                    }
-
                     coroutineScope.launch {
-                        isLoading = true
-                        submissionMessage = ""
-                        val currentUser = FirebaseAuth.getInstance().currentUser
+                        // Bug 6: check every field before sending, instead of turning bad input into 0
+                        val income = grossAnnualIncome.replace(",", "").trim().toDoubleOrNull()
+                        val loanAmount = requestedLoanAmount.replace(",", "").trim().toDoubleOrNull()
+                        val debt = existingDebt.replace(",", "").trim().toDoubleOrNull()
+                        val years = termYears.trim().toIntOrNull()
+                        val depositAmount = deposit.replace(",", "").trim().toDoubleOrNull()
 
+                        if (income == null || income <= 0.0) {
+                            snackbarHostState.showSnackbar("Gross annual income must be a number above 0")
+                            return@launch
+                        }
+                        if (loanAmount == null || loanAmount <= 0.0) {
+                            snackbarHostState.showSnackbar("Loan amount must be a number above 0")
+                            return@launch
+                        }
+                        if (debt == null || debt < 0.0) {
+                            snackbarHostState.showSnackbar("Existing debt must be a number, 0 or more")
+                            return@launch
+                        }
+                        if (years == null || years < 1 || years > 40) {
+                            snackbarHostState.showSnackbar("Term must be a whole number of years, 1 to 40")
+                            return@launch
+                        }
+                        if (depositAmount == null || depositAmount < 0.0) {
+                            snackbarHostState.showSnackbar("Deposit must be a number, 0 or more")
+                            return@launch
+                        }
+
+                        isLoading = true
+                        val currentUser = FirebaseAuth.getInstance().currentUser
                         if (currentUser == null) {
-                            submissionMessage = "Error: User not logged in"
                             isLoading = false
+                            snackbarHostState.showSnackbar("Error: User not logged in")
                             return@launch
                         }
 
@@ -154,30 +130,50 @@ fun ApplicationFormScreen() {
                             .addOnSuccessListener { result ->
                                 val token = "Bearer ${result.token}"
                                 coroutineScope.launch {
+                                    var message = ""
                                     try {
-                                        val request = ApplicationRequest(
-                                            propertyId = "prop_123", // Replace with the actual propertyId generated from PropertyCheckerScreen if passed via nav/state
-                                            requestedAmount = requestedLoanAmount.replace(",", "").toDoubleOrNull() ?: 0.0,
-                                            termYears = termYears.toIntOrNull() ?: 0,
-                                            grossAnnualIncome = grossAnnualIncome.replace(",", "").toDoubleOrNull() ?: 0.0,
-                                            existingDebt = existingDebt.replace(",", "").toDoubleOrNull() ?: 0.0,
-                                            deposit = deposit.replace(",", "").toDoubleOrNull() ?: 0.0
+                                        // 1. Create the application using the real propertyId
+                                        val application = apiService.submitApplication(
+                                            token,
+                                            ApplicationRequest(
+                                                propertyId = propertyId,
+                                                requestedAmount = loanAmount,
+                                                termYears = years,
+                                                grossAnnualIncome = income,
+                                                existingDebt = debt,
+                                                deposit = depositAmount
+                                            )
                                         )
+                                        onApplicationCreated(application.applicationId)
+                                        applicationStatus = application.status
+                                        message = "Application submitted (${application.status})"
 
-                                        // Submit application to Core endpoint POST /applications
-                                        val response = apiService.submitApplication(token, request)
-
-                                        submissionMessage = "Success! Status: ${response.status} (ID: ${response.applicationId})"
+                                        // 2. Bug 3: only now can the valuation run, with the real applicationId
+                                        try {
+                                            val valuation = apiService.requestValuation(
+                                                token,
+                                                propertyId,
+                                                ValuationRequest(applicationId = application.applicationId)
+                                            )
+                                            applicationStatus = valuation.status
+                                            message = "Application submitted and valued (${valuation.status})"
+                                        } catch (e: Exception) {
+                                            message = "Application submitted, but the valuation failed: ${describeError(e)}"
+                                        }
                                     } catch (e: Exception) {
-                                        submissionMessage = "Submission Failed: ${e.localizedMessage}"
-                                    } finally {
-                                        isLoading = false
+                                        message = "Submission failed: ${describeError(e)}"
                                     }
+
+                                    // Stop the spinner first, because showSnackbar waits until it is dismissed
+                                    isLoading = false
+                                    snackbarHostState.showSnackbar(message)
                                 }
                             }
                             .addOnFailureListener { e ->
-                                submissionMessage = "Auth Token Error: ${e.localizedMessage}"
                                 isLoading = false
+                                coroutineScope.launch {
+                                    snackbarHostState.showSnackbar("Auth Token Error: ${e.localizedMessage}")
+                                }
                             }
                     }
                 },
@@ -192,17 +188,21 @@ fun ApplicationFormScreen() {
                     Text("Submit Application", fontSize = 16.sp, color = Color.White)
                 }
             }
-
-            // Display Feedback Message
-            if (submissionMessage.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = submissionMessage,
-                    fontSize = 14.sp,
-                    color = if (submissionMessage.startsWith("Success")) Color(0xFF2E7D32) else Color.Red
-                )
-            }
         }
     }
+}
 
+@Composable
+private fun NumberField(label: String, value: String, onValueChange: (String) -> Unit) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        label = { Text(label) },
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        colors = OutlinedTextFieldDefaults.colors(
+            unfocusedContainerColor = Color(0xFFD3D3D3),
+            focusedContainerColor = Color(0xFFD3D3D3)
+        ),
+        modifier = Modifier.fillMaxWidth()
+    )
 }

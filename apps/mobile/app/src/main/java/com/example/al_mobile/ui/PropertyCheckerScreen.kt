@@ -23,14 +23,19 @@ import com.example.al_mobile.network.ApiService
 import com.example.al_mobile.network.PropertyRequest
 import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.launch
-import com.example.al_mobile.network.ValuationRequest
+import com.example.al_mobile.network.describeError
 
 val SlateBlue = Color(0xFF667F91)
 val LightGreyCard = Color(0xFFE2E2E2)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PropertyCheckerScreen(navController: NavController) {
+fun PropertyCheckerScreen(
+    navController: NavController,
+    snackbarHostState: SnackbarHostState,
+    onPropertyCreated: (String) -> Unit,
+    onApplyClicked: () -> Unit
+) {
     // Form field states
     var county by remember { mutableStateOf("Cork") }
     var bedrooms by remember { mutableStateOf("3") }
@@ -44,8 +49,10 @@ fun PropertyCheckerScreen(navController: NavController) {
     val counties = listOf("Cork", "Dublin", "Galway", "Limerick", "Waterford")
 
     var berExpanded by remember { mutableStateOf(false) }
-    val berOptions =
-        listOf("A1", "A2", "A3", "B1", "B2", "B3", "C1", "C2", "C3", "D1", "D2", "E", "F", "G")
+    val berOptions = listOf(
+        "A1", "A2", "A3", "B1", "B2", "B3", "C1", "C2", "C3",
+        "D1", "D2", "E1", "E2", "F", "G"
+    )
 
     var typeExpanded by remember { mutableStateOf(false) }
     val propertyTypes = listOf("Detached", "Semi-Detached", "Terraced", "Apartment")
@@ -54,7 +61,6 @@ fun PropertyCheckerScreen(navController: NavController) {
     val coroutineScope = rememberCoroutineScope()
     val apiService = remember { ApiService.create() }
     var isLoading by remember { mutableStateOf(false) }
-    var apiResponseMessage by remember { mutableStateOf("") }
 
     Column(
         modifier = Modifier
@@ -308,13 +314,30 @@ fun PropertyCheckerScreen(navController: NavController) {
                 Button(
                     onClick = {
                         coroutineScope.launch {
+                            // Check the input before sending anything to Core
+                            val sizeSqm = floorArea.trim().toDoubleOrNull()
+                            val bedroomCount = bedrooms.trim().toIntOrNull()
+                            val askingPrice = price.replace(",", "").trim().toDoubleOrNull()
+
+                            if (sizeSqm == null || sizeSqm <= 0.0) {
+                                snackbarHostState.showSnackbar("Floor area must be a number above 0")
+                                return@launch
+                            }
+                            if (bedroomCount == null || bedroomCount < 0) {
+                                snackbarHostState.showSnackbar("Bedrooms must be a whole number, 0 or more")
+                                return@launch
+                            }
+                            if (askingPrice == null || askingPrice <= 0.0) {
+                                snackbarHostState.showSnackbar("Price must be a number above 0")
+                                return@launch
+                            }
+
                             isLoading = true
-                            apiResponseMessage = ""
                             val currentUser = FirebaseAuth.getInstance().currentUser
 
                             if (currentUser == null) {
-                                apiResponseMessage = "Error: User not logged in"
                                 isLoading = false
+                                snackbarHostState.showSnackbar("Error: User not logged in")
                                 return@launch
                             }
 
@@ -322,35 +345,45 @@ fun PropertyCheckerScreen(navController: NavController) {
                                 .addOnSuccessListener { result ->
                                     val token = "Bearer ${result.token}"
                                     coroutineScope.launch {
+                                        var savedPropertyId: String? = null
+                                        var errorText = ""
                                         try {
                                             val request = PropertyRequest(
                                                 county = county,
-                                                sizeSqm = floorArea.toDoubleOrNull() ?: 0.0,
-                                                bedrooms = bedrooms.toIntOrNull() ?: 0,
-                                                propertyType = propertyType.lowercase(), // matches contract (house/apartment)
+                                                sizeSqm = sizeSqm,
+                                                bedrooms = bedroomCount,
+                                                propertyType = if (propertyType == "Apartment") "apartment" else "house",
                                                 berRating = berRating,
-                                                askingPrice = price.replace(",", "").toDoubleOrNull() ?: 0.0
+                                                askingPrice = askingPrice
                                             )
-
-                                            // 1. Create Property
-                                            val propertyResponse = apiService.createProperty(token, request)
-
-                                            // 2. Request Valuation (requires applicationId in body per contract)
-                                            // Note: Ensure you have an active applicationId or pass a test ID here
-                                            val valuationReq = ValuationRequest(applicationId = "app_456")
-                                            apiService.requestValuation(token, propertyResponse.propertyId, valuationReq)
-
-                                            apiResponseMessage = "Valuation requested successfully! ID: ${propertyResponse.propertyId}"
+                                            savedPropertyId = apiService.createProperty(token, request).propertyId
                                         } catch (e: Exception) {
-                                            apiResponseMessage = "Failed: ${e.localizedMessage}"
-                                        } finally {
-                                            isLoading = false
+                                            errorText = describeError(e)
+                                        }
+
+                                        // Stop the spinner before the snackbar, because showSnackbar waits until it is dismissed
+                                        isLoading = false
+
+                                        if (savedPropertyId != null) {
+                                            onPropertyCreated(savedPropertyId)
+                                            val snackbarResult = snackbarHostState.showSnackbar(
+                                                message = "Property saved",
+                                                actionLabel = "Apply",
+                                                duration = SnackbarDuration.Long
+                                            )
+                                            if (snackbarResult == SnackbarResult.ActionPerformed) {
+                                                onApplyClicked()
+                                            }
+                                        } else {
+                                            snackbarHostState.showSnackbar(errorText)
                                         }
                                     }
                                 }
                                 .addOnFailureListener { e ->
-                                    apiResponseMessage = "Auth Token Error: ${e.localizedMessage}"
                                     isLoading = false
+                                    coroutineScope.launch {
+                                        snackbarHostState.showSnackbar("Auth Token Error: ${e.localizedMessage}")
+                                    }
                                 }
                         }
                     },

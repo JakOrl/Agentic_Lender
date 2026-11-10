@@ -246,3 +246,119 @@ test('invalid status filter gets 400', async () => {
     const res = await request(app).get('/applications?status=Nope').set(auth(underwriter));
     assert.strictEqual(res.status, 400);
 });
+
+const RESULT_ROUTES = ['valuation', 'agent-report', 'decision'];
+
+test('save AI results for the first application', async () => {
+    await db.collection('valuations').doc().set({ valuationId: 'v_test', applicationId: app1, propertyId: propertyA, estimatedValue: 295000, confidenceRange: [280000, 310000], modelVersion: 'test' });
+    await db.collection('agentReports').doc().set({ reportId: 'r_test', applicationId: app1, affordability: {}, valuation: {}, marketResearcher: {}, underwritingStrategist: {} });
+    await db.collection('committeeDecisions').doc().set({ decisionId: 'd_test', applicationId: app1, decision: 'Conditionally_Approve', conditions: [], humanReviewRequired: true });
+});
+
+for (const route of RESULT_ROUTES) {
+    test(`owner borrower can read the ${route}`, async () => {
+        const res = await request(app).get(`/applications/${app1}/${route}`).set(auth(borrowerA));
+        assert.strictEqual(res.status, 200);
+        assert.strictEqual(res.body.applicationId, app1);
+    });
+
+    test(`assigned broker can read the ${route}`, async () => {
+        const res = await request(app).get(`/applications/${app1}/${route}`).set(auth(brokerOrder[0]));
+        assert.strictEqual(res.status, 200);
+    });
+
+    test(`underwriter can read the ${route}`, async () => {
+        const res = await request(app).get(`/applications/${app1}/${route}`).set(auth(underwriter));
+        assert.strictEqual(res.status, 200);
+    });
+
+    test(`another borrower cannot read the ${route}, gets 403`, async () => {
+        const res = await request(app).get(`/applications/${app1}/${route}`).set(auth(borrowerB));
+        assert.strictEqual(res.status, 403);
+    });
+
+    test(`unassigned broker cannot read the ${route}, gets 403`, async () => {
+        const res = await request(app).get(`/applications/${app1}/${route}`).set(auth(brokerOrder[1]));
+        assert.strictEqual(res.status, 403);
+    });
+
+    test(`${route} for an application not valued yet gets 404`, async () => {
+        const res = await request(app).get(`/applications/${app2}/${route}`).set(auth(underwriter));
+        assert.strictEqual(res.status, 404);
+    });
+
+    test(`${route} for an application that does not exist gets 404`, async () => {
+        const res = await request(app).get(`/applications/nope/${route}`).set(auth(underwriter));
+        assert.strictEqual(res.status, 404);
+    });
+}
+
+async function deliberatedApplication() {
+    const res = await request(app).post('/applications').set(auth(borrowerA)).send({ ...goodApplication, propertyId: propertyA });
+    await db.collection('applications').doc(res.body.applicationId).update({ status: 'AI_Deliberated' });
+    return res.body.applicationId;
+}
+
+function decide(user, applicationId, body) {
+    return request(app).post(`/applications/${applicationId}/underwriter-decision`).set(auth(user)).send(body);
+}
+
+test('broker cannot make a decision, gets 403', async () => {
+    const id = await deliberatedApplication();
+    const res = await decide(brokerOrder[0], id, { decision: 'Underwriter_Approved' });
+    assert.strictEqual(res.status, 403);
+});
+
+test('borrower cannot make a decision, gets 403', async () => {
+    const id = await deliberatedApplication();
+    const res = await decide(borrowerA, id, { decision: 'Underwriter_Approved' });
+    assert.strictEqual(res.status, 403);
+});
+
+test('invalid decision gets 400', async () => {
+    const id = await deliberatedApplication();
+    const res = await decide(underwriter, id, { decision: 'Funded' });
+    assert.strictEqual(res.status, 400);
+});
+
+test('declining without notes gets 400', async () => {
+    const id = await deliberatedApplication();
+    const res = await decide(underwriter, id, { decision: 'Declined' });
+    assert.strictEqual(res.status, 400);
+});
+
+test('deciding on an application that is still Applied gets 409', async () => {
+    const res = await decide(underwriter, app2, { decision: 'Underwriter_Approved' });
+    assert.strictEqual(res.status, 409);
+});
+
+test('deciding on an application that does not exist gets 404', async () => {
+    const res = await decide(underwriter, 'nope', { decision: 'Underwriter_Approved' });
+    assert.strictEqual(res.status, 404);
+});
+
+test('underwriter approves an AI_Deliberated application', async () => {
+    const id = await deliberatedApplication();
+    const res = await decide(underwriter, id, { decision: 'Underwriter_Approved', notes: 'Looks good', greenProofConfirmed: true });
+    assert.strictEqual(res.status, 200);
+    assert.strictEqual(res.body.status, 'Underwriter_Approved');
+
+    const saved = (await db.collection('applications').doc(id).get()).data();
+    assert.strictEqual(saved.underwriterId, underwriter.uid);
+    assert.strictEqual(saved.underwriterNotes, 'Looks good');
+    assert.strictEqual(saved.greenProofConfirmed, true);
+});
+
+test('deciding twice gets 409', async () => {
+    const id = await deliberatedApplication();
+    await decide(underwriter, id, { decision: 'Underwriter_Approved' });
+    const res = await decide(underwriter, id, { decision: 'Declined', notes: 'Changed my mind' });
+    assert.strictEqual(res.status, 409);
+});
+
+test('underwriter declines with notes', async () => {
+    const id = await deliberatedApplication();
+    const res = await decide(underwriter, id, { decision: 'Declined', notes: 'Income too low' });
+    assert.strictEqual(res.status, 200);
+    assert.strictEqual(res.body.status, 'Declined');
+});

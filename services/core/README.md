@@ -22,6 +22,8 @@ Owner: Jakub
 | `tests/valuation.test.js` | Tests for COR-05. Runs a fake AI server inside the test, so Python and the real model aren't needed. |
 | `tests/auth.test.js` | Tests for COR-01, login tokens and roles. |
 | `tests/applications.test.js` | Tests for COR-02. Seeds borrowers, brokers and an underwriter, then tests every property and application route. |
+| `src/routes/users.js` | `POST /users`. Lets an underwriter create broker and underwriter accounts |
+| `tests/users.test.js` | Tests for staff account creation |
 
 ## Setup
 
@@ -56,6 +58,11 @@ Start the emulators, then run `npm run seed`. Run it again after every emulator 
 | `GET /applications` | Any logged-in user | Lists applications: borrowers get their own, brokers get their assigned ones, underwriters get all. Optional `?status=` filter |
 | `POST /properties` | Borrower | Creates a property owned by the caller |
 | `POST /properties/:id/valuation` | Borrower | Sends the property and application to the AI Engine, saves the valuation, agent report and committee decision, and moves the application to `AI_Deliberated`. Returns 502 and leaves it `Applied` if the AI fails |
+| `GET /applications/:id/valuation` | Any logged-in user | The saved AI valuation: estimate, range and model version. Owner borrower, assigned broker or any underwriter. 404 if not valued yet |
+| `GET /applications/:id/agent-report` | Any logged-in user | The saved four-section agent report. Same access rules |
+| `GET /applications/:id/decision` | Any logged-in user | The saved committee recommendation, summary and conditions. Same access rules |
+| `POST /applications/:id/underwriter-decision` | Underwriter | Approves or declines an `AI_Deliberated` application. Saves the underwriter, notes and time. Notes required when declining |
+| `POST /users` | Underwriter | Creates a broker or underwriter account with a temporary password. Borrowers still sign up on Mobile |
 
 The full planned API is in `shared/contracts/api-contract.md`.
 
@@ -63,11 +70,14 @@ The full planned API is in `shared/contracts/api-contract.md`.
 
 Run with the emulators running, from `services/core`:
 
+
 ```
 npm test
 ```
 
-Expect 62 passing tests.
+Test files run one at a time (`--test-concurrency=1`), because `applications.test.js` and `valuation.test.js` both create brokers and would otherwise race on the round robin counter.
+Expect 104 passing tests.
+
 
 ### `auth.test.js` (COR-01, 5 tests)
 
@@ -96,6 +106,18 @@ Before it runs, this file deletes all broker and underwriter `users` docs and th
 | Unassigned broker reads it | 403 |
 | Underwriter reads any property | 200 |
 | Property does not exist | 404 |
+
+**AI result routes** (each test runs once for `valuation`, `agent-report` and `decision`)
+
+| Test | Expected |
+|---|---|
+| Owner borrower reads the result | 200, matching `applicationId` |
+| Assigned broker reads it | 200 |
+| Underwriter reads it | 200 |
+| Another borrower reads it | 403 |
+| Unassigned broker reads it | 403 |
+| Application not valued yet | 404 |
+| Application does not exist | 404 |
 
 **Applications**
 
@@ -160,3 +182,32 @@ Starts a fake AI server on a random port and points `AI_URL` at it.
 | Data sent to the AI | No uid, `borrowerId` or email |
 | Valuing the same application again | 409 |
 
+**Underwriter decision**
+
+| Test | Expected |
+|---|---|
+| Broker makes a decision | 403 |
+| Borrower makes a decision | 403 |
+| Invalid decision value | 400 |
+| Decline without notes | 400 |
+| Application still `Applied` | 409 |
+| Application does not exist | 404 |
+| Underwriter approves | 200, `Underwriter_Approved`, underwriter id, notes and BER confirmation saved |
+| Deciding twice | 409 |
+| Underwriter declines with notes | 200, `Declined` |
+
+### `users.test.js` (staff accounts, 11 tests)
+
+| Test | Expected |
+|---|---|
+| No token | 401 |
+| Underwriter creates a broker | 201, role saved, `createdBy` set, no password returned |
+| New broker logs in | `GET /me` shows role `broker` |
+| Underwriter creates an underwriter | 201 |
+| Broker adds staff | 403 |
+| Borrower adds staff | 403 |
+| Role `borrower` | 400 |
+| Invalid email | 400 |
+| Password under 6 characters | 400 |
+| Missing name | 400 |
+| Email already in use | 409 |
