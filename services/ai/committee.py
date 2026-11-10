@@ -68,8 +68,8 @@ def monthly_repayment(principal, apr, years):
     return principal / months if rate == 0 else principal * (rate / (-math.expm1(-months * math.log1p(rate))))
 
 
-def affordability_check(a):
-    stressed = monthly_repayment(a["requestedAmount"], 6, a["termYears"])
+def affordability_check(a, stress_apr=6):
+    stressed = monthly_repayment(a["requestedAmount"], stress_apr, a["termYears"])
     known = "netMonthlyIncome" in a and "monthlyLivingCosts" in a
     net = a.get("netMonthlyIncome", a["grossAnnualIncome"] / 12 * 0.65)
     costs = a.get("monthlyLivingCosts", 1500)
@@ -90,7 +90,7 @@ def affordability_check(a):
                                else "Conditionally_Approve" if flags else "Approve"),
             "summary": f"Prototype stressed surplus EUR {surplus:.2f}; income multiple {multiple:.2f}x; human verification required",
             "riskFlags": flags, "policyVersion": "AL_DEMO_V2",
-            "assumptions": [f"Illustrative APRs: {ILLUSTRATIVE_BASE_APR:g}% base, 6% stress; not live rates or regulatory eligibility",
+            "assumptions": [f"Illustrative APRs: {ILLUSTRATIVE_BASE_APR:g}% base, {stress_apr:g}% stress; not live rates or regulatory eligibility",
                             "existingDebt is monthly debt service; absent net income uses 65% of gross, living costs EUR 1500"]}
 
 
@@ -158,5 +158,46 @@ def build_report(payload, valuer):
                 "committeeDecision": {**decision, "decisionId": "dec_" + token, "applicationId": payload["applicationId"], "createdAt": now},
                 "workflowVersion": "python-components-1.3.0", "workflowTrace": ["affordability", "valuation", "marketResearcher", "underwritingStrategist"],
                 "disclaimer": "Coursework prototype: listing-price proxy and illustrative rules; no appraisal, regulatory determination or lending offer"}
+    json.dumps(response, allow_nan=False)
+    return response
+
+
+def build_stress_test(payload, valuer):
+    scenario_apr = number(payload, "scenarioApr")
+    try:
+        scenario_apr = float(scenario_apr)
+    except OverflowError as exc:
+        raise InvalidInput("scenarioApr must be a finite nonnegative number") from exc
+    payload = validate_input(payload)
+    application = payload["application"]
+    valuation = valuer.evaluate(payload["property"], application["requestedAmount"])
+    market = market_evidence_report()
+
+    def assess(apr):
+        affordability = affordability_check(application, stress_apr=apr)
+        strategy, decision = underwriting(payload, affordability, valuation, market)
+        return {"apr": apr, "monthlyRepayment": affordability["stressTestedRepayment"],
+                "netDisposableSurplus": affordability["netDisposableSurplus"],
+                "debtToGrossIncome": affordability["stressedDebtToGrossIncome"],
+                "usesAssumedNetIncome": affordability["usesAssumedNetIncome"],
+                "usesAssumedLivingCosts": affordability["usesAssumedLivingCosts"],
+                "riskFlags": strategy["riskFlags"], "committeeDecision": decision}
+
+    baseline, scenario = assess(ILLUSTRATIVE_BASE_APR), assess(scenario_apr)
+    comparison = {key + "Delta": round(scenario[key] - baseline[key], precision)
+                  for key, precision in (("monthlyRepayment", 2), ("netDisposableSurplus", 2),
+                                         ("debtToGrossIncome", 4))}
+    comparison["recommendationChanged"] = (baseline["committeeDecision"]["decision"]
+                                            != scenario["committeeDecision"]["decision"])
+    response = {"schemaVersion": "1.0.0", "requestId": payload["requestId"],
+                "applicationId": payload["applicationId"], "mode": "model_demo",
+                "simulationOnly": True, "humanReviewRequired": True,
+                "baseline": baseline, "scenario": scenario, "comparison": comparison,
+                "valuation": valuation,
+                "assumptions": ["Baseline uses the illustrative 4% APR, not a saved or approved loan rate",
+                                "Scenario uses the supplied APR exactly; no extra stress margin or green discount",
+                                "The same model valuation is used for both calculations",
+                                "Missing net income uses 65% of gross; missing living costs use EUR 1500"],
+                "disclaimer": "Coursework simulation only; no saved result, application status or approved rate is changed"}
     json.dumps(response, allow_nan=False)
     return response

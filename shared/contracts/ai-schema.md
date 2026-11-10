@@ -28,6 +28,48 @@ Returns service status, service/schema versions and current execution mode.
 
 AL-Core is the only production consumer. Mobile and Web call Core endpoints.
 
+### `POST /stress-test`
+
+AI-side contract for the supporting WEB-06 task. Send the normal `/valuate`
+request below plus top-level `scenarioApr`: a finite, nonnegative JSON number
+in percent per annum. `6` means use 6% exactly, not add six percentage points.
+Zero is supported. See the complete [example request](../../services/ai/examples/stress_test_request.json).
+
+Both sides of the comparison use the same property valuation, calculated once.
+`baseline` recalculates affordability at the illustrative 4% APR; `scenario`
+uses the supplied APR, without an extra stress margin or Green Mortgage
+discount. The baseline is not a saved/approved rate or a copy of the original
+report's 6% stress assessment. Normal `/valuate` behaviour remains 4% base and
+6% stress.
+
+| Response field | Meaning |
+|---|---|
+| `schemaVersion`, `requestId`, `applicationId`, `mode` | Version 1.0.0, echoed identifiers and `model_demo` |
+| `simulationOnly`, `humanReviewRequired` | Always true |
+| `baseline`, `scenario` | Each contains `apr`, `monthlyRepayment`, `netDisposableSurplus`, `debtToGrossIncome`, assumed-income/cost flags, `riskFlags` and `committeeDecision` |
+| `committeeDecision` within each side | Advisory decision, reasoning, verification conditions and `humanReviewRequired: true`; the existing income, debt-ratio, surplus and collateral rules are reused |
+| `comparison` | `monthlyRepaymentDelta`, `netDisposableSurplusDelta`, `debtToGrossIncomeDelta` and `recommendationChanged`; deltas are scenario minus baseline |
+| `valuation` | Shared model estimate, range, model-based LTV and limitations; no new stored valuation is created |
+| `assumptions`, `disclaimer` | Illustrative baseline, income/cost defaults and simulation-only behaviour |
+
+Money values are EUR; debt-to-gross-income is a fraction (`0.4` means 40%). For
+the bundled EUR 328,000 / 30-year example, the baseline repayment is 1565.92,
+the 6% scenario is 1966.53, and `monthlyRepaymentDelta` is 400.61. The existing
+prototype thresholds are applied to each side separately; every outcome still
+requires human review.
+
+Errors: non-JSON 415; malformed/non-object JSON 400; body above 64 KiB 413;
+missing/invalid fields 422; missing model, fixture/fallback mode or calculation
+failure 503. Failures return only an error and message, without a partial
+comparison. Fixture responses are never used for simulations.
+
+The AI makes no database writes or outbound requests and ignores client-supplied
+reports, decisions, APR overrides and proof flags. Core must load its own trusted
+application/property data and enforce staff access before forwarding to this
+endpoint. Its planned `POST /applications/:id/stress-test` should forward those
+trusted inputs with `scenarioApr` and return the comparison without saving it. Core/Web
+implementation and the shared integration check remain their owners' work.
+
 ## Request
 
 ```json

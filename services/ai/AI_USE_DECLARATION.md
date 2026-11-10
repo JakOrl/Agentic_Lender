@@ -4,15 +4,8 @@
 
 **Tool:** OpenAI Codex
 
-**Updated:** 9 November 2026
+**Updated:** 10 November 2026
 
-Codex generated and revised substantial parts of the AI implementation, tests
-and documentation. This included model-training code, `service_model.py`,
-`committee.py`, Flask service changes and the teammate test helper.
-
-Adam directed the scope and requirements. A personal review of the Week 1
-deliverable was recorded on 13 October; that statement does not cover later
-changes automatically.
 
 | Period | Assistance used |
 |---|---|
@@ -24,7 +17,4 @@ changes automatically.
 | 6 November | Documentation corrections and consolidation of this record. |
 | 9 November | Assisted with the preparation of the trained-model commit, AI documentation and setup updates, the three-outcome recommendation policy, and GRN-03 provisional APR calculations, tests and use cases. |
 | 9 November, AI-06 | Codex generated the ECB evidence module, refresh command, tests and documentation, and ran source-fetch and local verification checks under Adam's direction. |
-
-The 13-23 October records identify `gpt-6.1-sol`; an exact model identifier was
-not recorded for the later sessions. Metrics and test results come from actual
-training and test runs.
+| 10 November | Codex assisted with the generation of the AI stress-test endpoint, rate-aware affordability calculation, tests and Core handoff documentation under Adam's direction. |

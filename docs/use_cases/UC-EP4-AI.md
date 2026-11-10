@@ -72,7 +72,7 @@ Core sends `POST /valuate` after a borrower asks for their application to be val
 
 ## Test cases
 
-Covered by 71 automated tests in `services/ai/tests`. From `services/ai`, use the
+Covered by 83 automated tests in `services/ai/tests`. From `services/ai`, use the
 prepared environment's Python with `-B -m unittest discover -s tests -v`.
 Windows/macOS setup and a real-model HTTP request example are in
 [the AI README](../../services/ai/README.md#run).
@@ -90,6 +90,22 @@ Windows/macOS setup and a real-model HTTP request example are in
 | TC-AI-09 | GRN-01, GRN-03 | All BER grades, normal/adjusted APRs, invalid grades, repeated requests and unchanged repayments/application input; the discount is never applied |
 | TC-AI-10 | COR-05 | Core's 12 valuation tests cover how Core handles each AI success and failure |
 | TC-AI-11 | AI-06 | Source/date and fresh/stale/missing/invalid cases; freshness boundary; official CSV validation; failed refresh preserves old data; offline valuation and unchanged pricing |
+| TC-AI-12 | WEB-06 AI support | Exact-rate repayment/risk comparison; zero/lower/equal/higher rates; invalid input and model failures; one shared valuation; unchanged original report, application input and evidence |
+
+## Interest-rate scenario (Sprint 2 supporting task)
+
+Core sends the usual application/property inputs and `scenarioApr` to
+`POST /stress-test`. AI validates them, values the property once, and compares
+the illustrative 4% baseline with the supplied rate. Each side returns its
+repayment, surplus, debt/income ratio, risk flags and advisory decision. The
+response is marked `simulationOnly: true`; human review remains required.
+Neither the input nor any saved report, application status or rate is changed.
+
+Invalid fields return 422; fixture/missing-model or failed calculations return
+503 without a partial result. See [the contract](../../shared/contracts/ai-schema.md#post-stress-test)
+and [example request](../../services/ai/examples/stress_test_request.json).
+Jakub's Core route supplies access checks and trusted data; Victor's WEB-06
+screen displays the comparison. Their integration is separate from this AI flow.
 
 ## Verification update - 6 November 2026
 

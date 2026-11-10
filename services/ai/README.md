@@ -1,6 +1,6 @@
 # AI service
 
-`app.py` exposes `GET /health` and `POST /valuate` on port 5001. It returns a property valuation, a four-section report and an advisory recommendation. `AI_MODE=fixture` selects the original synthetic response. Missing models return 503 unless startup fixture fallback is enabled; inference failures always return 503.
+`app.py` exposes `GET /health`, `POST /valuate` and `POST /stress-test` on port 5001. Valuation returns a property estimate, a four-section report and an advisory recommendation. Stress tests return an unsaved interest-rate comparison. `AI_MODE=fixture` selects the original synthetic valuation response; stress tests require the real model. Missing models return 503 unless startup valuation fixture fallback is enabled; inference failures always return 503.
 
 - `valuation_model.py` cleans the data and trains the original baseline.
 - `service_model.py` trains and loads the house/apartment model, producing an estimate, calibrated range, version, asking-price comparison and model-based LTV.
@@ -121,7 +121,7 @@ applications that have an eligible BER.
 GRN-03 was verified with **52 tests**. To try the examples, use the valuation
 commands above with `berRating` set to `B3` and then `C1`. Invalid or missing BER
 returns 422 without a proposal. See [UC-EP5](../../docs/use_cases/UC-EP5-Green.md)
-for the AI flow and tests. The stress-test endpoint is separate pending work.
+for the AI flow and tests. Rate scenarios use the separate endpoint below.
 
 ## Sprint 2: market evidence (AI-06)
 
@@ -168,7 +168,47 @@ unchanged. `mortgageBenchmarkTrend` remains `not_researched`; a central bank
 policy rate alone does not establish a mortgage-market trend. Core should
 preserve the source, dates, status and warning when displaying the report.
 
-The full suite has **71 tests**, including fresh, stale, missing and invalid
+The AI-06 follow-up brought the suite to **71 tests**, including fresh, stale, missing and invalid
 evidence, zero/negative values, failed refreshes, preserved snapshots and the
 real-model API with no outbound requests. Success/failure examples are in
 `tests/test_market_evidence.py`. Wireframe: n/a; the flow is a backend component.
+
+## Sprint 2: interest-rate stress test (WEB-06 support)
+
+Core can send the usual valuation inputs plus `scenarioApr` to `POST /stress-test`.
+The AI compares the illustrative 4% baseline with that exact APR, using the same
+valuation for both. Each side returns repayment, surplus, debt/income ratio,
+risk flags and an advisory outcome requiring human review. Deltas are scenario minus
+baseline. A 6% scenario on the bundled loan returns EUR 1966.53/month versus
+EUR 1565.92 at 4%, an increase of EUR 400.61. No extra margin or green discount
+is added. The ordinary `/valuate` calculation stays at 4% base and 6% stress.
+
+With the real-model service running, from `services/ai`:
+
+```bash
+curl http://127.0.0.1:5001/stress-test \
+  -H "Content-Type: application/json" \
+  --data-binary @examples/stress_test_request.json
+```
+
+Windows PowerShell:
+
+```powershell
+Invoke-RestMethod -Method Post -Uri http://127.0.0.1:5001/stress-test -ContentType 'application/json' -Body (Get-Content -Raw examples/stress_test_request.json)
+```
+
+Change top-level `scenarioApr` to try another percentage; zero is valid.
+`simulationOnly` and `humanReviewRequired` stay true. Missing/invalid rates
+return 422; fixture mode, missing models and calculation failures return 503
+without a comparison. No application, saved report, approved APR or evidence
+snapshot is changed, and no external call is made.
+
+The [AI contract](../../shared/contracts/ai-schema.md#post-stress-test) is the
+handoff for Jakub's Core route and Victor's WEB-06 screen. Core must enforce
+staff access, load the application/property and return this result without
+saving it. Those components still need their own implementation and integration
+check. `tests/test_stress_test.py` covers success/failure, rate-driven risk,
+fixed valuation, unchanged results and offline operation. Backend wireframe: n/a.
+
+Verified 10 November 2026: all 83 AI tests passed, including 12 stress-test tests,
+in a clean Python 3.11 environment using `requirements-week1-lock.txt`.

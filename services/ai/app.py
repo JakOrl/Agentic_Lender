@@ -125,6 +125,24 @@ def create_app(config=None) -> Flask:
         except Exception:
             return jsonify(error="model_unavailable", message="No complete report produced; application must remain Applied"), 503
 
+    @app.post("/stress-test")
+    def stress_test() -> tuple[Any, int]:
+        if not request.is_json:
+            return jsonify(error="unsupported_media_type", message="Content-Type must be application/json."), 415
+        payload = request.get_json(silent=True)
+        if not isinstance(payload, dict):
+            return jsonify(error="invalid_request", message="Request body must be a JSON object."), 400
+        if valuer is None:
+            return jsonify(error="model_unavailable", message="Stress tests require the real model; no fixture fallback is used"), 503
+        from service_model import InvalidInput
+        try:
+            from committee import build_stress_test
+            return jsonify(build_stress_test(payload, app.extensions["ai_valuer"])), 200
+        except InvalidInput as exc:
+            return jsonify(error="invalid_contract_fields", message=str(exc)), 422
+        except Exception:
+            return jsonify(error="calculation_unavailable", message="No complete stress-test result produced"), 503
+
     return app
 
 
