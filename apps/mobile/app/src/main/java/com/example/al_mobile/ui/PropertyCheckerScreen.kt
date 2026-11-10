@@ -21,9 +21,9 @@ import androidx.navigation.NavController
 import com.example.al_mobile.R
 import com.example.al_mobile.network.ApiService
 import com.example.al_mobile.network.PropertyRequest
+import com.example.al_mobile.network.describeError
 import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.launch
-import com.example.al_mobile.network.describeError
 
 val SlateBlue = Color(0xFF667F91)
 val LightGreyCard = Color(0xFFE2E2E2)
@@ -34,12 +34,14 @@ fun PropertyCheckerScreen(
     navController: NavController,
     snackbarHostState: SnackbarHostState,
     onPropertyCreated: (String) -> Unit,
-    onApplyClicked: () -> Unit
+    onApplyClicked: () -> Unit,
+    onLogoutClicked: () -> Unit
 ) {
     // Form field states
     var county by remember { mutableStateOf("Cork") }
     var bedrooms by remember { mutableStateOf("3") }
     var berRating by remember { mutableStateOf("B2") }
+    var berCertificateRef by remember { mutableStateOf("") }
     var propertyType by remember { mutableStateOf("Detached") }
     var floorArea by remember { mutableStateOf("95") }
     var price by remember { mutableStateOf("150,000") }
@@ -68,6 +70,17 @@ fun PropertyCheckerScreen(
             .verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(end = 8.dp),
+            horizontalArrangement = Arrangement.End
+        ) {
+            TextButton(onClick = onLogoutClicked) {
+                Text("Log out")
+            }
+        }
+
         Surface(
             modifier = Modifier.fillMaxWidth()
         ) {
@@ -172,7 +185,6 @@ fun PropertyCheckerScreen(
                         )
                     }
 
-
                     // BER Rating Dropdown
                     Column(modifier = Modifier.weight(1f)) {
                         Text(text = "BER rating:", fontSize = 12.sp, color = Color.DarkGray)
@@ -218,6 +230,23 @@ fun PropertyCheckerScreen(
                         }
                     }
                 }
+
+                // BER certificate number (optional, GRN-02)
+                Text(text = "BER certificate number (optional):", fontSize = 12.sp, color = Color.DarkGray)
+                OutlinedTextField(
+                    value = berCertificateRef,
+                    onValueChange = { berCertificateRef = it },
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                    textStyle = TextStyle(fontSize = 18.sp, fontWeight = FontWeight.Medium),
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = Color.White,
+                        unfocusedContainerColor = Color.White,
+                        focusedBorderColor = Color.Transparent,
+                        unfocusedBorderColor = Color.Transparent
+                    )
+                )
 
                 // Property Type Dropdown
                 Text(text = "Property Type:", fontSize = 12.sp, color = Color.DarkGray)
@@ -318,6 +347,7 @@ fun PropertyCheckerScreen(
                             val sizeSqm = floorArea.trim().toDoubleOrNull()
                             val bedroomCount = bedrooms.trim().toIntOrNull()
                             val askingPrice = price.replace(",", "").trim().toDoubleOrNull()
+                            val certificateRef = berCertificateRef.trim()
 
                             if (sizeSqm == null || sizeSqm <= 0.0) {
                                 snackbarHostState.showSnackbar("Floor area must be a number above 0")
@@ -329,6 +359,10 @@ fun PropertyCheckerScreen(
                             }
                             if (askingPrice == null || askingPrice <= 0.0) {
                                 snackbarHostState.showSnackbar("Price must be a number above 0")
+                                return@launch
+                            }
+                            if (certificateRef.isNotEmpty() && !certificateRef.matches(Regex("^[A-Za-z0-9]{1,30}$"))) {
+                                snackbarHostState.showSnackbar("Certificate number must be 1 to 30 letters or numbers")
                                 return@launch
                             }
 
@@ -354,7 +388,8 @@ fun PropertyCheckerScreen(
                                                 bedrooms = bedroomCount,
                                                 propertyType = if (propertyType == "Apartment") "apartment" else "house",
                                                 berRating = berRating,
-                                                askingPrice = askingPrice
+                                                askingPrice = askingPrice,
+                                                berCertificateRef = certificateRef.ifEmpty { null }
                                             )
                                             savedPropertyId = apiService.createProperty(token, request).propertyId
                                         } catch (e: Exception) {

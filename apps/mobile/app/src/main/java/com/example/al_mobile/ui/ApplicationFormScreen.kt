@@ -16,16 +16,17 @@ import androidx.compose.ui.unit.sp
 import com.example.al_mobile.network.ApiService
 import com.example.al_mobile.network.ApplicationRequest
 import com.example.al_mobile.network.ValuationRequest
+import com.example.al_mobile.network.describeError
 import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.launch
-import com.example.al_mobile.network.describeError
 
 @Composable
 fun ApplicationFormScreen(
     propertyId: String?,
     snackbarHostState: SnackbarHostState,
     onApplicationCreated: (String) -> Unit,
-    onAddPropertyClicked: () -> Unit
+    onAddPropertyClicked: () -> Unit,
+    onViewValuationClicked: () -> Unit
 ) {
     var grossAnnualIncome by remember { mutableStateOf("") }
     var requestedLoanAmount by remember { mutableStateOf("") }
@@ -49,7 +50,6 @@ fun ApplicationFormScreen(
         Spacer(modifier = Modifier.height(16.dp))
 
         if (propertyId == null) {
-            // Bug 2: no property has been saved yet, so there is nothing to apply for
             Text("Add a property first. An application needs a saved property.")
             Spacer(modifier = Modifier.height(12.dp))
             Button(
@@ -73,6 +73,14 @@ fun ApplicationFormScreen(
                     Text("Status: $applicationStatus", style = MaterialTheme.typography.headlineMedium)
                     Spacer(modifier = Modifier.height(8.dp))
                     Text("Your application has been successfully submitted.")
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Button(
+                        onClick = onViewValuationClicked,
+                        shape = RectangleShape,
+                        colors = ButtonDefaults.buttonColors(containerColor = SlateBlue)
+                    ) {
+                        Text("View valuation", color = Color.White)
+                    }
                 }
             }
         } else {
@@ -90,32 +98,17 @@ fun ApplicationFormScreen(
             Button(
                 onClick = {
                     coroutineScope.launch {
-                        // Bug 6: check every field before sending, instead of turning bad input into 0
-                        val income = grossAnnualIncome.replace(",", "").trim().toDoubleOrNull()
-                        val loanAmount = requestedLoanAmount.replace(",", "").trim().toDoubleOrNull()
-                        val debt = existingDebt.replace(",", "").trim().toDoubleOrNull()
-                        val years = termYears.trim().toIntOrNull()
-                        val depositAmount = deposit.replace(",", "").trim().toDoubleOrNull()
-
-                        if (income == null || income <= 0.0) {
-                            snackbarHostState.showSnackbar("Gross annual income must be a number above 0")
-                            return@launch
-                        }
-                        if (loanAmount == null || loanAmount <= 0.0) {
-                            snackbarHostState.showSnackbar("Loan amount must be a number above 0")
-                            return@launch
-                        }
-                        if (debt == null || debt < 0.0) {
-                            snackbarHostState.showSnackbar("Existing debt must be a number, 0 or more")
-                            return@launch
-                        }
-                        if (years == null || years < 1 || years > 40) {
-                            snackbarHostState.showSnackbar("Term must be a whole number of years, 1 to 40")
-                            return@launch
-                        }
-                        if (depositAmount == null || depositAmount < 0.0) {
-                            snackbarHostState.showSnackbar("Deposit must be a number, 0 or more")
-                            return@launch
+                        // The checks live in FormValidation.kt so they can be unit tested
+                        val input = when (
+                            val result = validateApplicationInput(
+                                grossAnnualIncome, requestedLoanAmount, existingDebt, termYears, deposit
+                            )
+                        ) {
+                            is ApplicationInputResult.Invalid -> {
+                                snackbarHostState.showSnackbar(result.message)
+                                return@launch
+                            }
+                            is ApplicationInputResult.Valid -> result.input
                         }
 
                         isLoading = true
@@ -132,23 +125,21 @@ fun ApplicationFormScreen(
                                 coroutineScope.launch {
                                     var message = ""
                                     try {
-                                        // 1. Create the application using the real propertyId
                                         val application = apiService.submitApplication(
                                             token,
                                             ApplicationRequest(
                                                 propertyId = propertyId,
-                                                requestedAmount = loanAmount,
-                                                termYears = years,
-                                                grossAnnualIncome = income,
-                                                existingDebt = debt,
-                                                deposit = depositAmount
+                                                requestedAmount = input.requestedAmount,
+                                                termYears = input.termYears,
+                                                grossAnnualIncome = input.grossAnnualIncome,
+                                                existingDebt = input.existingDebt,
+                                                deposit = input.deposit
                                             )
                                         )
                                         onApplicationCreated(application.applicationId)
                                         applicationStatus = application.status
                                         message = "Application submitted (${application.status})"
 
-                                        // 2. Bug 3: only now can the valuation run, with the real applicationId
                                         try {
                                             val valuation = apiService.requestValuation(
                                                 token,
@@ -164,7 +155,6 @@ fun ApplicationFormScreen(
                                         message = "Submission failed: ${describeError(e)}"
                                     }
 
-                                    // Stop the spinner first, because showSnackbar waits until it is dismissed
                                     isLoading = false
                                     snackbarHostState.showSnackbar(message)
                                 }
