@@ -207,7 +207,7 @@ router.post('/:id/underwriter-decision', authenticate, requireRole('underwriter'
             return res.status(400).json({ error: 'greenProofConfirmed must be true or false' });
         }
 
-        const appRed = db.collection('applications').doc(req.params.id);
+        const appRef = db.collection('applications').doc(req.params.id);
         const now = new Date().toISOString();
 
         const update = await db.runTransaction(async (tx) =>{
