@@ -98,31 +98,17 @@ fun ApplicationFormScreen(
             Button(
                 onClick = {
                     coroutineScope.launch {
-                        val income = grossAnnualIncome.replace(",", "").trim().toDoubleOrNull()
-                        val loanAmount = requestedLoanAmount.replace(",", "").trim().toDoubleOrNull()
-                        val debt = existingDebt.replace(",", "").trim().toDoubleOrNull()
-                        val years = termYears.trim().toIntOrNull()
-                        val depositAmount = deposit.replace(",", "").trim().toDoubleOrNull()
-
-                        if (income == null || income <= 0.0) {
-                            snackbarHostState.showSnackbar("Gross annual income must be a number above 0")
-                            return@launch
-                        }
-                        if (loanAmount == null || loanAmount <= 0.0) {
-                            snackbarHostState.showSnackbar("Loan amount must be a number above 0")
-                            return@launch
-                        }
-                        if (debt == null || debt < 0.0) {
-                            snackbarHostState.showSnackbar("Existing debt must be a number, 0 or more")
-                            return@launch
-                        }
-                        if (years == null || years < 1 || years > 40) {
-                            snackbarHostState.showSnackbar("Term must be a whole number of years, 1 to 40")
-                            return@launch
-                        }
-                        if (depositAmount == null || depositAmount < 0.0) {
-                            snackbarHostState.showSnackbar("Deposit must be a number, 0 or more")
-                            return@launch
+                        // The checks live in FormValidation.kt so they can be unit tested
+                        val input = when (
+                            val result = validateApplicationInput(
+                                grossAnnualIncome, requestedLoanAmount, existingDebt, termYears, deposit
+                            )
+                        ) {
+                            is ApplicationInputResult.Invalid -> {
+                                snackbarHostState.showSnackbar(result.message)
+                                return@launch
+                            }
+                            is ApplicationInputResult.Valid -> result.input
                         }
 
                         isLoading = true
@@ -143,11 +129,11 @@ fun ApplicationFormScreen(
                                             token,
                                             ApplicationRequest(
                                                 propertyId = propertyId,
-                                                requestedAmount = loanAmount,
-                                                termYears = years,
-                                                grossAnnualIncome = income,
-                                                existingDebt = debt,
-                                                deposit = depositAmount
+                                                requestedAmount = input.requestedAmount,
+                                                termYears = input.termYears,
+                                                grossAnnualIncome = input.grossAnnualIncome,
+                                                existingDebt = input.existingDebt,
+                                                deposit = input.deposit
                                             )
                                         )
                                         onApplicationCreated(application.applicationId)
