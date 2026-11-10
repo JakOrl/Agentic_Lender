@@ -3,16 +3,23 @@ import AgentCarousel from "../components/agentCarousel";
 import Footer from "../components/footer";
 
 export default function LandingPage() {
-
+    const scroll_down = "< scroll down >"
     return (
         <div >
             
             <div id="landing-page-section-1" className="landing-page-section-1">
                 <div className="scrolling-path">
                     <div className="scrolling-row-sticky">
-                        <div className="tagline-div">
-                            <p className="tagline-main">THERE'S NO SECRET TO {" "}
-                            <span className="tagline-keyword">SPEED.</span></p>
+                        <div className="grid grid-cols-1">
+                            <div className="tagline-div">
+                                <div>
+                                    <p className="tagline-main">THERE'S NO SECRET TO {" "}
+                                    <span className="tagline-keyword">SPEED.</span></p>
+                                </div>
+                                <div className="tagline-marquee">
+                                    <marquee behavior="alternate" direction="left">{scroll_down}</marquee>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>

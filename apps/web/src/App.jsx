@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { BrowserRouter, Routes, Route, NavLink, Navigate, useLocation, Link } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
 import Pipeline from "./pages/Pipeline";
@@ -7,108 +7,10 @@ import LoanDossier from "./pages/LoanDossier";
 import AuditConsole from "./pages/AuditConsole";
 import DecisionAction from "./pages/DecisionAction";
 import LandingPage from "./pages/LandingPage";
-import { useNavigate } from "react-router-dom";
-import { signOut, onAuthStateChanged } from "firebase/auth";
+import { onAuthStateChanged } from "firebase/auth";
 import { auth } from "./firebase";
-
-
-function NavItem({ to, children }) {
-  return to ? (
-    <NavLink
-      to={to}
-      className={({ isActive }) =>
-        `sidebar-link ${isActive ? "sidebar-link-active" : ""}`
-      }
-    >
-      {children}
-    </NavLink>
-  ) : (
-    <span aria-disabled="true" className="sidebar-link-disabled">
-      {children}
-    </span>
-  );
-}
-
-
-function Arrow() {
-  return (
-    <div className="sidebar-arrow-div">
-      <img src="/link-arrow.png" alt="grey arrow" className="sidebar-arrow" />
-    </div>
-  );
-}
-
-
-function LogoutButton() {
-  const navigate = useNavigate();
-
-  const handleLogout = async () => {
-    try {
-      await signOut(auth);
-    } catch (err) {
-      console.error("Sign out failed", err);
-      return;
-    }
-    navigate("/login", { replace: true });
-  };
-
-  return (
-    <button type="button" onClick={handleLogout} className="sidebar-link">
-      log out
-    </button>
-  );
-}
-
-
-function Sidebar() {
-  const { pathname } = useLocation();
-  const [lastId, setLastId] = useState(null);
-
-  useEffect(() => {
-    const m = pathname.match(/^\/(?:loan-dossier|audit-console|decision-action)\/([^/]+)/);
-    if (m) setLastId(m[1]);
-  }, [pathname]);
-
-  if (pathname === "/login" || pathname === "/signup" || pathname === "/landing-page") return null;
-
-  return (
-    <nav className="sidebar-background">
-      <ul>
-
-        <li>
-          <Link to="/landing-page" className="sidebar-logo-title-div">
-            <img src="/house-logo.png" alt="envelope" className="sidebar-logo"/>
-            <p className="sidebar-title">Agentic Lender</p>
-          </Link>
-        </li>
-          
-        <hr className="sidebar-diving-line"/>
-
-        <li className="sidebar-image-div">
-          <img src="/default-avatar-profile-icon.png" alt="default avatar" className="sidebar-image" />
-        </li>
-
-        <hr className="sidebar-diving-line"/>
-
-        <li><NavItem to="/pipeline">Pipeline</NavItem></li>
-        <li><Arrow /></li>
-
-        <li><NavItem to={lastId && `/loan-dossier/${lastId}`}>Loan Dossier</NavItem></li>
-        <li><Arrow /></li>
-
-        <li><NavItem to={lastId && `/audit-console/${lastId}`}>Audit Console</NavItem></li>
-        <li><Arrow /></li>
-
-        <li><NavItem to={lastId && `/decision-action/${lastId}`}>Decision Action</NavItem></li>
-      </ul>
-
-      <hr className="sidebar-diving-line"/>
-
-      <LogoutButton />
-    </nav>
-  );
-}
-
+import ScrollToTop from "./functions/ScrollToTop";
+import Sidebar from "./components/sidebar";
 
 function RequireAuth({ children }) {
   const [user, setUser] = useState(undefined);
@@ -125,6 +27,7 @@ function App() {
     <BrowserRouter>
       <Sidebar />
       <main>
+        <ScrollToTop />
         <Routes>
           <Route path="/landing-page" element={<LandingPage />}></Route>
           <Route path="/login" element={<Login />} />

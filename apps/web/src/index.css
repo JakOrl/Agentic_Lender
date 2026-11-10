@@ -22,18 +22,40 @@
   @apply hover:underline active:scale-95
 }
 
+@keyframes appear {
+  from {
+    opacity: 0;
+    scale: 0.5
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+/* =============================== */
+/* SCROLL ANIMATION                */
+/* =============================== */
+
+.scrolling-row-absolute {
+  animation: appear linear backwards;
+  animation-timeline: view(), view();
+  animation-range: entry 0% cover 9%, exit 0% exit 100%;
+}
+
 @theme {
   --color-mainBlue: #657E8D;
   --color-mainBlueFaded: #657e8dbb;
   --color-offBlack: #080808;
   --color-accentGray: #454C51;
+  --color-fadedAccentGray: #141516;
   --color-alternativeGray: #3b474e7d;
   --color-fadedWhite: #eeeff082;
 }
 
 @layer components {
   :root {
-    @apply text-white text-[19px] my-blue-text-shadow;
+    @apply text-white text-[19px] my-blue-text-shadow accent-white;
   }
 
   body {
@@ -45,11 +67,12 @@
   }
 
   main {
-    @apply pb-10 ml-auto mr-auto justify-center text-center;
+    @apply pb-10 justify-center w-full;
   }
-  
-  main:has(.landing-page-section-1) {
-    @apply w-full pb-0;
+
+  main:has(.landing-page-section-1),
+  main:has(.login-floating-div) {
+    @apply pb-0;
   }
 
   /* =============================== */
@@ -61,7 +84,7 @@
   }
 
   .footer-header {
-    @apply text-[50px] my-gray-text-shadow
+    @apply text-[50px] my-gray-text-shadow cursor-default text-center
       
   }
 
@@ -95,7 +118,7 @@
 
   .landing-page-section-1::before {
     @apply content-[''] absolute inset-0 -z-10
-      bg-[url('/outerspace.gif')] bg-no-repeat bg-cover bg-bottom;
+      bg-[url('gifs/outerspace.gif')] bg-no-repeat bg-cover bg-bottom;
   }
 
   .section-1-transition {
@@ -104,7 +127,7 @@
 
   .section-1-transition::before {
     @apply content-[''] absolute inset-x-0 top-0 h-screen -z-20
-      bg-[url('/outerspace.gif')] bg-no-repeat bg-cover bg-bottom;
+      bg-[url('gifs/outerspace.gif')] bg-no-repeat bg-cover bg-bottom;
     transform: scaleY(-1);
   }
 
@@ -118,11 +141,13 @@
   }
 
   .long-scrolling-path {
-    @apply h-[300vh];
+    @apply h-[200vh];
   }
 
+
+
   .scrolling-row-sticky {
-    @apply sticky top-2 flex items-end gap-3 justify-center;
+    @apply sticky top-2 flex items-end justify-center mt-18;
   }
 
   .scrolling-row-absolute {
@@ -136,7 +161,7 @@
   .logo-title-div,
   .navbar,
   .action-button-div {
-    @apply items-center bg-offBlack white-card-shadow;
+    @apply items-center bg-offBlack white-card-shadow text-center;
   }
 
   .logo-title-div {
@@ -153,7 +178,7 @@
 
   .logo {
     @apply size-10 mr-2 bg-mainBlue
-      mask-[url('/house-logo.png')] mask-no-repeat mask-contain mask-center cursor-crosshair;
+      mask-[url('icons/house-logo.png')] mask-no-repeat mask-contain mask-center cursor-crosshair;
   }
 
   .logo-shadow {
@@ -164,7 +189,8 @@
     @apply pr-1 my-blue-text-shadow hover:underline;
   }
 
-  .action-button-login {
+  .action-button-login,
+  .progressButton {
     @apply bg-mainBlue cursor-pointer active:bg-accentGray
       py-2 px-6 text-center white-card-shadow
       my-black-text-shadow hover:text-shadow-fadedWhite;
@@ -177,15 +203,25 @@
   }
 
   .tagline-div {
-    @apply flex bg-offBlack white-card-shadow pr-3;
+    @apply grid grid-cols-1 bg-offBlack white-card-shadow 
+      w-full max-w-275 min-w-0;
+  }
+
+  .tagline-marquee {
+    @apply w-full min-w-0 overflow-hidden -mt-3.5;
+  }
+
+  .tagline-marquee marquee {
+    @apply w-full text-[13px] text-fadedWhite
+      my-blue-text-shadow;
   }
 
   .tagline-main {
-    @apply text-[74px] ml-3.5 my-blue-text-shadow;
+    @apply text-[74px] ml-3.5 my-0 my-blue-text-shadow
   }
 
   .tagline-keyword {
-    @apply text-[74px] text-mainBlue my-blue-text-shadow;
+    @apply text-[74px] mr-3 text-mainBlue my-blue-text-shadow;
   }
 
   .tagline-features {
@@ -201,8 +237,13 @@
   }
 
   .landing-page-about-section,
-  .landing-page-features-section {
+  .landing-page-features-section,
+  .login-floating-div {
     @apply sticky top-0 grid grid-cols-2 h-screen pt-21 px-2 pb-3 gap-6 mb-20
+  }
+
+  .login-floating-div {
+    @apply pt-5
   }
 
   .about-left {
@@ -219,17 +260,22 @@
   }
 
   .about-right-gif {
-    @apply bg-[url('/swaying-clouds.gif')] bg-no-repeat bg-cover h-full cursor-crosshair white-card-shadow
+    @apply bg-[url('gifs/swaying-clouds.gif')] bg-no-repeat bg-cover h-full cursor-crosshair white-card-shadow
   }
 
   .about-right,
   .features-right,
   .features-left,
+  .login-right,
+  .login-left,
   .agent-card {
     @apply grid grid-cols-1 gap-4 p-10 white-card-shadow
   }
 
-  .feature-card {
+  .feature-card,
+  .input-signup,
+  .input-login,
+  .sidebar-link {
     @apply flex flex-2 text-left gap-5 white-card-shadow items-center p-6 bg-alternativeGray
       inset-shadow-sm inset-shadow-offBlack hover:bg-mainBlueFaded
   }
@@ -240,7 +286,7 @@
   }
 
   .features-left-gif {
-    @apply white-card-shadow bg-[url('/village-model.gif')] bg-no-repeat bg-cover h-full cursor-crosshair
+    @apply white-card-shadow bg-[url('gifs/village-model.gif')] bg-no-repeat bg-cover h-full cursor-crosshair
       bg-position-[0px_36px]
   }
 
@@ -276,16 +322,16 @@
   }
 
   .agent-gif-1 {
-    @apply white-card-shadow bg-[url('/agent-1.gif')] bg-no-repeat bg-center bg-size-[82%] h-full cursor-crosshair
+    @apply white-card-shadow bg-[url('gifs/agent-1.gif')] bg-no-repeat bg-center bg-size-[82%] h-full cursor-crosshair
   }
   .agent-gif-2 {
-    @apply white-card-shadow bg-[url('/agent-2.gif')] bg-no-repeat bg-position-[50%_calc(50%+4px)] bg-size-[90%] h-full cursor-crosshair
+    @apply white-card-shadow bg-[url('gifs/agent-2.gif')] bg-no-repeat bg-position-[50%_calc(50%+4px)] bg-size-[90%] h-full cursor-crosshair
   }
   .agent-gif-3 {
-    @apply white-card-shadow bg-[url('/agent-3.gif')] bg-no-repeat bg-position-[50%_calc(50%+12px)] bg-size-[130%] h-full cursor-crosshair 
+    @apply white-card-shadow bg-[url('gifs/agent-3.gif')] bg-no-repeat bg-position-[50%_calc(50%+12px)] bg-size-[130%] h-full cursor-crosshair 
   }
   .agent-gif-4 {
-    @apply white-card-shadow bg-[url('/agent-4.gif')] bg-no-repeat bg-position-[50%_calc(50%+6px)] bg-size-[71%] h-full cursor-crosshair  
+    @apply white-card-shadow bg-[url('gifs/agent-4.gif')] bg-no-repeat bg-position-[50%_calc(50%+6px)] bg-size-[71%] h-full cursor-crosshair  
   }
 
   .agent-heading-before {
@@ -305,15 +351,13 @@
   h1 {
     @apply text-[80px] mb-2 my-blue-text-shadow;
   }
+  .data-h1 {
+    @apply mb-4
+  }
 
   h2 {
     @apply text-[30px] mt-10 mb-2;
   }
-
-  .subheading {
-    @apply mb-2 mt-0 p-0 text-accentGray;
-  }
-
 
   /* =============================== */
   /* TABLES                          */
@@ -324,36 +368,39 @@
   }
 
   tr {
-    @apply grid 
+    @apply grid blue-card-shadow
   }
   tr:hover td:not(.invisibleRow) {
-    @apply pt-3.5 pb-3.5 bg-mainBlueFaded underline underline-offset-2 text-white;
+    @apply bg-mainBlueFaded underline underline-offset-2 text-white;
   }
   tr:active td:not(.invisibleRow) {
     @apply bg-accentGray;
   }
 
   td:not(.invisibleRow), th {
-    @apply relative border-fadedWhite border-t-2 border-l-2 pr-2 pl-2 pt-1.5 pb-1.5;
+    @apply relative border-fadedWhite border-t border-l pr-2 pl-2 pt-1.5 pb-1.5 
+      bg-fadedAccentGray inset-shadow-sm inset-shadow-offBlack my-gray-text-shadow
+        font-mono text-[19px];
   }
   td:not(.invisibleRow):last-of-type, th:last-of-type {
-    @apply border-r-2;
+    @apply border-r;
   }
+  td:not(.invisibleRow):hover::after,
+  th:hover::after {
+    @apply content-[''] absolute left-0 top-[-5000px] h-[10000px] w-full
+      bg-mainBlueFaded opacity-20 z-10 pointer-events-none;
+  }
+
   tr:last-of-type td, th {
-    @apply border-b-2;
+    @apply border-b;
   }
 
   th {
     @apply border-white hover:bg-accentGray active:text-offBlack;
   }
 
-  td:not(.invisibleRow):hover::after,
-  th:hover::after {
-    @apply content-[''] absolute left-0 top-[-5000px] h-[10000px] w-full bg-mainBlue opacity-20 -z-1;
-  }
-
   .invisibleRow {
-    @apply h-4 bg-offBlack
+    @apply h-2 bg-offBlack
   }
 
   .pipelineRow {
@@ -368,7 +415,7 @@
   /* =============================== */
 
   .sidebar-logo-title-div {
-    @apply grid grid-cols-[auto_1fr] m-4 pb-2 items-end hover:pt-2 hover:pb-4 hover:font-bold;
+    @apply grid grid-cols-[auto_1fr] m-4 mt-10 items-end gap-3 link-effect;
   }
 
   .sidebar-logo {
@@ -376,31 +423,36 @@
   }
 
   .sidebar-title {
-    @apply cursor-pointer text-[18px] m-0 p-0 text-shadow-lg;
+    @apply cursor-pointer text-[20px] m-0 p-0 text-shadow-lg;
   }
 
   .sidebar-link {
-    @apply hover:text-lg link-effect
+    @apply link-effect hover:bg-alternativeGray py-3.5 w-full items-center p-5
+  }
+
+  .sidebar-link-icon {
+    @apply w-6 invert my-gray-drop-shadow
   }
 
   .sidebar-link-active {
-    @apply text-lg underline
+    @apply underline bg-accentGray hover:bg-accentGray
   }
 
   .sidebar-link-disabled {
-    @apply hover:text-lg hover:text-white opacity-40 cursor-not-allowed
+    @apply opacity-40 cursor-not-allowed
+    hover:bg-alternativeGray hover:no-underline hover:text-white active:scale-100;
   }
 
   .sidebar-background {
-    @apply h-full w-1/7 fixed left-0 bg-mainBlue
+    @apply h-full w-1/6 fixed left-0 bg-alternativeGray
   }
 
   .sidebar-image-div {
-    @apply flex justify-center pt-4 pb-4
+    @apply flex justify-center 
   }
 
-  .sidebar-image{
-    @apply size-24 rounded-full object-cover
+  .sidebar-image {
+    @apply size-24 rounded-full object-cover my-gray-drop-shadow mt-1
   }
 
   .sidebar-diving-line {
@@ -420,51 +472,92 @@
   /* =============================== */
 
   .progressButton {
-    @apply border-transparent bg-mainBlue pr-4 pl-4 pt-1.5 pb-1.5 cursor-pointer 
-    hover:text-white hover:font-bold active:bg-accentGray;
+    @apply pr-4 pl-4 pt-1.5 pb-1.5;
   }
 
   /* =============================== */
   /* FORMS                           */
   /* =============================== */
 
-  .input {
-    @apply bg-mainBlue pl-5 pr-5 py-1.5 mt-5
-    grid grid-cols-[auto_6rem_1fr] items-center gap-3;
+  .input-login {
+    @apply grid grid-cols-[auto_6rem_1fr] items-center gap-3 py-4;
+  }
+  .input-signup {
+    @apply grid grid-cols-[auto_6rem_1fr] items-center gap-3 py-4;
   }
 
   .input_image {
-    @apply size-6;
+    @apply size-6 invert my-gray-drop-shadow mr-2;
   }
 
   .input_text {
-    @apply min-w-0 pl-1 pr-4 text-offBlack cursor-text;
+    @apply min-w-0 pl-2 pr-3 py-1 cursor-text my-gray-text-shadow;
+  }
+
+  .input_text:-webkit-autofill,
+  .input_text:-webkit-autofill:hover,
+  .input_text:-webkit-autofill:focus,
+  .input_text:-webkit-autofill:active {
+    -webkit-text-fill-color: white;
+    caret-color: white;
+    transition: background-color 600000s 0s, color 600000s 0s;
   }
 
   .input_label {
-    @apply pl-1 pr-4 text-offBlack cursor-text
+    @apply pl-1 cursor-text py-1
   }
 
   .login_signup_switch {
-    @apply text-xs text-mainBlue underline cursor-pointer hover:text-white mt-1.5
+    @apply flex gap-2.5 justify-center white-card-shadow
   }
+
+  .login-gif {
+    @apply white-card-shadow bg-[url('gifs/treehouse.gif')] bg-no-repeat bg-cover h-full cursor-crosshair bg-center
+  }
+  .signup-gif {
+    @apply white-card-shadow bg-[url('gifs/rain-shelter.gif')] bg-no-repeat bg-cover h-full cursor-crosshair bg-center
+  }
+  /* =============================== */
+  /* RADIO                           */
+  /* =============================== */
 
   .radio {
-    @apply mr-1.5 cursor-pointer
+    @apply hidden
+  }
+  .radio_text {
+    @apply relative cursor-pointer py-[0.5em] px-[1em] bg-alternativeGray 
+      blue-card-shadow inset-shadow-sm inset-shadow-offBlack
+  }
+  .radio-div {
+    @apply flex mt-4 
   }
 
-  .radio_text {
-    @apply cursor-pointer
+  input[type="radio"]:checked + .radio_text {
+    @apply border-y-accentGray white-card-shadow bg-mainBlueFaded text-shadow-fadedWhite
   }
+
 
   /* =============================== */
   /* DATA                            */
   /* =============================== */
 
+  .progress-bar-div {
+    @apply white-card-shadow py-3 px-2 mb-5
+  }
+
   progress {
-  @apply w-full h-5 overflow-hidden appearance-none border-none mb-5 bg-accentGray text-mainBlueFaded
-    [&::-webkit-progress-bar]:bg-accentGray
-    [&::-webkit-progress-value]:bg-mainBlueFaded
-    [&::-moz-progress-bar]:bg-mainBlueFaded;
-}
+    @apply w-full h-5 overflow-hidden appearance-none border-none bg-accentGray text-mainBlueFaded
+      [&::-webkit-progress-bar]:bg-accentGray
+      [&::-webkit-progress-value]:bg-mainBlueFaded
+      [&::-moz-progress-bar]:bg-mainBlueFaded;
+  }
+
+  /* =============================== */
+  /* PIPELINE                        */
+  /* =============================== */
+
+  .data-page {
+    @apply w-full pr-4;
+      padding-left: calc(100vw / 6 + 1rem); 
+  }
 }

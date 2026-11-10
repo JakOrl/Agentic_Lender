@@ -45,52 +45,64 @@ export default function Login() {
 
   return (
     <div>
-      <h1>Login</h1>
+      <div className="long-scrolling-path">
+        <div className="login-floating-div">
+          <div className="login-left">
+            <h1>Login</h1>
 
-      <form className="landing_inputs" id="login-form" onSubmit={handleSubmit}>
-        <div className="input">
-          <img src="/email.png" alt="envelope" className="input_image"/>
-          <label htmlFor="login-email" className="input_label">Email</label>
-          <input 
-            id="login-email"
-            type="email" 
-            className="input_text"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-          />
+            <form className="landing_inputs" id="login-form" onSubmit={handleSubmit}>
+              <div className="input-login">
+                <img src="icons/email.png" alt="envelope" className="input_image"/>
+                <label htmlFor="login-email" className="input_label">Email</label>
+                <input 
+                  id="login-email"
+                  type="email" 
+                  className="input_text"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                />
+              </div>
+
+              <div className="input-login">
+                <img src="icons/password.png" alt="padlock" className="input_image"/>
+                <label htmlFor="login-password" className="input_label">Password</label>
+                <input 
+                  id="login-password"
+                  type="password" 
+                  className="input_text" 
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                />
+              </div>
+
+              {error && <p role="alert" style={{ color: "crimson"}}>{error}</p>}
+              {message && <p>{message}</p>}
+
+              <div className="mt-6">
+                <button type="submit" className="action-button-login" disabled={loading}>
+                  {loading ? "Logging in..." : "Login"}
+                </button>
+              </div>
+            </form>
+          
+            <div className="navbar"> 
+              <a href="#" className="navbar-item" onClick={handleForgot}>
+                Forgot Password?
+              </a>
+              <Link to="/signup" className="navbar-item">Create an account?</Link>
+              <Link to="/landing-page" className="navbar-item">Go back home?</Link>
+            </div>
+
+          </div>
+
+          <div className="login-right">
+            <div className="login-gif"></div>
+          </div>
         </div>
-
-        <div className="input">
-          <img src="/password.png" alt="padlock" className="input_image"/>
-          <label htmlFor="login-password" className="input_label">Password</label>
-          <input 
-            id="login-password"
-            type="password" 
-            className="input_text" 
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-          />
-        </div>
-
-        <a href="#" className="login_signup_switch" onClick={handleForgot}>
-          Forgot Password?
-        </a>
-
-        {error && <p role="alert" style={{ color: "crimson"}}>{error}</p>}
-        {message && <p>{message}</p>}
-
-        <div className="mt-6">
-          <button type="submit" className="progressButton" disabled={loading}>
-            {loading ? "Signing in..." : "Sign In"}
-          </button>
-        </div>
-      </form>
-    
-      <div>
-        <Link to="/signup" className="login_signup_switch">Create an account</Link>
       </div>
+      
 
       <Footer />
     </div>
