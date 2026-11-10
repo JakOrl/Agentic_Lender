@@ -1,0 +1,22 @@
+{
+  "schemaVersion": "1.0.0",
+  "requestId": "stress-request-synthetic-001",
+  "applicationId": "app_synthetic_001",
+  "scenarioApr": 6,
+  "property": {
+    "propertyId": "prop_synthetic_001",
+    "county": "Cork",
+    "sizeSqm": 112,
+    "bedrooms": 3,
+    "propertyType": "house",
+    "berRating": "B2",
+    "askingPrice": 410000
+  },
+  "application": {
+    "requestedAmount": 328000,
+    "termYears": 30,
+    "grossAnnualIncome": 96000,
+    "existingDebt": 350,
+    "deposit": 82000
+  }
+}

@@ -40,10 +40,27 @@ class Week2ApiTests(unittest.TestCase):
                 strategy = response.json["agentReport"]["underwritingStrategist"]
                 self.assertEqual(strategy["greenMortgageEligibleProvisional"], eligible)
                 self.assertEqual(strategy["proposedGreenDiscountBasisPoints"], 25 if eligible else 0)
+                self.assertEqual(strategy["baselineApr"], 4.0)
+                self.assertEqual(strategy["illustrativeDiscountedApr"], 3.75 if eligible else 4.0)
+                self.assertTrue(strategy["aprIsIllustrative"])
                 self.assertFalse(strategy["greenDiscountApplied"])
                 self.assertIn("B3 or better", strategy["greenMortgagePolicyNote"])
                 self.assertTrue(response.json["committeeDecision"]["humanReviewRequired"])
                 self.assertIn("ber_verification", [c["type"] for c in response.json["committeeDecision"]["conditions"]])
+
+    def test_invalid_or_missing_ber_never_returns_a_green_apr_proposal(self):
+        for rating in (None, "", "Unknown", "b3", " B3 ", True, []):
+            payload = deepcopy(self.payload)
+            if rating is None:
+                del payload["property"]["berRating"]
+            else:
+                payload["property"]["berRating"] = rating
+            with self.subTest(rating=rating):
+                response = self.client.post("/valuate", json=payload)
+                self.assertEqual(response.status_code, 422)
+                self.assertEqual(response.json["error"], "invalid_contract_fields")
+                self.assertNotIn("agentReport", response.json)
+                self.assertNotIn("valuation", response.json)
 
     def test_real_model_returns_all_three_advisory_decisions(self):
         cases = (({}, "Approve"), ({"deposit": 0}, "Conditionally_Approve"),
@@ -60,9 +77,12 @@ class Week2ApiTests(unittest.TestCase):
                 self.assertEqual(body["agentReport"]["underwritingStrategist"]["recommendation"], expected)
                 self.assertTrue(body["committeeDecision"]["humanReviewRequired"])
                 self.assertFalse(body["agentReport"]["underwritingStrategist"]["greenDiscountApplied"])
-                self.assertEqual(body["agentReport"]["marketResearcher"]["evidenceStatus"], "placeholder_not_sourced")
-                self.assertFalse(body["agentReport"]["marketResearcher"]["baseRateAvailable"])
-                self.assertEqual(body["workflowVersion"], "python-components-1.1.0")
+                self.assertEqual(body["agentReport"]["underwritingStrategist"]["baselineApr"], 4.0)
+                self.assertEqual(body["agentReport"]["underwritingStrategist"]["illustrativeDiscountedApr"], 3.75)
+                self.assertTrue(body["agentReport"]["underwritingStrategist"]["aprIsIllustrative"])
+                self.assertFalse(body["agentReport"]["marketResearcher"]["usedForPricing"])
+                self.assertEqual(body["agentReport"]["marketResearcher"]["mortgageBenchmarkTrend"], "not_researched")
+                self.assertEqual(body["workflowVersion"], "python-components-1.3.0")
                 if expected == "Conditionally_Approve":
                     self.assertEqual(body["agentReport"]["underwritingStrategist"]["fundingGap"], 82000)
                     self.assertIn("funding_gap", [c["type"] for c in body["committeeDecision"]["conditions"]])
