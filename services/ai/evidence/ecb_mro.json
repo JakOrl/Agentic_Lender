@@ -1,0 +1,11 @@
+{
+  "sourceName": "European Central Bank",
+  "sourceUrl": "https://data.ecb.europa.eu/data/datasets/FM/FM.B.U2.EUR.4F.KR.MRR_FR.LEV",
+  "seriesKey": "FM.B.U2.EUR.4F.KR.MRR_FR.LEV",
+  "rateType": "ECB main refinancing operations",
+  "unit": "percent per annum",
+  "centralBankBaseRate": 2.65,
+  "effectiveDate": "2026-09-16",
+  "retrievedDate": "2026-11-09",
+  "dataUrl": "https://data-api.ecb.europa.eu/service/data/FM/B.U2.EUR.4F.KR.MRR_FR.LEV?format=csvdata&lastNObservations=1&endPeriod=2026-11-09"
+}

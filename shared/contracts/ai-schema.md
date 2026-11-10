@@ -98,6 +98,37 @@ Each section carries structured metrics, a recommendation/summary, visible
 assumptions and/or risk flags. Missing or failed evidence must remain visible;
 Core must never treat an absent report as approval.
 
+### Market evidence fields (AI-06)
+
+In model mode, `agentReport.marketResearcher` reads `evidence/ecb_mro.json`.
+The fixed source is the ECB main refinancing operations series
+`FM.B.U2.EUR.4F.KR.MRR_FR.LEV`, in percent per annum. A separate explicit
+refresh command fetches it; valuation requests do not access the network.
+
+| Field | Meaning |
+|---|---|
+| `centralBankBaseRate` | ECB MRO percentage; historical value retained when stale; 0 sentinel when missing/invalid |
+| `baseRateAvailable` | True only for valid evidence checked within the seven-day project window |
+| `sourceName`, `sourceUrl`, `dataUrl` | Publisher, official series page and exact dated API request used for the snapshot |
+| `seriesKey`, `rateType`, `unit` | Named series and `percent per annum`; a policy rate, separate from mortgage APR |
+| `effectiveDate` | YYYY-MM-DD when the rate took effect |
+| `retrievedDate` | YYYY-MM-DD of the last successful source fetch, in UTC; unchanged by valuation requests |
+| `evidenceAgeDays`, `maxEvidenceAgeDays` | Days since that fetch (null if unavailable), and freshness limit of 7 |
+| `evidenceStatus` | `fresh`, `stale`, `missing` or `invalid` |
+| `usedForPricing` | Always false; the illustrative repayment/APR assumptions remain unchanged |
+| `mortgageBenchmarkTrend` | `not_researched`; no mortgage trend is inferred from this single policy series |
+
+For example, 2.65% effective 2026-09-16 and retrieved 2026-11-09 is fresh on
+2026-11-09 through 2026-11-16. On 2026-11-17 it is stale: the value and provenance
+are retained, availability becomes false, and `summary`/`riskFlags` request a
+refresh. Missing or invalid evidence has no claimed source or retrieval date.
+A genuine sourced zero is distinguishable through the availability/status flags.
+
+Invalid, missing or stale evidence does not stop a valuation. The warning is
+also included in the strategist's risk flags, and human review is always required.
+No request-supplied rate/source overrides are accepted. Refresh failures preserve
+the previous snapshot and its original date. The synthetic fixture is unchanged.
+
 ### Provisional Green Mortgage fields (GRN-03)
 
 In model mode, `agentReport.underwritingStrategist` contains:
@@ -171,8 +202,8 @@ market evidence remain flagged, and BER discounts remain unapplied.
 - Request identifiers are nonempty strings up to 128 characters. Required property strings: county, house/apartment `propertyType`, BER grade from the accepted list in `api-contract.md`; unrecognised values are rejected. Numeric validation follows Core: finite positive floor area and asking price; finite whole bedrooms, 0 or more. Training filters do not impose API ceilings. Inputs outside the saved model's original training filters carry a limitation.
 - Application validation follows Core: finite positive loan and gross annual income; finite positive whole-year term; finite nonnegative monthly debt and deposit. No additional prototype ceilings apply. Boolean, string and nonfinite numeric values are invalid; supported county is checked against the model. If derived calculations cannot be represented as finite JSON numbers, the service returns 503 without a report.
 - Optional `netMonthlyIncome` and `monthlyLivingCosts`: finite nonnegative EUR/month; net cannot exceed gross monthly income. Unknown fields are discarded. Use pseudonymous IDs, never identity/documents.
-- Model output adds `requestId`, `workflowVersion` and ordered `workflowTrace`. GRN-03 uses `workflowVersion: "python-components-1.2.0"`; schema version 1.0.0 and existing response field types are unchanged. Valuation adds `confidenceScoreAvailable`, `nominalIntervalCoverage` and `intervalMethod`. The interval is a separate-calibration residual range, not per-property confidence.
+- Model output adds `requestId`, `workflowVersion` and ordered `workflowTrace`. AI-06 uses `workflowVersion: "python-components-1.3.0"`; schema version 1.0.0 and existing response field types are unchanged. Valuation adds `confidenceScoreAvailable`, `nominalIntervalCoverage` and `intervalMethod`. The interval is a separate-calibration residual range, not per-property confidence.
 - Existing `verifiedLtv` is an unverified model-based ratio. `withinRegulatoryCap: false` with `regulatoryCheckPerformed: false` means eligibility was not established. `withinPrototypeIncomeCap` records the local heuristic separately. Affordability adds assumption, deposit/funding and stressed-ratio fields.
-- Zero `centralBankBaseRate` and `approvalLikelihood` are unavailable sentinels with `baseRateAvailable: false` and `approvalLikelihoodAvailable: false`. Market `evidenceStatus` is `placeholder_not_sourced`; no sourced rates are claimed. Clients must preserve flags and limitations.
+- `centralBankBaseRate` availability and freshness follow AI-06 above; missing/invalid evidence uses a zero sentinel. `approvalLikelihood` remains an unavailable zero sentinel with `approvalLikelihoodAvailable: false`. Clients must preserve flags and limitations.
 - Strategy includes `fundingGap` and the GRN-03 fields above. The agreed cutoff is B3 or better (A1, A2, A3, B1, B2, B3). The normal and adjusted APRs are illustrative proposals; eligibility still requires BER proof verification. `greenDiscountApplied` stays false and a `ber_verification` condition is returned. Core/underwriter final APR application remains GRN-04 work. All decisions are advisory with `humanReviewRequired: true`.
 - Core persistence/status integration passed isolated local real-model checks on 5 November 2026. Core performs the writes and state transition; AI does not update application state. Existing names/types and schema version 1.0.0 are retained. Review any later contract changes with the Core owner before merge.

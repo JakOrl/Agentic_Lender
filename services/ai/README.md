@@ -5,11 +5,12 @@
 - `valuation_model.py` cleans the data and trains the original baseline.
 - `service_model.py` trains and loads the house/apartment model, producing an estimate, calibrated range, version, asking-price comparison and model-based LTV.
 - `committee.py` validates Core inputs and combines affordability, valuation, market and underwriting results.
+- `market_evidence.py` reads and explicitly refreshes the dated ECB evidence in `evidence/ecb_mro.json`.
 - `tests/` checks the models, calculations, API and failure handling; `reports/` stores evaluation results.
 
 Data comes from the [Ireland House Properties Dataset 2024](https://www.kaggle.com/datasets/adnankhalid007/ireland-house-properties-dataset-2024), with its publisher licence recorded as MIT. Inputs are county, floor area, bedrooms, property type and BER; the target is advertised price. `data/DATA_PROFILE.md` records cleaning and provenance. The two trained models are included in Git so a fresh clone can run the service and tests. Raw training data and Python environments stay local.
 
-Affordability uses illustrative prototype rules. Market evidence is unavailable. Every recommendation requires human review; Core owns database writes and application status changes.
+Affordability uses illustrative prototype rules. The market section reports cached ECB evidence and its freshness. Every recommendation requires human review; Core owns database writes and application status changes.
 
 ## Sprint 1
 
@@ -30,8 +31,8 @@ The 9 November 2026 follow-up adds all three advisory outcomes:
 - `Approve`: those prototype checks pass with no case-specific follow-up.
 
 `Approve` is a positive prototype recommendation. Net income and living costs
-still use the flagged illustrative defaults when absent, and market evidence
-remains explicitly unavailable. Every outcome keeps `humanReviewRequired: true`
+still use the flagged illustrative defaults when absent, and missing or stale
+market evidence stays visible. Every outcome keeps `humanReviewRequired: true`
 and the income, professional valuation, market, BER-proof and underwriter
 verification conditions. That follow-up passed 49 tests, including all three
 outcomes through the real-model API. It was added after Sprint 1.
@@ -117,7 +118,57 @@ compound the discount. Extra client APR/proof/application flags are discarded.
 The three-outcome recommendation rules are unchanged, including for declined
 applications that have an eligible BER.
 
-The full suite now has **52 tests**. To try the examples, use the valuation
+GRN-03 was verified with **52 tests**. To try the examples, use the valuation
 commands above with `berRating` set to `B3` and then `C1`. Invalid or missing BER
 returns 422 without a proposal. See [UC-EP5](../../docs/use_cases/UC-EP5-Green.md)
 for the AI flow and tests. The stress-test endpoint is separate pending work.
+
+## Sprint 2: market evidence (AI-06)
+
+`POST /valuate` includes the ECB main refinancing operations rate in
+`agentReport.marketResearcher`, with its source URL, series, unit, effective
+date and retrieval date. The bundled snapshot was fetched from the
+[official ECB series](https://data.ecb.europa.eu/data/datasets/FM/FM.B.U2.EUR.4F.KR.MRR_FR.LEV).
+It records 2.65% effective 16 September 2026, checked on 9 November 2026.
+
+From `services/ai`, refresh it using the prepared environment:
+
+```bash
+.venv/bin/python -B market_evidence.py --refresh
+```
+
+Windows PowerShell:
+
+```powershell
+.\.venv\Scripts\python.exe -B market_evidence.py --refresh
+```
+
+Without `--refresh`, the command only prints the cached report. Exit code 0
+means fresh evidence; 1 means stale/missing/invalid evidence or a failed refresh.
+The refresh uses the [ECB CSV API](https://data.ecb.europa.eu/help/api/data-examples)
+with a ten-second timeout, one observation and an end date of today in UTC.
+It validates the series, units, value and dates before atomically replacing
+the snapshot. A failed download or invalid response preserves the old file.
+
+| `evidenceStatus` | Meaning |
+|---|---|
+| `fresh` | Valid evidence checked no more than seven calendar days ago; `baseRateAvailable: true` |
+| `stale` | Last check was more than seven days ago; historical value/source/dates retained, `baseRateAvailable: false` and refresh warning |
+| `missing` | No snapshot; rate unavailable, with a zero numeric sentinel and blank source/dates |
+| `invalid` | Unreadable data, wrong source/units, invalid value or future/inconsistent dates; rate unavailable with a warning |
+
+The seven-day window is a project policy, not an ECB requirement. It measures
+the last successful source check, not the date the rate changed. Reading a
+valuation never refreshes the timestamp or makes an outbound request. An
+offline clone therefore still values properties and clearly flags old evidence.
+
+`usedForPricing: false` identifies the ECB rate as market context. The 4%/6%
+repayment assumptions, GRN-03 APR proposal, model and recommendation rules stay
+unchanged. `mortgageBenchmarkTrend` remains `not_researched`; a central bank
+policy rate alone does not establish a mortgage-market trend. Core should
+preserve the source, dates, status and warning when displaying the report.
+
+The full suite has **71 tests**, including fresh, stale, missing and invalid
+evidence, zero/negative values, failed refreshes, preserved snapshots and the
+real-model API with no outbound requests. Success/failure examples are in
+`tests/test_market_evidence.py`. Wireframe: n/a; the flow is a backend component.

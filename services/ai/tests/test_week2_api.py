@@ -80,9 +80,9 @@ class Week2ApiTests(unittest.TestCase):
                 self.assertEqual(body["agentReport"]["underwritingStrategist"]["baselineApr"], 4.0)
                 self.assertEqual(body["agentReport"]["underwritingStrategist"]["illustrativeDiscountedApr"], 3.75)
                 self.assertTrue(body["agentReport"]["underwritingStrategist"]["aprIsIllustrative"])
-                self.assertEqual(body["agentReport"]["marketResearcher"]["evidenceStatus"], "placeholder_not_sourced")
-                self.assertFalse(body["agentReport"]["marketResearcher"]["baseRateAvailable"])
-                self.assertEqual(body["workflowVersion"], "python-components-1.2.0")
+                self.assertFalse(body["agentReport"]["marketResearcher"]["usedForPricing"])
+                self.assertEqual(body["agentReport"]["marketResearcher"]["mortgageBenchmarkTrend"], "not_researched")
+                self.assertEqual(body["workflowVersion"], "python-components-1.3.0")
                 if expected == "Conditionally_Approve":
                     self.assertEqual(body["agentReport"]["underwritingStrategist"]["fundingGap"], 82000)
                     self.assertIn("funding_gap", [c["type"] for c in body["committeeDecision"]["conditions"]])

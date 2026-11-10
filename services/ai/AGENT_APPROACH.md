@@ -6,6 +6,12 @@ affordability, valuation, an explicit market placeholder and underwriting.
 The numerical calculations remain independently testable and the recommendation
 always requires human review. There are no LLM calls or live agent framework.
 
+**AI-06 follow-up, 9 November 2026:** `market_evidence.py` now refreshes an
+official ECB rate into a dated local snapshot. The market component reads it
+without outbound valuation calls and reports fresh/stale/missing/invalid states.
+This adds sourced context while the pricing assumptions and human decision
+boundary stay unchanged. See [the AI-06 guide](README.md#sprint-2-market-evidence-ai-06).
+
 The original Sprint 1 AI guide permits plain Python first and framework adoption
 in Sprint 2. Its AI-06 market-evidence work and later provider integration remain
 separate from this Sprint 1 report shape. Generic `house`/`apartment` inputs are

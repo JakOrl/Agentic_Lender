@@ -3,6 +3,7 @@ import json
 import math
 from uuid import uuid4
 
+from market_evidence import market_evidence_report
 from service_model import InvalidInput
 from valuation_model import BERS, input_limitations, validate_property_numbers
 
@@ -93,13 +94,6 @@ def affordability_check(a):
                             "existingDebt is monthly debt service; absent net income uses 65% of gross, living costs EUR 1500"]}
 
 
-def market_placeholder():
-    return {"centralBankBaseRate": 0.0, "baseRateAvailable": False, "mortgageBenchmarkTrend": "not_researched",
-            "effectiveDate": "", "retrievedDate": "", "sourceUrl": "", "evidenceStatus": "placeholder_not_sourced",
-            "recommendation": "Conditionally_Approve", "summary": "No current market evidence supplied",
-            "riskFlags": ["Zero base rate is an unavailable sentinel, not a sourced market rate"]}
-
-
 def underwriting(payload, affordability, valuation, market):
     p, a = payload["property"], payload["application"]
     declined = affordability["recommendation"] == "Decline" or valuation["verifiedLtv"] > 0.9
@@ -127,7 +121,7 @@ def underwriting(payload, affordability, valuation, market):
     conditions = [{"type": name, "description": description} for name, description in (
         ("income_and_liabilities", "Verify income, debt service and living costs"),
         ("professional_valuation", "Obtain an independent current property valuation"),
-        ("market_evidence", "Obtain dated current market evidence"),
+        ("market_evidence", "Review the dated market source and refresh missing, invalid or stale evidence"),
         ("ber_verification", "Core/the underwriter must verify the BER certificate reference and provisional eligibility before applying any discount"),
         ("underwriter_signoff", "Only an authorised human underwriter makes the final decision"))] + followups
     if declined and gap > 0.01:
@@ -150,7 +144,7 @@ def build_report(payload, valuer):
     p, a = payload["property"], payload["application"]
     affordability = affordability_check(a)
     value = valuer.evaluate(p, a["requestedAmount"])
-    market = market_placeholder()
+    market = market_evidence_report()
     strategist, decision = underwriting(payload, affordability, value, market)
     now, token = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"), uuid4().hex
     valuation = {**value, "valuationId": "val_" + token, "propertyId": p["propertyId"], "createdAt": now}
@@ -162,7 +156,7 @@ def build_report(payload, valuer):
                 "agentReport": {"reportId": "rep_" + token, "applicationId": payload["applicationId"], "createdAt": now,
                                 "affordability": affordability, "valuation": detail, "marketResearcher": market, "underwritingStrategist": strategist},
                 "committeeDecision": {**decision, "decisionId": "dec_" + token, "applicationId": payload["applicationId"], "createdAt": now},
-                "workflowVersion": "python-components-1.2.0", "workflowTrace": ["affordability", "valuation", "marketResearcher", "underwritingStrategist"],
+                "workflowVersion": "python-components-1.3.0", "workflowTrace": ["affordability", "valuation", "marketResearcher", "underwritingStrategist"],
                 "disclaimer": "Coursework prototype: listing-price proxy and illustrative rules; no appraisal, regulatory determination or lending offer"}
     json.dumps(response, allow_nan=False)
     return response

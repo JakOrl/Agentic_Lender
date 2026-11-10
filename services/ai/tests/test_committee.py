@@ -6,7 +6,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from committee import affordability_check, build_report, market_placeholder, monthly_repayment, underwriting, validate_input
+from committee import affordability_check, build_report, monthly_repayment, underwriting, validate_input
+from market_evidence import market_evidence_report
 from service_model import InvalidInput, ServiceValuer
 
 
@@ -43,7 +44,7 @@ class CommitteeTests(unittest.TestCase):
             self.assertIn(body["committeeDecision"]["decision"], {"Approve", "Conditionally_Approve"})
             self.assertTrue(body["committeeDecision"]["humanReviewRequired"])
             self.assertEqual(len(body["workflowTrace"]), 4)
-            self.assertEqual(body["agentReport"]["marketResearcher"]["evidenceStatus"], "placeholder_not_sourced")
+            self.assertFalse(body["agentReport"]["marketResearcher"]["usedForPricing"])
             strategy = body["agentReport"]["underwritingStrategist"]
             eligible = rating in {"A1", "A2", "A3", "B1", "B2", "B3"}
             self.assertEqual(strategy["greenMortgageEligibleProvisional"], eligible)
@@ -125,7 +126,7 @@ class RecommendationPolicyTests(unittest.TestCase):
     def recommend(self, payload=None, valuation=None):
         payload = validate_input(payload or self.payload)
         return underwriting(payload, affordability_check(payload["application"]),
-                            valuation or self.valuation, market_placeholder())
+                            valuation or self.valuation, market_evidence_report(ROOT / "evidence/nonexistent.json"))
 
     def test_approve_remains_advisory_with_missing_evidence_visible(self):
         strategy, decision = self.recommend()
@@ -136,7 +137,7 @@ class RecommendationPolicyTests(unittest.TestCase):
         self.assertEqual({c["type"] for c in decision["conditions"]},
                          {"income_and_liabilities", "professional_valuation", "market_evidence",
                           "ber_verification", "underwriter_signoff"})
-        self.assertIn("Zero base rate is an unavailable sentinel, not a sourced market rate", strategy["riskFlags"])
+        self.assertTrue(any("missing" in flag for flag in strategy["riskFlags"]))
         self.assertFalse(strategy["approvalLikelihoodAvailable"])
         self.assertFalse(strategy["greenDiscountApplied"])
 

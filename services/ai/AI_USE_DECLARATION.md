@@ -23,6 +23,7 @@ changes automatically.
 | 5-6 November | Local model recovery and rebuild, test and integration checks, teammate helper, model pack and setup instructions. |
 | 6 November | Documentation corrections and consolidation of this record. |
 | 9 November | Assisted with the preparation of the trained-model commit, AI documentation and setup updates, the three-outcome recommendation policy, and GRN-03 provisional APR calculations, tests and use cases. |
+| 9 November, AI-06 | Codex generated the ECB evidence module, refresh command, tests and documentation, and ran source-fetch and local verification checks under Adam's direction. |
 
 The 13-23 October records identify `gpt-6.1-sol`; an exact model identifier was
 not recorded for the later sessions. Metrics and test results come from actual

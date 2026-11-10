@@ -4,7 +4,7 @@
 |---|---|
 | **Feature** | EP4 AI Valuation and Committee |
 | **Owner** | Adam O'Neill |
-| **Stories covered** | AI-01, AI-02, AI-03, AI-04, AI-05, AI-07, AI-08, plus GRN-01 eligibility and the GRN-03 provisional APR result |
+| **Stories covered** | AI-01, AI-02, AI-03, AI-04, AI-05, AI-06, AI-07, AI-08, plus GRN-01 eligibility and the GRN-03 provisional APR result |
 | **Primary actor** | AL-Core (system), acting for the borrower |
 | **Other actors** | Underwriter (reads the result in Sprint 2), Borrower (starts the request through Mobile) |
 | **Wireframe** | Not applicable. The AI Engine is a backend service with no screens |
@@ -29,7 +29,7 @@ Core sends `POST /valuate` after a borrower asks for their application to be val
 2. The AI Engine checks every field is present and of the right type. **(AI-02)**
 3. **Affordability agent.** Works out the monthly repayment at an illustrative 4% rate and a stressed 6% rate, the loan-to-income multiple, the stressed debt-to-income ratio and the monthly surplus. It raises risk flags for a loan above 4 times income, a stressed debt ratio above 40%, a negative surplus, or a deposit below 10%. **(AI-04)**
 4. **Valuation agent.** The trained model estimates the property's value with a calibrated price range and its model version, compares the estimate with the asking price, and works out the loan-to-value. It flags the property as overvalued if the asking price is more than 10% above the estimate. **(AI-03, AI-05)**
-5. **Market researcher agent.** Returns a placeholder, clearly marked as "not sourced", because no live market data is connected in Sprint 1.
+5. **Market researcher agent.** Reads the saved ECB main refinancing rate with its source, effective date and last-check date. Marks it fresh, stale, missing or invalid and includes warnings. It uses no application data in the separate refresh request. The ECB rate is market context; repayment APRs stay illustrative. **(AI-06)**
 6. **Underwriting strategist agent.** Combines the three results, works out any funding gap, and records whether the BER provisionally qualifies for the Green Mortgage discount. It returns the illustrative normal APR, proposed discount and adjusted APR, with `aprIsIllustrative: true` and `greenDiscountApplied: false`. See [UC-EP5](UC-EP5-Green.md). **(AI-07, GRN-01, GRN-03)**
 7. The committee recommends Decline if affordability fails or model-based loan-to-value is above 90%. Otherwise it recommends Conditionally Approve if affordability risk flags, a funding gap, an asking price more than 10% above the estimate, or inputs outside the training filters need follow-up. With none of those issues, it recommends Approve. All three retain human verification conditions and a short reasoning summary. See [the recommendation rule](../../services/ai/README.md#recommendation-rule-ai-07). **(AI-07)**
 8. The AI Engine returns one response holding the valuation, one agent report with all four sections, and the committee decision, marked as needing human review. **(AI-08)**
@@ -44,6 +44,7 @@ Core sends `POST /valuate` after a borrower asks for their application to be val
 | 1 | The request is larger than 64 KB | Returns 413 |
 | 2 | A field is missing, the wrong type, or not a supported value (for example an unknown county or BER) | Returns 422 with the reason. No valuation is produced |
 | 4 | The model file is missing or can't be loaded | Returns 503. No valuation is produced |
+| 5 | Evidence is missing, unreadable or last checked more than seven days ago | Returns the valuation with an explicit missing/invalid/stale market status and warning; does not invent fresh evidence |
 | 3 to 8 | Any calculation fails | Returns 503. A partial report is never returned |
 | Any | The AI Engine returns an error | Core returns 502 to the borrower and leaves the application `Applied` |
 
@@ -58,7 +59,7 @@ Core sends `POST /valuate` after a borrower asks for their application to be val
 - `Approve` means the prototype financial checks pass, including any flagged assumptions. Income, valuation, market evidence and BER proof still need human verification; missing market data remains explicitly unavailable.
 - The AI Engine never writes to the database or changes an application's status. Core does both.
 - No personal details are sent to or stored by the AI Engine.
-- Missing evidence is always shown as missing, never filled in. For example, `baseRateAvailable: false` identifies the market rate as unavailable; the numeric zero is a placeholder.
+- Missing/invalid market evidence is marked unavailable with a numeric zero sentinel. Stale evidence retains its historical value, source and dates with `baseRateAvailable: false` and a warning. A successfully checked source stays fresh for seven calendar days, based on retrieval date rather than rate-change date. Valuation requests never alter that date or fetch external data.
 - **Green Mortgage rule (GRN-01, GRN-03):** B3 or better qualifies: A1, A2, A3, B1, B2 and B3. The AI proposes 25 basis points for those grades and zero for C1 through G. The normal APR is the illustrative 4.00% used for the base repayment; the adjusted proposal is 3.75% when eligible, otherwise 4.00%. Eligibility remains provisional until Core/the underwriter verifies BER proof; `greenDiscountApplied` stays false and repayments remain unchanged. Core owns final APR application. At Sprint 1 close the cutoff was still unagreed; the B3 change was implemented on 2 November and merged on 6 November 2026.
 - The two trained models are included in Git. Raw training data and Python environments stay local. **(AI-01)**
 
@@ -67,10 +68,11 @@ Core sends `POST /valuate` after a borrower asks for their application to be val
 - **Data and model:** see `services/ai/data/DATA_PROFILE.md` for the dataset record and cleaning steps, and `services/ai/MODEL_CARD.md` for the model, its accuracy (average error about €124k) and its limits.
 - **Agents:** see `services/ai/AGENT_APPROACH.md` and `docs/architecture/ai-engine.md`.
 - **Contract:** see `shared/contracts/ai-schema.md` for the full request and response format.
+- **AI-06 design:** explicit official ECB fetch -> validate and atomically save `evidence/ecb_mro.json` -> read and check freshness during `/valuate` -> include source/status/warnings in the grouped report. Refresh failures preserve the last valid snapshot. See [the market evidence guide](../../services/ai/README.md#sprint-2-market-evidence-ai-06).
 
 ## Test cases
 
-Covered by 52 automated tests in `services/ai/tests`. From `services/ai`, use the
+Covered by 71 automated tests in `services/ai/tests`. From `services/ai`, use the
 prepared environment's Python with `-B -m unittest discover -s tests -v`.
 Windows/macOS setup and a real-model HTTP request example are in
 [the AI README](../../services/ai/README.md#run).
@@ -87,6 +89,7 @@ Windows/macOS setup and a real-model HTTP request example are in
 | TC-AI-08 | AI-02 | A missing or broken model returns 503, never a fake result |
 | TC-AI-09 | GRN-01, GRN-03 | All BER grades, normal/adjusted APRs, invalid grades, repeated requests and unchanged repayments/application input; the discount is never applied |
 | TC-AI-10 | COR-05 | Core's 12 valuation tests cover how Core handles each AI success and failure |
+| TC-AI-11 | AI-06 | Source/date and fresh/stale/missing/invalid cases; freshness boundary; official CSV validation; failed refresh preserves old data; offline valuation and unchanged pricing |
 
 ## Verification update - 6 November 2026
 
