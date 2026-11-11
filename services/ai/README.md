@@ -12,6 +12,87 @@ Data comes from the [Ireland House Properties Dataset 2024](https://www.kaggle.c
 
 Affordability uses illustrative prototype rules. The market section reports cached ECB evidence and its freshness. Every recommendation requires human review; Core owns database writes and application status changes.
 
+## Local Qwen explanations
+
+Set `AI_LLM_PROVIDER=ollama` to add local `qwen3:1.7b` explanations to
+`POST /valuate`. Python first calculates the property estimate, affordability,
+market evidence and advisory recommendation. One Ollama request explains the
+four report sections and the committee reasoning. Its input contains qualitative
+case facts without borrower identity or request identifiers.
+
+The response retains `mode: "model_demo"` and the existing numerical fields,
+recommendations, risk flags, assumptions and human-review conditions. Qwen fills
+the sections' `summary` fields, underwriting `notes` and committee
+`reasoningSummary`. `agentReport.generation` records `provider`, `model`,
+`promptVersion`, `status: "completed"` and `generationTimeMs`; Core saves this
+metadata with the report. The workflow trace includes `ollamaExplanations`.
+
+With Ollama running, download the model once if needed:
+
+```bash
+ollama pull qwen3:1.7b
+```
+
+After installing the existing Python requirements below, start the service
+from `services/ai` on macOS/Linux:
+
+```bash
+AI_MODE=model AI_ALLOW_FIXTURE_FALLBACK=false AI_LLM_PROVIDER=ollama .venv/bin/python -B app.py
+```
+
+Windows PowerShell:
+
+```powershell
+$env:AI_MODE = "model"
+$env:AI_ALLOW_FIXTURE_FALLBACK = "false"
+$env:AI_LLM_PROVIDER = "ollama"
+.\.venv\Scripts\python.exe -B app.py
+```
+
+Check `http://127.0.0.1:5001/health` for `modelReady: true` and
+`llm: {"provider": "ollama", "model": "qwen3:1.7b", "ready": true}`.
+The readiness check confirms the model is installed and Ollama responds;
+the valuation request exercises generation. Send the bundled example from a
+second terminal in `services/ai`:
+
+```bash
+curl --silent --show-error http://127.0.0.1:5001/valuate \
+  -H "Content-Type: application/json" \
+  --data-binary @examples/example_request.json | python3 -m json.tool
+```
+
+| Setting | Default | Purpose |
+|---|---|---|
+| `AI_LLM_PROVIDER` | `none` | `none` uses the existing Python report; `ollama` adds Qwen explanations |
+| `AI_OLLAMA_URL` | `http://127.0.0.1:11434` | Ollama base URL |
+| `AI_OLLAMA_MODEL` | `qwen3:1.7b` | Installed model tag |
+| `AI_OLLAMA_TIMEOUT_SECONDS` | `20` | Positive HTTP timeout, kept below Core's current thirty-second request limit |
+
+Ollama uses schema-constrained JSON, non-streamed output, thinking disabled,
+temperature zero, a bounded response and a ten-minute model keep-alive.
+Validation checks the model identity, completion status, schema, explanation
+length and echoed recommendation. Explanations use plain English without digits
+or assurance terms such as `approved`, `verified` or `regulatory`. This limits
+known misleading output; generated prose still needs human review.
+
+Stopped/unreachable Ollama, a missing model, timeout or invalid output returns
+503 with `ollama_unavailable`, `ollama_model_missing` or
+`ollama_invalid_response`. A partial report is not returned. Core's existing
+failure path returns 502 and leaves the application `Applied`, allowing a retry
+after the service is restored. Ollama requires real-model mode with fixture
+fallback disabled. `/stress-test` continues to calculate its comparison in
+Python.
+
+The existing test command runs offline with `AI_LLM_PROVIDER=none` and includes
+mocked Ollama success, validation and transport failures. Running the curl
+example with Ollama selected tests the actual local model. Teammates can run
+the same services on their own machine. A shared demo requires their apps and
+Firebase setup to point to the host running Core; Flask and Ollama can communicate
+locally on that host.
+
+This implements the local-model connection for AI-09. Two cloud providers and
+the project-required agent framework remain subsequent work.
+
 ## Sprint 1
 
 Covers AI-01/02/03/04/05/07/08 and the provisional GRN-01 rule. The seven AI stories were merged by 25 October, with the remaining implementation in PR #33. GRN-01's cutoff was still provisional at that date; the B3 rule was implemented on 2 November and merged in PR #36 on 6 November. The archived Sprint 1 code and a clean setup with both trained models each passed all 44 tests. Retraining reproduced the metrics and model checksums in [reports](reports/); limits are in [MODEL_CARD.md](MODEL_CARD.md).
@@ -158,8 +239,8 @@ the snapshot. A failed download or invalid response preserves the old file.
 | `invalid` | Unreadable data, wrong source/units, invalid value or future/inconsistent dates; rate unavailable with a warning |
 
 The seven-day window is a project policy, not an ECB requirement. It measures
-the last successful source check, not the date the rate changed. Reading a
-valuation never refreshes the timestamp or makes an outbound request. An
+the last successful source check, not the date the rate changed. Reading the
+cached market evidence never refreshes its timestamp or fetches the ECB source. An
 offline clone therefore still values properties and clearly flags old evidence.
 
 `usedForPricing: false` identifies the ECB rate as market context. The 4%/6%
