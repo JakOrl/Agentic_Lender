@@ -4,7 +4,7 @@
 
 **Tool:** OpenAI Codex
 
-**Updated:** 10 November 2026
+**Updated:** 11 November 2026
 
 
 | Period | Assistance used |
@@ -18,3 +18,4 @@
 | 9 November | Assisted with the preparation of the trained-model commit, AI documentation and setup updates, the three-outcome recommendation policy, and GRN-03 provisional APR calculations, tests and use cases. |
 | 9 November, AI-06 | Codex generated the ECB evidence module, refresh command, tests and documentation, and ran source-fetch and local verification checks under Adam's direction. |
 | 10 November | Codex assisted with the generation of the AI stress-test endpoint, rate-aware affordability calculation, tests and Core handoff documentation under Adam's direction. |
+| 11 November | Codex generated the local Qwen/Ollama connection, report integration, validation, tests and documentation under Adam's direction, and ran local-model and Core integration checks. |

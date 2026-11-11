@@ -47,11 +47,24 @@ def create_app(config=None) -> Flask:
     app.config.update(AI_MODE=os.environ.get("AI_MODE", "model"),
                       MODEL_PATH=os.environ.get("AI_MODEL_PATH", str(EXAMPLE_PATH.parent.parent / "models/service_model.joblib")),
                       ALLOW_FIXTURE_FALLBACK=os.environ.get("AI_ALLOW_FIXTURE_FALLBACK", "false").lower() == "true",
+                      AI_LLM_PROVIDER=os.environ.get("AI_LLM_PROVIDER", "none"),
+                      AI_OLLAMA_URL=os.environ.get("AI_OLLAMA_URL", "http://127.0.0.1:11434"),
+                      AI_OLLAMA_MODEL=os.environ.get("AI_OLLAMA_MODEL", "qwen3:1.7b"),
+                      AI_OLLAMA_TIMEOUT_SECONDS=os.environ.get("AI_OLLAMA_TIMEOUT_SECONDS", "20"),
                       MAX_CONTENT_LENGTH=65536)
     if config:
         app.config.update(config)
     if app.config["AI_MODE"] not in {"model", "fixture"}:
         raise ValueError("AI_MODE must be model or fixture")
+    if app.config["AI_LLM_PROVIDER"] not in {"none", "ollama"}:
+        raise ValueError("AI_LLM_PROVIDER must be none or ollama")
+    ollama = None
+    if app.config["AI_LLM_PROVIDER"] == "ollama":
+        if app.config["AI_MODE"] != "model" or app.config["ALLOW_FIXTURE_FALLBACK"]:
+            raise ValueError("Ollama requires AI_MODE=model and AI_ALLOW_FIXTURE_FALLBACK=false")
+        from ollama_client import OllamaClient
+        ollama = OllamaClient(app.config["AI_OLLAMA_URL"], app.config["AI_OLLAMA_MODEL"],
+                              app.config["AI_OLLAMA_TIMEOUT_SECONDS"])
     valuer, failure, mode = None, None, "synthetic_fixture"
     if app.config["AI_MODE"] == "model":
         try:
@@ -69,19 +82,22 @@ def create_app(config=None) -> Flask:
 
     @app.get("/health")
     def health() -> tuple[Any, int]:
+        llm_status = ollama.health() if ollama else {"provider": "none", "ready": None}
+        unavailable = mode == "unavailable" or (ollama is not None and not llm_status["ready"])
         return (
             jsonify(
                 {
                     "service": "al-ai-engine",
-                    "status": "unavailable" if mode == "unavailable" else "ok",
+                    "status": "unavailable" if unavailable else "ok",
                     "serviceVersion": SERVICE_VERSION,
                     "schemaVersion": SCHEMA_VERSION,
                     "mode": mode,
                     "configuredMode": app.config["AI_MODE"], "modelReady": valuer is not None,
                     "fallbackActive": failure is not None and mode == "synthetic_fixture", "reason": failure,
+                    "llm": llm_status,
                 }
             ),
-            503 if mode == "unavailable" else 200,
+            503 if unavailable else 200,
         )
 
     @app.post("/valuate")
@@ -119,7 +135,15 @@ def create_app(config=None) -> Flask:
         from service_model import InvalidInput
         try:
             from committee import build_report
-            return jsonify(build_report(payload, app.extensions["ai_valuer"])), 200
+            report = build_report(payload, app.extensions["ai_valuer"])
+            if ollama:
+                from ollama_client import OllamaError
+                try:
+                    report = ollama.enrich_report(report)
+                except OllamaError as exc:
+                    app.logger.warning("Ollama report generation failed (%s)", exc.code)
+                    return jsonify(error=exc.code, message=str(exc)), 503
+            return jsonify(report), 200
         except InvalidInput as exc:
             return jsonify(error="invalid_contract_fields", message=str(exc)), 422
         except Exception:

@@ -15,6 +15,11 @@ fixture remains synthetic. Human underwriting authority is unchanged.
 ### `GET /health`
 
 Returns service status, service/schema versions and current execution mode.
+`llm` describes the selected language provider. With `AI_LLM_PROVIDER=none`,
+it is `{"provider":"none","ready":null}`. With `ollama`, it includes the
+configured `model` and a boolean `ready`, plus `error`/`reason` when unavailable.
+An unavailable selected model returns 503. Readiness checks model availability
+without generating a report.
 
 ### `POST /valuate`
 
@@ -140,12 +145,48 @@ Each section carries structured metrics, a recommendation/summary, visible
 assumptions and/or risk flags. Missing or failed evidence must remain visible;
 Core must never treat an absent report as approval.
 
+### Local language-model explanations (AI-09)
+
+`AI_LLM_PROVIDER=ollama` enables a single local `qwen3:1.7b` call after the
+existing Python report is calculated. Only the three agent `summary` fields,
+`underwritingStrategist.notes` and `committeeDecision.reasoningSummary` are
+filled from validated language-model text. Numerical fields, decision labels,
+conditions, assumptions and risk flags retain their calculated values.
+`humanReviewRequired` remains true and the reasoning explicitly requires human
+underwriting review. `mode` remains `model_demo` and schema version stays 1.0.0.
+
+The additive `agentReport.generation` object contains:
+
+| Field | Meaning |
+|---|---|
+| `provider`, `model` | `ollama` and the configured installed model, normally `qwen3:1.7b` |
+| `promptVersion` | Version of the explanation prompt and schema |
+| `status` | `completed`, after all explanation checks pass |
+| `generationTimeMs` | Elapsed local generation/validation time in milliseconds |
+
+Core already saves the complete `agentReport` object, including this metadata.
+The top-level workflow trace adds `ollamaExplanations`. The default provider
+`none` retains the existing Python-only report and omits generation metadata.
+
+Ollama output must be complete JSON matching the explanation schema, identify
+the configured model, echo the calculated decision and pass length/text checks.
+The qualitative explanations use plain English without digits or unsupported
+assurance terms. The model receives derived case facts without identity or
+request identifiers. These checks constrain the output and do not establish
+the accuracy of every natural-language claim.
+
+Ollama errors return 503 with `ollama_unavailable`, `ollama_model_missing` or
+`ollama_invalid_response`, without a partial report. Core returns 502 and leaves
+the application at `Applied`. Explicit fixture mode and fixture fallback cannot
+be combined with Ollama. `/stress-test` has no language-model dependency.
+
 ### Market evidence fields (AI-06)
 
 In model mode, `agentReport.marketResearcher` reads `evidence/ecb_mro.json`.
 The fixed source is the ECB main refinancing operations series
 `FM.B.U2.EUR.4F.KR.MRR_FR.LEV`, in percent per annum. A separate explicit
-refresh command fetches it; valuation requests do not access the network.
+refresh command fetches it; valuation requests read the cached evidence.
+The optional Ollama explanation call uses the configured local model service.
 
 | Field | Meaning |
 |---|---|
