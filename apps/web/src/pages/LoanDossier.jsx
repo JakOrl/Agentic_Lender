@@ -38,10 +38,10 @@ export default function LoanDossier() {
   if (!application || !property) return <p>Loading...</p>;
 
   return (
-    <div>
-      <h1>Loan Dossier: {application.applicationId}</h1>
+    <div className="data-page">
+      <h1 className="data-h1">Loan Dossier: {application.applicationId}</h1>
 
-      <p className="subheading">Borrower: {application.borrowerId}</p>
+      <p className="description">Borrower: {application.borrowerId}</p>
 
       <div className="grid grid-cols-2 gap-4 items-start">
         <div className="grid gap-14">
@@ -158,23 +158,20 @@ export default function LoanDossier() {
         </table>
       </div>
 
-      <h2>DTI Breakdown</h2>
-      <p className="subheading">Not ready yet (fake bar)</p>
-        
-      <div>
+      <h2>DTI Breakdown - Not ready yet (fake bar)</h2>        
+      <div className="progress-bar-div">
         <div className="flex justify-between font-mono text-sm">
           <span>stress test repayment share</span>
           <span>net disposable surplus</span>
         </div>
 
         <progress id="dti" max="100" value="70">70%</progress>
-        
-        <button className="progressButton" 
-                onClick={() => navigate(`/audit-console/${application.applicationId}`)}>
-                See Audit/Deliberation
-        </button>
-        
       </div>
+
+      <button className="progressButton" 
+              onClick={() => navigate(`/audit-console/${application.applicationId}`)}>
+              See Audit/Deliberation
+      </button>
     </div>
   );
 }

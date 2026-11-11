@@ -1,204 +1,563 @@
 @import "tailwindcss";
 
-:root {
-  @apply text-[#D9D9D9] text-[19px];
+@utility white-card-shadow {
+  @apply shadow-[-0.5px_1px_5px] shadow-fadedWhite hover:shadow-white;
+}
+@utility blue-card-shadow {
+  @apply shadow-[-0.5px_1px_5px] shadow-mainBlueFaded hover:shadow-mainBlue;
+}
+@utility my-blue-text-shadow {
+  @apply text-shadow-[-2px_2px_6px] text-shadow-mainBlueFaded;
+}
+@utility my-gray-text-shadow {
+  @apply text-shadow-[-2px_2px_6px] text-shadow-accentGray
+}
+@utility my-black-text-shadow {
+  @apply text-shadow-[-2px_2px_6px] text-shadow-offBlack
+}
+@utility my-gray-drop-shadow {
+  @apply drop-shadow-[-1.5px_0.5px_3px] drop-shadow-accentGray hover:drop-shadow-[-3px_1px_6px]
+}
+@utility link-effect {
+  @apply hover:underline active:scale-95
 }
 
-body {
-  @apply bg-[#080808] min-h-screen;
-}
-
-#root {
-  @apply text-center flex
-}
-
-.logo {
-  @apply ml-5 pl-1 pr-4 text-[#111111] cursor-pointer invert w-15 m-0 
-}
-
-
-/* =============================== */
-/* HEADINGS                        */
-/* =============================== */
-
-h1 {
-  @apply text-[40px] mt-10 mb-15
-}
-
-h2 {
-  @apply text-[30px] mt-10 mb-2
-}
-
-.subheading {
-  @apply mb-2 mt-0 p-0 text-[#454C51];
-}
-
-
-/* =============================== */
-/* TABLES                          */
-/* =============================== */
-
-table {
-  @apply border-collapse w-full relative isolate overflow-hidden cursor-pointer
-}
-
-tr {
-  @apply grid 
-}
-tr:hover td:not(.invisibleRow) {
-  @apply pt-3.5 pb-3.5 bg-[#657e8d7d] underline underline-offset-2 text-white 
-}
-tr:active td:not(.invisibleRow) {
-  @apply bg-[#454C51];
-}
-
-td:not(.invisibleRow), th {
-  @apply relative border-[#7F7F7F] border-t-2 border-l-2 pr-2 pl-2 pt-1.5 pb-1.5 font-mono
-}
-td:not(.invisibleRow):last-of-type, th:last-of-type {
-  @apply border-r-2
-}
-tr:last-of-type td, th {
-  @apply border-b-2
-}
-
-th {
-  @apply border-[#D9D9D9] hover:bg-[#454C51] active:text-[#111111]
-}
-
-td:not(.invisibleRow):hover::after,
-th:hover::after {
-  @apply content-[''] absolute left-0 top-[-5000px] h-[10000px] w-full bg-[#657E8D] opacity-20 -z-1
-}
-
-.invisibleRow {
-  @apply h-4 bg-[#080808]
-}
-
-.pipelineRow {
-  @apply grid-cols-5
-}
-.dossierRow {
-  @apply grid-cols-2
-}
-
-th:first-of-type {
-  @apply rounded-l-sm
-}
-th:last-of-type {
-  @apply rounded-r-sm
-}
-tr:has(.invisibleRow) + tr td:first-of-type {
-  @apply rounded-tl-sm
-}
-tr:has(.invisibleRow) + tr td:last-of-type {
-  @apply rounded-tr-sm
-}
-tr:last-of-type td:first-of-type {
-  @apply rounded-bl-sm
-}
-tr:last-of-type td:last-of-type {
-  @apply rounded-br-sm
-}
-
-
-/* =============================== */
-/* NAVBAR                          */
-/* =============================== */
-
-.sidebar-label {
-  @apply grid grid-cols-[auto_1fr] m-4 pb-2 items-end hover:pt-2 hover:pb-4 hover:font-bold;
-}
-
-.sidebar-logo {
-  @apply cursor-pointer invert w-10 m-0 p-0 drop-shadow-lg;
-}
-
-.sidebar-title {
-  @apply cursor-pointer text-white text-[18px] m-0 p-0 text-shadow-lg;
-}
-
-.navbarLink {
-  @apply hover:text-lg hover:text-white active:text-[18px] 
-}
-
-.navbarLinkDisabled {
-  @apply hover:text-lg hover:text-white active:text-[18px] opacity-40 cursor-not-allowed
-}
-
-.navbarBackground {
-  @apply h-full w-1/7 fixed left-0 bg-[#657E8D]
-}
-
-.navbarImageContainer {
-  @apply flex justify-center pt-4 pb-4
-}
-
-.navbarImage{
-  @apply size-24 rounded-full object-cover
-}
-
-.navbarDivingLine {
-  @apply text-[#111111] mt-4 mb-4 border-2
-}
-
-.navbarArrowContainer {
-  @apply flex justify-center py-1
-}
-
-.navbarArrow {
-  @apply rotate-90 w-4
+@keyframes appear {
+  from {
+    opacity: 0;
+    scale: 0.5
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
 }
 
 /* =============================== */
-/* BUTTONS                         */
+/* SCROLL ANIMATION                */
 /* =============================== */
 
-.progressButton {
-  @apply border-transparent bg-[#657E8D] pr-4 pl-4 pt-1.5 pb-1.5 cursor-pointer 
-  hover:text-white hover:font-bold active:bg-[#454C51] rounded-sm;
+.scrolling-row-absolute {
+  animation: appear linear backwards;
+  animation-timeline: view(), view();
+  animation-range: entry 0% cover 9%, exit 0% exit 100%;
 }
 
-/* =============================== */
-/* FORMS                           */
-/* =============================== */
-
-.input {
-  @apply bg-[#657E8D] pl-5 pr-5 py-1.5 mt-5
-  grid grid-cols-[auto_6rem_1fr] items-center gap-3 rounded-sm;
+@theme {
+  --color-mainBlue: #657E8D;
+  --color-mainBlueFaded: #657e8dbb;
+  --color-offBlack: #080808;
+  --color-accentGray: #454C51;
+  --color-fadedAccentGray: #141516;
+  --color-alternativeGray: #3b474e7d;
+  --color-fadedWhite: #eeeff082;
 }
 
-.input_image {
-  @apply size-6;
-}
+@layer components {
+  :root {
+    @apply text-white text-[19px] my-blue-text-shadow accent-white;
+  }
 
-.input_text {
-  @apply min-w-0 pl-1 pr-4 text-[#111111] cursor-text;
-}
+  body {
+    @apply bg-offBlack min-h-screen;
+  }
 
-.input_label {
-  @apply pl-1 pr-4 text-[#111111] cursor-text
-}
+  #root {
+    @apply flex;
+  }
 
-.login_signup_switch {
-  @apply text-xs text-[#657E8D] underline cursor-pointer hover:text-white mt-1.5
-}
+  main {
+    @apply pb-10 justify-center w-full;
+  }
 
-.radio {
-  @apply mr-1.5 cursor-pointer
-}
+  main:has(.landing-page-section-1),
+  main:has(.login-floating-div) {
+    @apply pb-0;
+  }
 
-.radio_text {
-  @apply cursor-pointer
-}
+  /* =============================== */
+  /* FOOTER                          */
+  /* =============================== */
 
-/* =============================== */
-/* DATA                            */
-/* =============================== */
+  footer {
+    @apply bg-mainBlue pb-2 
+  }
 
-progress {
-  @apply w-full h-5 rounded-sm overflow-hidden appearance-none border-none mb-5 bg-[#454C51] text-[#657e8dbb]
-    [&::-webkit-progress-bar]:bg-[#454C51] [&::-webkit-progress-bar]:rounded-sm
-    [&::-webkit-progress-value]:bg-[#657e8dbb] [&::-webkit-progress-value]:rounded-sm
-    [&::-moz-progress-bar]:bg-[#657e8dbb] [&::-moz-progress-bar]:rounded-sm;
+  .footer-header {
+    @apply text-[50px] my-gray-text-shadow cursor-default text-center
+      
+  }
+
+  .footer-credits-div {
+    @apply flex justify-center gap-10
+  }
+
+  .credits-pair {
+    @apply flex justify-center gap-2 my-gray-text-shadow
+  }
+
+  .credit-a {
+    @apply italic
+  }
+
+  .credit-b {
+    @apply font-semibold link-effect
+  }
+
+  .github-logo {
+    @apply w-15 mt-3 my-gray-drop-shadow active:scale-95
+  }
+
+  /* =============================== */
+  /* LANDING PAGE                    */
+  /* =============================== */
+
+  .landing-page-section-1 {
+    @apply relative isolate flex flex-col items-start justify-end min-h-screen p-2 pb-18;
+  }
+
+  .landing-page-section-1::before {
+    @apply content-[''] absolute inset-0 -z-10
+      bg-[url('gifs/outerspace.gif')] bg-no-repeat bg-cover bg-bottom;
+  }
+
+  .section-1-transition {
+    @apply relative isolate overflow-hidden p-10 h-full;
+  }
+
+  .section-1-transition::before {
+    @apply content-[''] absolute inset-x-0 top-0 h-screen -z-20
+      bg-[url('gifs/outerspace.gif')] bg-no-repeat bg-cover bg-bottom;
+    transform: scaleY(-1);
+  }
+
+  .section-1-transition::after {
+    @apply content-[''] absolute inset-0 -z-10;
+    background-image: linear-gradient(to bottom, transparent, #080808);
+  }
+
+  .scrolling-path {
+    @apply flex flex-col justify-center flex-1 self-stretch pb-3 mt-18;
+  }
+
+  .long-scrolling-path {
+    @apply h-[200vh];
+  }
+
+
+
+  .scrolling-row-sticky {
+    @apply sticky top-2 flex items-end justify-center mt-18;
+  }
+
+  .scrolling-row-absolute {
+    @apply sticky top-2 z-20 flex items-stretch gap-3 h-16 mx-2 -mt-18 justify-center;
+  }
+
+  .navbar-item {
+    @apply my-blue-text-shadow hover:text-shadow-fadedWhite link-effect
+  }
+
+  .logo-title-div,
+  .navbar,
+  .action-button-div {
+    @apply items-center bg-offBlack white-card-shadow text-center;
+  }
+
+  .logo-title-div {
+    @apply flex px-7
+  }
+
+  .navbar {
+    @apply grid grid-cols-3 gap-4 px-7;
+  }
+
+  .action-button-div {
+    @apply grid grid-cols-2 gap-3 cursor-auto px-4;
+  }
+
+  .logo {
+    @apply size-10 mr-2 bg-mainBlue
+      mask-[url('icons/house-logo.png')] mask-no-repeat mask-contain mask-center cursor-crosshair;
+  }
+
+  .logo-shadow {
+    @apply mr-2 my-gray-drop-shadow ;
+  }
+
+  .title {
+    @apply pr-1 my-blue-text-shadow hover:underline;
+  }
+
+  .action-button-login,
+  .progressButton {
+    @apply bg-mainBlue cursor-pointer active:bg-accentGray
+      py-2 px-6 text-center white-card-shadow
+      my-black-text-shadow hover:text-shadow-fadedWhite;
+  }
+
+  .action-button-signup {
+    @apply bg-accentGray cursor-pointer active:bg-mainBlue
+      py-2 px-6 text-center blue-card-shadow hover:shadow-mainBlue
+      my-black-text-shadow hover:text-shadow-mainBlue;
+  }
+
+  .tagline-div {
+    @apply grid grid-cols-1 bg-offBlack white-card-shadow 
+      w-full max-w-275 min-w-0;
+  }
+
+  .tagline-marquee {
+    @apply w-full min-w-0 overflow-hidden -mt-3.5;
+  }
+
+  .tagline-marquee marquee {
+    @apply w-full text-[13px] text-fadedWhite
+      my-blue-text-shadow;
+  }
+
+  .tagline-main {
+    @apply text-[74px] ml-3.5 my-0 my-blue-text-shadow
+  }
+
+  .tagline-keyword {
+    @apply text-[74px] mr-3 text-mainBlue my-blue-text-shadow;
+  }
+
+  .tagline-features {
+    @apply text-[50px] ml-3.5 cursor-text my-blue-text-shadow;
+  }
+
+  .description-action-button-div {
+    @apply flex gap-3
+  }
+
+  .description {
+    @apply text-[15px] text-fadedWhite my-blue-text-shadow text-left;
+  }
+
+  .landing-page-about-section,
+  .landing-page-features-section,
+  .login-floating-div {
+    @apply sticky top-0 grid grid-cols-2 h-screen pt-21 px-2 pb-3 gap-6 mb-20
+  }
+
+  .login-floating-div {
+    @apply pt-5
+  }
+
+  .about-left {
+    @apply h-full flex flex-col items-center justify-center white-card-shadow p-10;
+  }
+
+  .point-description-div {
+    @apply my-3 flex
+  }
+
+  .paragraph-point {
+    @apply bg-fadedWhite pr-2 h-full mr-3
+      shadow-[-1px_1px_4px] shadow-mainBlue
+  }
+
+  .about-right-gif {
+    @apply bg-[url('gifs/swaying-clouds.gif')] bg-no-repeat bg-cover h-full cursor-crosshair white-card-shadow
+  }
+
+  .about-right,
+  .features-right,
+  .features-left,
+  .login-right,
+  .login-left,
+  .agent-card {
+    @apply grid grid-cols-1 gap-4 p-10 white-card-shadow
+  }
+
+  .feature-card,
+  .input-signup,
+  .input-login,
+  .sidebar-link {
+    @apply flex flex-2 text-left gap-5 white-card-shadow items-center p-6 bg-alternativeGray
+      inset-shadow-sm inset-shadow-offBlack hover:bg-mainBlueFaded
+  }
+
+  .feature-index {
+    @apply text-[45px] font-bold bg-accentGray p-2
+      my-black-text-shadow white-card-shadow inset-shadow-sm inset-shadow-offBlack
+  }
+
+  .features-left-gif {
+    @apply white-card-shadow bg-[url('gifs/village-model.gif')] bg-no-repeat bg-cover h-full cursor-crosshair
+      bg-position-[0px_36px]
+  }
+
+  .landing-page-agents-section {  
+    @apply sticky top-0 h-screen pt-21 px-2 pb-3 mb-20 w-full overflow-hidden
+  }
+
+  .agent-carousel {
+    @apply flex h-full gap-6 transition-transform duration-500 ease-out
+  }
+
+  .carousel-button-div {
+    @apply absolute inset-0 flex items-center justify-between p-10 pointer-events-none m-[10em]
+  }
+
+  .carousel-button {
+    @apply pointer-events-auto 
+      hover:bg-alternativeGray cursor-pointer px-2 py-18
+      white-card-shadow
+      active:bg-accentGray active:px-1.5 active:py-17.5;
+  }
+
+  .landing-page-agents-section::-webkit-scrollbar {
+    display: none;
+  }
+
+  .agent-card {
+    @apply items-center flex-[0_0_40em]
+  }
+
+  .div-black-background {
+    @apply h-full bg-black row-span-5
+  }
+
+  .agent-gif-1 {
+    @apply white-card-shadow bg-[url('gifs/agent-1.gif')] bg-no-repeat bg-center bg-size-[82%] h-full cursor-crosshair
+  }
+  .agent-gif-2 {
+    @apply white-card-shadow bg-[url('gifs/agent-2.gif')] bg-no-repeat bg-position-[50%_calc(50%+4px)] bg-size-[90%] h-full cursor-crosshair
+  }
+  .agent-gif-3 {
+    @apply white-card-shadow bg-[url('gifs/agent-3.gif')] bg-no-repeat bg-position-[50%_calc(50%+12px)] bg-size-[130%] h-full cursor-crosshair 
+  }
+  .agent-gif-4 {
+    @apply white-card-shadow bg-[url('gifs/agent-4.gif')] bg-no-repeat bg-position-[50%_calc(50%+6px)] bg-size-[71%] h-full cursor-crosshair  
+  }
+
+  .agent-heading-before {
+    @apply font-bold text-[30px] text-accentGray pr-3.5 my-gray-text-shadow
+  }
+  .agent-heading {
+    @apply font-bold text-[30px] my-blue-text-shadow
+  }
+  .agent-heading-div {
+    @apply flex justify-center 
+  }
+
+  /* =============================== */
+  /* HEADINGS                        */
+  /* =============================== */
+
+  h1 {
+    @apply text-[80px] mb-2 my-blue-text-shadow;
+  }
+  .data-h1 {
+    @apply mb-4
+  }
+
+  h2 {
+    @apply text-[30px] mt-10 mb-2;
+  }
+
+  /* =============================== */
+  /* TABLES                          */
+  /* =============================== */
+
+  table {
+    @apply border-collapse w-full relative isolate overflow-hidden cursor-pointer;
+  }
+
+  tr {
+    @apply grid blue-card-shadow
+  }
+  tr:hover td:not(.invisibleRow) {
+    @apply bg-mainBlueFaded underline underline-offset-2 text-white;
+  }
+  tr:active td:not(.invisibleRow) {
+    @apply bg-accentGray;
+  }
+
+  td:not(.invisibleRow), th {
+    @apply relative border-fadedWhite border-t border-l pr-2 pl-2 pt-1.5 pb-1.5 
+      bg-fadedAccentGray inset-shadow-sm inset-shadow-offBlack my-gray-text-shadow
+        font-mono text-[19px];
+  }
+  td:not(.invisibleRow):last-of-type, th:last-of-type {
+    @apply border-r;
+  }
+  td:not(.invisibleRow):hover::after,
+  th:hover::after {
+    @apply content-[''] absolute left-0 top-[-5000px] h-[10000px] w-full
+      bg-mainBlueFaded opacity-20 z-10 pointer-events-none;
+  }
+
+  tr:last-of-type td, th {
+    @apply border-b;
+  }
+
+  th {
+    @apply border-white hover:bg-accentGray active:text-offBlack;
+  }
+
+  .invisibleRow {
+    @apply h-2 bg-offBlack
+  }
+
+  .pipelineRow {
+    @apply grid-cols-5
+  }
+  .dossierRow {
+    @apply grid-cols-2
+  }
+
+  /* =============================== */
+  /* SIDEBAR                         */
+  /* =============================== */
+
+  .sidebar-logo-title-div {
+    @apply grid grid-cols-[auto_1fr] m-4 mt-10 items-end gap-3 link-effect;
+  }
+
+  .sidebar-logo {
+    @apply cursor-pointer invert w-10 m-0 p-0 my-gray-drop-shadow ;
+  }
+
+  .sidebar-title {
+    @apply cursor-pointer text-[20px] m-0 p-0 text-shadow-lg;
+  }
+
+  .sidebar-link {
+    @apply link-effect hover:bg-alternativeGray py-3.5 w-full items-center p-5
+  }
+
+  .sidebar-link-icon {
+    @apply w-6 invert my-gray-drop-shadow
+  }
+
+  .sidebar-link-active {
+    @apply underline bg-accentGray hover:bg-accentGray
+  }
+
+  .sidebar-link-disabled {
+    @apply opacity-40 cursor-not-allowed
+    hover:bg-alternativeGray hover:no-underline hover:text-white active:scale-100;
+  }
+
+  .sidebar-background {
+    @apply h-full w-1/6 fixed left-0 bg-alternativeGray
+  }
+
+  .sidebar-image-div {
+    @apply flex justify-center 
+  }
+
+  .sidebar-image {
+    @apply size-24 rounded-full object-cover my-gray-drop-shadow mt-1
+  }
+
+  .sidebar-diving-line {
+    @apply text-offBlack mt-4 mb-4 border-2
+  }
+
+  .sidebar-arrow-div {
+    @apply flex justify-center py-1
+  }
+
+  .sidebar-arrow {
+    @apply rotate-90 w-4
+  }
+
+  /* =============================== */
+  /* BUTTONS                         */
+  /* =============================== */
+
+  .progressButton {
+    @apply pr-4 pl-4 pt-1.5 pb-1.5;
+  }
+
+  /* =============================== */
+  /* FORMS                           */
+  /* =============================== */
+
+  .input-login {
+    @apply grid grid-cols-[auto_6rem_1fr] items-center gap-3 py-4;
+  }
+  .input-signup {
+    @apply grid grid-cols-[auto_6rem_1fr] items-center gap-3 py-4;
+  }
+
+  .input_image {
+    @apply size-6 invert my-gray-drop-shadow mr-2;
+  }
+
+  .input_text {
+    @apply min-w-0 pl-2 pr-3 py-1 cursor-text my-gray-text-shadow;
+  }
+
+  .input_text:-webkit-autofill,
+  .input_text:-webkit-autofill:hover,
+  .input_text:-webkit-autofill:focus,
+  .input_text:-webkit-autofill:active {
+    -webkit-text-fill-color: white;
+    caret-color: white;
+    transition: background-color 600000s 0s, color 600000s 0s;
+  }
+
+  .input_label {
+    @apply pl-1 cursor-text py-1
+  }
+
+  .login_signup_switch {
+    @apply flex gap-2.5 justify-center white-card-shadow
+  }
+
+  .login-gif {
+    @apply white-card-shadow bg-[url('gifs/treehouse.gif')] bg-no-repeat bg-cover h-full cursor-crosshair bg-center
+  }
+  .signup-gif {
+    @apply white-card-shadow bg-[url('gifs/rain-shelter.gif')] bg-no-repeat bg-cover h-full cursor-crosshair bg-center
+  }
+  /* =============================== */
+  /* RADIO                           */
+  /* =============================== */
+
+  .radio {
+    @apply hidden
+  }
+  .radio_text {
+    @apply relative cursor-pointer py-[0.5em] px-[1em] bg-alternativeGray 
+      blue-card-shadow inset-shadow-sm inset-shadow-offBlack
+  }
+  .radio-div {
+    @apply flex mt-4 
+  }
+
+  input[type="radio"]:checked + .radio_text {
+    @apply border-y-accentGray white-card-shadow bg-mainBlueFaded text-shadow-fadedWhite
+  }
+
+
+  /* =============================== */
+  /* DATA                            */
+  /* =============================== */
+
+  .progress-bar-div {
+    @apply white-card-shadow py-3 px-2 mb-5
+  }
+
+  progress {
+    @apply w-full h-5 overflow-hidden appearance-none border-none bg-accentGray text-mainBlueFaded
+      [&::-webkit-progress-bar]:bg-accentGray
+      [&::-webkit-progress-value]:bg-mainBlueFaded
+      [&::-moz-progress-bar]:bg-mainBlueFaded;
+  }
+
+  /* =============================== */
+  /* PIPELINE                        */
+  /* =============================== */
+
+  .data-page {
+    @apply w-full pr-4;
+      padding-left: calc(100vw / 6 + 1rem); 
+  }
 }

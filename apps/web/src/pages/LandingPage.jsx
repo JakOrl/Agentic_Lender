@@ -1,39 +1,143 @@
 import { useNavigate, Link } from "react-router-dom";
+import AgentCarousel from "../components/agentCarousel";
+import Footer from "../components/footer";
 
 export default function LandingPage() {
+    const scroll_down = "< scroll down >"
     return (
-        <div>
-            <div className="fixed top-6 left-0 flex items-end">
-                <img src="/house-logo.png" alt="envelope" className="logo"/>
-                <p className="cursor-pointer">Agentic Lender</p>
-            </div>
-            <div className="mt-45 flex">
-                <p className="text-[53px] font-mono ml-3.5">There's No Secret To {" "}
-                <span className="text-[49px] font-mono text-[#657E8D] underline">SPEED</span></p>
-            </div>
-            <div className="mt-10">
-                <p className="text-[15px] text-[#454C51]">
-                    Whether you're borrowing, brokering or underwriting, 
-                </p>
-                <p className="text-[15px] text-[#454C51]">
-                    Agentic Lender will change the way you see mortgage lending forever.
-                </p>
-            </div>
-        
-            <div className="mt-10">
-                <Link to="/login" className="progressButton">Login / Sign Up</Link>
+        <div >
+            
+            <div id="landing-page-section-1" className="landing-page-section-1">
+                <div className="scrolling-path">
+                    <div className="scrolling-row-sticky">
+                        <div className="grid grid-cols-1">
+                            <div className="tagline-div">
+                                <div>
+                                    <p className="tagline-main">THERE'S NO SECRET TO {" "}
+                                    <span className="tagline-keyword">SPEED.</span></p>
+                                </div>
+                                <div className="tagline-marquee">
+                                    <marquee behavior="alternate" direction="left">{scroll_down}</marquee>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
 
-            <style>
-                {`body {
-                    background-image: url('../landing-background.jpg');
-                    background-attachment: fixed;
-                    background-repeat: no-repeat;
-                    background-size: cover;
-                    background-position: 0px -50px;
-                    filter: invert(3%)
-                }`}
-            </style>
+            <div className="scrolling-row-absolute">
+                <div className="logo-title-div">
+                    <div className="logo-shadow">
+                        <div className="logo" role="img" aria-label="house" />
+                    </div>
+                    <a href="#landing-page-section-1" className="title">AGENTIC LENDER</a>
+                </div>
+
+                <div className="navbar">
+                    <a href="#landing-page-about-section" className="navbar-item">About</a>
+                    <a href="#landing-page-features-section" className="navbar-item">Features</a>
+                    <a href="#landing-page-agents-section" className="navbar-item">Agents</a>
+                </div>
+
+                <div className="action-button-div">
+                    <Link to="/login" className="action-button-login">Login</Link>
+                    <Link to="/signup" className="action-button-signup">Sign Up</Link>
+                </div>
+            </div>
+
+            <div className="section-1-transition"></div>
+
+            <div className="long-scrolling-path">
+                <div id="landing-page-about-section" className="landing-page-about-section">
+                    <div className="about-left">
+                        <h1>ABOUT</h1>
+                        <div className="point-description-div">
+                            <div className="paragraph-point" />
+                            <p className="description">
+                                Securing a mortgage or HELOC is slow, paper-heavy, and opaque. Financial institutions face significant 
+                                underwriting overheads. Downstream loan activities and secondary-market sales require costly manual 
+                                reconciliations between banks, title registries, and brokers.
+                            </p>
+                        </div>
+
+                        <div className="point-description-div">
+                            <div className="paragraph-point" />
+                            <p className="description">
+                                Placing loan origination on a distributed ledger cuts settlement times from weeks to minutes while 
+                                creating a single, tamper-proof source of truth. By combining automated property valuation models 
+                                (AVM) with multi-agent AI committees and smart contracts, lending institutions can automate applicant 
+                                creditworthiness, appraise fair collateral values, and mint verifiable digital credit agreements.
+                            </p>
+                        </div>
+
+                        <div className="point-description-div">
+                            <div className="paragraph-point" />
+                            <p className="description">
+                                AL-Web is where mortgage brokers and bank underwriting officers manage the loan pipeline, read every 
+                                AI committee deliberation, and sign off on-chain, with tamper-proof records at the end. There's no
+                                secret to speed.
+                            </p>
+                        </div>
+                    </div>
+                    <div className="about-right">
+                        <div className="about-right-gif"></div>
+                    </div>
+                </div>
+            </div>
+
+            
+            <div className="long-scrolling-path">
+                <div id="landing-page-features-section" className="landing-page-features-section">
+                    <div className="features-left">
+                        <div className="features-left-gif">
+                            <div className="tagline-div">
+                                <p className="tagline-features">FEATURES</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="features-right">
+                        <div className="feature-card">
+                            <div className="feature-index">01</div>
+                            <div className="feature-text">
+                                <p className="feature-heading">Origination Pipeline</p>
+                                <p className="description">A central queue of incoming applications, grouped by LTV threshold, 
+                                    risk tier and lifecycle status.</p>
+                            </div>
+                        </div>
+                        <div className="feature-card">
+                            <div className="feature-index">02</div>
+                            <div className="feature-text">
+                                <p className="feature-heading">Loan File & Collateral Assessment</p>
+                                <p className="description">A full dossier per application: the seller's asking price against 
+                                    the ML valuation, with the borrower's complete DTI breakdown.</p>
+                            </div>
+                        </div>
+                        <div className="feature-card">
+                            <div className="feature-index">03</div>
+                            <div className="feature-text">
+                                <p className="feature-heading">AL-AI Audit & Deliberation Console</p>
+                                <p className="description">Read the multi-agent committee's reasoning logs, see where agents 
+                                    agree, and follow each individual decision trail.</p>
+                            </div>
+                        </div>
+                        <div className="feature-card">
+                            <div className="feature-index">04</div>
+                            <div className="feature-text">
+                                <p className="feature-heading">On-Chain Settlement & Decision Export</p>
+                                <p className="description">Authorised officials sign off to mint the digital loan note, then 
+                                    download PDF or CSV audit packs.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div className="long-scrolling-path">
+                <AgentCarousel />
+            </div>
+
+            <Footer />
         </div>
     )
 }
