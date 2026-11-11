@@ -18,8 +18,8 @@ const AUTH_URL = `http://${process.env.FIREBASE_AUTH_EMULATOR_HOST}/identitytool
 const goodProperty = { county: 'Cork', sizeSqm: 95, bedrooms: 3, propertyType: 'house', berRating: 'B2', askingPrice: 300000 };
 const goodApplication = { requestedAmount: 280000, termYears: 30, grossAnnualIncome: 65000, existingDebt: 400, deposit: 35000 };
 
-let fakeAi, fakeAiUrl, aiMode, lastAiRequest;
-let borrowerA, borrowerB, broker;
+let fakeAi, fakeAiUrl, aiMode, lastAiRequest, stressMode, lastStressRequest;
+let borrowerA, borrowerB, broker, underwriter;
 let propertyA, propertyA2, applicationA;
 
 function fakeAiResponse(body) {
@@ -91,6 +91,22 @@ async function statusOf(applicationId) {
     return (await db.collection('applications').doc(applicationId).get()).data().status;
 }
 
+function fakeStressResponse(body) {
+    return {
+        schemaVersion: '1.0.0',
+        requestId: body.requestId,
+        applicationId: body.applicationId,
+        mode: 'synthetic_fixture',
+        simulationOnly: true,
+        humanReviewRequired: true,
+        baseline: { apr: 4, monthlyRepayment: 1336.8 },
+        scenario: { apr: body.scenarioApr, monthlyRepayment: 1600 },
+        comparison: { monthlyRepaymentDelta: 263.2, recommendationChanged: false },
+        assumptions: ['Test only'],
+        disclaimer: 'Test only',
+    };
+}
+
 const BAD_RESPONSES = {
     negativeValue: (r) => { r.valuation.estimatedValue = -1; },
     emptyRange: (r) => { r.valuation.confidenceRange = []; },
@@ -117,14 +133,26 @@ before(async () => {
         }
         return res.json(response);
     });
+    ai.post('/stress-test', (req, res) => {
+        lastStressRequest = req.body;
+        if (stressMode === 'fail') {
+            return res.status(503).json({ error: 'calculation_unavailable' });
+        }
+        if (stressMode === 'broken') {
+            return res.json({ simulationOnly: false });
+        }
+        return res.json(fakeStressResponse(req.body));
+    });
     fakeAi = ai.listen(0);
     fakeAiUrl = `http://127.0.0.1:${fakeAi.address().port}`;
     process.env.AI_URL = fakeAiUrl;
     aiMode = 'ok';
+    stressMode = 'ok';
 
     borrowerA = await createUser('borrower');
     borrowerB = await createUser('borrower');
     broker = await createUser('broker');
+    underwriter = await createUser('underwriter');
 
     propertyA = (await request(app).post('/properties').set(auth(borrowerA)).send(goodProperty)).body.propertyId;
     propertyA2 = (await request(app).post('/properties').set(auth(borrowerA)).send(goodProperty)).body.propertyId;
@@ -239,4 +267,92 @@ test('Core sends no identity data to the AI', async () => {
 test('valuing the same application again gets 409', async () => {
     const res = await valuate(borrowerA, propertyA, { applicationId: applicationA });
     assert.strictEqual(res.status, 409);
+});
+
+//====================================================
+// Stress test route (WEB-06, Core side)
+//====================================================
+function stress(user, applicationId, body) {
+    return request(app).post(`/applications/${applicationId}/stress-test`).set(auth(user)).send(body);
+}
+
+async function countValuations(applicationId) {
+    return (await db.collection('valuations').where('applicationId', '==', applicationId).get()).size;
+}
+
+test('borrower cannot run a stress test, gets 403', async () => {
+    const res = await stress(borrowerA, applicationA, { scenarioApr: 6 });
+    assert.strictEqual(res.status, 403);
+});
+
+test('broker not assigned to the application cannot run a stress test, gets 403', async () => {
+    const otherBroker = await createUser('broker');
+    const res = await stress(otherBroker, applicationA, { scenarioApr: 6 });
+    assert.strictEqual(res.status, 403);
+});
+
+test('stress test without scenarioApr gets 400', async () => {
+    const res = await stress(underwriter, applicationA, {});
+    assert.strictEqual(res.status, 400);
+});
+
+test('stress test with a negative or huge scenarioApr gets 400', async () => {
+    const negative = await stress(underwriter, applicationA, { scenarioApr: -1 });
+    const huge = await stress(underwriter, applicationA, { scenarioApr: 99 });
+    assert.strictEqual(negative.status, 400);
+    assert.strictEqual(huge.status, 400);
+});
+
+test('stress test on an application that does not exist gets 404', async () => {
+    const res = await stress(underwriter, 'nope', { scenarioApr: 6 });
+    assert.strictEqual(res.status, 404);
+});
+
+test('underwriter runs a stress test and nothing is saved', async () => {
+    const statusBefore = await statusOf(applicationA);
+    const valuationsBefore = await countValuations(applicationA);
+
+    const res = await stress(underwriter, applicationA, { scenarioApr: 6 });
+    assert.strictEqual(res.status, 200);
+    assert.strictEqual(res.body.simulationOnly, true);
+    assert.strictEqual(res.body.scenario.apr, 6);
+    assert.strictEqual(res.body.applicationId, applicationA);
+
+    assert.strictEqual(await statusOf(applicationA), statusBefore);
+    assert.strictEqual(await countValuations(applicationA), valuationsBefore);
+});
+
+test('stress test sends the scenario rate and no identity data to the AI', async () => {
+    assert.strictEqual(lastStressRequest.scenarioApr, 6);
+    assert.strictEqual(lastStressRequest.schemaVersion, '1.0.0');
+    const sent = JSON.stringify(lastStressRequest);
+    assert.ok(!sent.includes(borrowerA.uid));
+    assert.ok(!sent.includes('borrowerId'));
+});
+
+test('assigned broker can run a stress test', async () => {
+    await db.collection('applications').doc(applicationA).update({ brokerId: broker.uid });
+    const res = await stress(broker, applicationA, { scenarioApr: 5.5 });
+    assert.strictEqual(res.status, 200);
+});
+
+test('stress test AI error gets 502', async () => {
+    stressMode = 'fail';
+    const res = await stress(underwriter, applicationA, { scenarioApr: 6 });
+    stressMode = 'ok';
+    assert.strictEqual(res.status, 502);
+});
+
+test('broken stress test response gets 502', async () => {
+    stressMode = 'broken';
+    const res = await stress(underwriter, applicationA, { scenarioApr: 6 });
+    stressMode = 'ok';
+    assert.strictEqual(res.status, 502);
+});
+
+test('stress test with the AI not running gets 502', async () => {
+    process.env.AI_URL = 'http://127.0.0.1:1';
+    const res = await stress(underwriter, applicationA, { scenarioApr: 6 });
+    process.env.AI_URL = fakeAiUrl;
+    assert.strictEqual(res.status, 502);
 });

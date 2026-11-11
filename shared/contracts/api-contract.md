@@ -157,7 +157,8 @@ Role: `borrower` only. The `borrowerId` is taken from the login token, never fro
   "bedrooms": 3,
   "propertyType": "house",
   "berRating": "B2",
-  "askingPrice": 300000
+  "askingPrice": 300000,
+  "berCertificateRef": "BER102345678"
 }
 ```
 
@@ -168,6 +169,7 @@ Role: `borrower` only. The `borrowerId` is taken from the login token, never fro
 - `propertyType`: required, `house` or `apartment`
 - `berRating`: required, one of `A1`, `A2`, `A3`, `B1`, `B2`, `B3`, `C1`, `C2`, `C3`, `D1`, `D2`, `E1`, `E2`, `F`, `G`
 - `askingPrice`: required, number greater than 0, EUR
+- `berCertificateRef`: optional, 1 to 30 letters or numbers. The BER certificate number, checked by the underwriter before the Green Mortgage discount is applied. Stored as `null` when not given
 
 **Green Mortgage:** B3 or better qualifies (`A1`, `A2`, `A3`, `B1`, `B2`, `B3`); `C1` through `G` remain valid inputs but do not qualify. The proposed discount is 0.25 percentage points; Core/the underwriter must verify BER proof and approve it. AI keeps `greenDiscountApplied: false`.
 
@@ -181,7 +183,8 @@ Role: `borrower` only. The `borrowerId` is taken from the login token, never fro
   "bedrooms": 3,
   "propertyType": "house",
   "berRating": "B2",
-  "askingPrice": 300000
+  "askingPrice": 300000,
+  "berCertificateRef": "BER102345678"
 }
 ```
 
@@ -361,11 +364,58 @@ The application must be `AI_Deliberated`. It moves to `Underwriter_Approved` or 
 {
   "applicationId": "app_456",
   "status": "Underwriter_Approved",
-  "updatedAt": "2026-10-10T14:00:00Z"
+  "updatedAt": "2026-10-10T14:00:00Z",
+  "baseApr": 4.0,
+  "discountBasisPoints": 25,
+  "finalApr": 3.75,
+  "greenDiscountReason": "applied"
 }
 ```
 
+The APR fields are only returned, and only saved on the application, when the decision is `Underwriter_Approved`.
+
+**Green Mortgage discount (GRN-04)**
+
+On approval, Core works out the final APR. It starts from `baselineApr` in the AI's underwriting strategist section (4.00 if missing or invalid) and takes off 25 basis points only if all of these are true:
+1. The AI marked the property `greenMortgageEligibleProvisional`
+2. The property's `berRating` is inside the agreed cut-off (`A1` to `B3`)
+3. The property has a `berCertificateRef`
+4. The underwriter sent `greenProofConfirmed: true`
+
+`greenDiscountReason` says why: `applied`, `ber_not_eligible`, `no_certificate` or `not_confirmed`. Screens should show this reason rather than guess from the discount amount. The discount is always worked out from the base APR, so it can never apply twice.
+
 **Errors:** `400` invalid decision, notes missing on decline, or bad field type. `401` no or bad token. `403` caller is not an underwriter. `404` application not found. `409` application is not `AI_Deliberated`.
+
+### `POST /applications/:id/stress-test`
+Recalculates an application at a different APR (WEB-06). Role: `underwriter`, or the broker assigned to the application.
+
+Core sends the stored property and application figures, plus `scenarioApr`, to AI Engine `POST /stress-test` and returns its comparison. **Nothing is saved.** The application's status and saved AI results never change.
+
+**Request**
+```json
+{
+  "scenarioApr": 6.0
+}
+```
+
+- `scenarioApr`: required, number from 0 to 25
+
+**Response `200`:** the AI Engine's stress test result, for example:
+```json
+{
+  "applicationId": "app_456",
+  "scenarioApr": 6.0,
+  "simulationOnly": true,
+  "humanReviewRequired": true,
+  "baseline": { "apr": 4.0, "monthlyRepayment": 1336.8 },
+  "scenario": { "apr": 6.0, "monthlyRepayment": 1678.5 },
+  "comparison": { "monthlyRepaymentDelta": 341.7, "recommendationChanged": false },
+  "assumptions": ["Baseline uses the illustrative 4% APR, not a saved or approved loan rate"],
+  "disclaimer": "Coursework simulation only; no saved result, application status or approved rate is changed"
+}
+```
+
+**Errors:** `400` `scenarioApr` missing or out of range. `401` no or bad token. `403` borrower, or a broker not assigned to this application. `404` application or property not found. `502` the AI Engine failed or returned an invalid response.
 
 ### `POST /applications/:id/mint`
 Triggers on-chain loan-note minting once underwriter-approved. Writes `LoanNote`

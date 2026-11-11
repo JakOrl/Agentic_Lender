@@ -6,11 +6,13 @@ const express = require('express');
 const {db} = require('../firebase');
 const {authenticate, requireRole} = require('../middleware/auth');
 const { canTransition, assertTransition} = require('../status');
+const {AI_SCHEMA_VERSION, isPlainObject, buildAiPayload} = require('../aiEngine');
 
 const router = express.Router();
 
 const PROPERTY_TYPES = ['house', 'apartment'];
 const BER_RATINGS = ['A1', 'A2', 'A3', 'B1', 'B2', 'B3', 'C1', 'C2', 'C3', 'D1', 'D2', 'E1', 'E2', 'F', 'G'];
+const BER_CERTIFICATE_PATTERN = /^[A-Za-z0-9]{1,30}$/;
 
 //==================================================
 // Validates the property, ensuring its not broken values
@@ -35,6 +37,10 @@ function validateProperty(body){
     if (!Number.isFinite(body.askingPrice) || body.askingPrice <= 0) {
         errors.push('askingPrice must be a number greater than 0');
     }
+    if (body.berCertificateRef !== undefined && body.berCertificateRef !== null
+        && (typeof body.berCertificateRef !== 'string' || !BER_CERTIFICATE_PATTERN.test(body.berCertificateRef.trim()))) {
+        errors.push('berCertificateRef must be 1 to 30 letters or numbers');
+    }
     return errors;
 }
 
@@ -44,11 +50,6 @@ function validateProperty(body){
 
 const AGENT_SECTIONS = ['affordability', 'valuation', 'marketResearcher', 'underwritingStrategist'];
 const AI_DECISIONS = ['Approve', 'Conditionally_Approve', 'Decline'];
-const AI_SCHEMA_VERSION = '1.0.0';
-
-function isPlainObject(value){
-    return value !== null && typeof value === 'object' && !Array.isArray(value);
-}
 
 function isValidValuation(valuation){
     const range = valuation.confidenceRange;
@@ -102,6 +103,7 @@ router.post('/', authenticate, requireRole('borrower'), async(req, res, next) =>
             propertyType: body.propertyType,
             berRating: body.berRating,
             askingPrice: body.askingPrice,
+            berCertificateRef: typeof body.berCertificateRef === 'string' ? body.berCertificateRef.trim() : null,
         };
 
         await ref.set(property);
@@ -194,27 +196,7 @@ router.post('/:id/valuation', authenticate, requireRole('borrower'), async (req,
         //========================================
         // Prepare the data to send to ai engine
         //========================================
-        const payload = {
-            schemaVersion: '1.0.0',
-            requestId: `${applicationId}-${Date.now()}`,
-            applicationId,
-            property: {
-                propertyId: property.propertyId,
-                county: property.county,
-                sizeSqm: property.sizeSqm,
-                bedrooms: property.bedrooms,
-                propertyType: property.propertyType,
-                berRating: property.berRating,
-                askingPrice: property.askingPrice,
-            },
-            application: {
-                requestedAmount: application.requestedAmount,
-                termYears: application.termYears,
-                grossAnnualIncome: application.grossAnnualIncome,
-                existingDebt: application.existingDebt,
-                deposit: application.deposit,
-            },
-        };
+        const payload = buildAiPayload(applicationId, property, application);
 
         //==============================================================
         // Send data to ai, verify if it is active and if it reponds correctly
