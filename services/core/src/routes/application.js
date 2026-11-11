@@ -3,13 +3,16 @@
 //===================================
 
 const express = require('express');
-const {db, auth} = require('../firebase');
+const {db} = require('../firebase');
 const {authenticate, requireRole} = require('../middleware/auth');
 const {assignBroker} = require('../assignBroker');
 
 const router = express.Router();
 const {STATUSES, assertTransition}= require('../status');
+const {calculateGreenDiscount} = require('../greenDiscount');
+const {AI_SCHEMA_VERSION, isPlainObject, buildAiPayload} = require('../aiEngine');
 const DECISIONS = ['Underwriter_Approved', 'Declined']
+const MAX_SCENARIO_APR = 25;
 
 //========================================
 // Function with the validation logic
@@ -20,19 +23,19 @@ function validateApplication(body){
     if (typeof body.propertyId !== 'string' || body.propertyId.trim() === '') {
         errors.push('propertyId is required');
     }
-    if (typeof body.requestedAmount !== 'number' || body.requestedAmount <= 0) {
+    if (!Number.isFinite(body.requestedAmount) || body.requestedAmount <= 0) {
         errors.push('requestedAmount must be a number greater than 0');
     }
     if (!Number.isInteger(body.termYears) || body.termYears <= 0) {
         errors.push('termYears must be a whole number greater than 0');
     }
-    if (typeof body.grossAnnualIncome !== 'number' || body.grossAnnualIncome <= 0) {
+    if (!Number.isFinite(body.grossAnnualIncome) || body.grossAnnualIncome <= 0) {
         errors.push('grossAnnualIncome must be a number greater than 0');
     }
-    if (typeof body.existingDebt !== 'number' || body.existingDebt < 0) {
+    if (!Number.isFinite(body.existingDebt) || body.existingDebt < 0) {
         errors.push('existingDebt must be a number, 0 or more');
     }
-    if (typeof body.deposit !== 'number' || body.deposit < 0) {
+    if (!Number.isFinite(body.deposit) || body.deposit < 0) {
         errors.push('deposit must be a number, 0 or more');
     }
     return errors;
@@ -217,7 +220,8 @@ router.post('/:id/underwriter-decision', authenticate, requireRole('underwriter'
                 err.status = 404;
                 throw err;
             }
-            assertTransition(snap.data().status, decision);
+            const application = snap.data();
+            assertTransition(application.status, decision);
             const changes = {
                 status: decision,
                 underwriterId: req.user.uid,
@@ -226,10 +230,35 @@ router.post('/:id/underwriter-decision', authenticate, requireRole('underwriter'
                 decidedAt: now,
                 updatedAt: now,
             };
+
+            //==================================================
+            // GRN-04: on approval, work out the final APR from the
+            // AI's green proposal, the property's BER certificate
+            // and the underwriter's confirmation. Declines get no APR.
+            //==================================================
+            if (decision === 'Underwriter_Approved'){
+                const propertySnap = await tx.get(db.collection('properties').doc(application.propertyId));
+                const reportSnap = await tx.get(db.collection('agentReports').where('applicationId', '==', req.params.id).limit(1));
+                const report = reportSnap.empty ? null : reportSnap.docs[0].data();
+                Object.assign(changes, calculateGreenDiscount({
+                    strategist: report ? report.underwritingStrategist : null,
+                    property: propertySnap.exists ? propertySnap.data() : null,
+                    greenProofConfirmed: greenProofConfirmed === true,
+                }));
+            }
+
             tx.update(appRef, changes);
             return changes;
         });
-        return res.json({applicationId: req.params.id, status: update.status, updatedAt: update.updatedAt});
+
+        const response = {applicationId: req.params.id, status: update.status, updatedAt: update.updatedAt};
+        if (update.status === 'Underwriter_Approved'){
+            response.baseApr = update.baseApr;
+            response.discountBasisPoints = update.discountBasisPoints;
+            response.finalApr = update.finalApr;
+            response.greenDiscountReason = update.greenDiscountReason;
+        }
+        return res.json(response);
     } catch (err){
         if (err.status === 404 || err.status === 409){
             return res.status(err.status).json({error: err.message});
@@ -237,6 +266,75 @@ router.post('/:id/underwriter-decision', authenticate, requireRole('underwriter'
         return next(err);
     }
 })
+
+//====================================================
+// Checks the AI's stress test answer has the parts the screens need
+//====================================================
+function isValidStressResponse(ai){
+    return isPlainObject(ai)
+        && ai.schemaVersion === AI_SCHEMA_VERSION
+        && ai.simulationOnly === true
+        && isPlainObject(ai.baseline)
+        && isPlainObject(ai.scenario)
+        && isPlainObject(ai.comparison)
+        && Number.isFinite(ai.baseline.monthlyRepayment)
+        && Number.isFinite(ai.scenario.monthlyRepayment);
+}
+
+//====================================================
+// Stress test (WEB-06): recalculates the application at a different APR.
+// Underwriters and the assigned broker only. Sends the stored figures to
+// the AI Engine and returns its comparison. Nothing is saved and the
+// application's status and saved AI results never change.
+//====================================================
+router.post('/:id/stress-test', authenticate, requireRole('broker', 'underwriter'), async (req, res, next) =>{
+    try{
+        const {scenarioApr} = req.body || {};
+        if (!Number.isFinite(scenarioApr) || scenarioApr < 0 || scenarioApr > MAX_SCENARIO_APR){
+            return res.status(400).json({error: `scenarioApr must be a number from 0 to ${MAX_SCENARIO_APR}`});
+        }
+
+        const appSnap = await db.collection('applications').doc(req.params.id).get();
+        if (!appSnap.exists){
+            return res.status(404).json({error: 'application not found'});
+        }
+        const application = appSnap.data();
+        if (!canView(application, req.user)){
+            return res.status(403).json({error: 'Not allowed to view this application'});
+        }
+
+        const propertySnap = await db.collection('properties').doc(application.propertyId).get();
+        if (!propertySnap.exists){
+            return res.status(404).json({error: 'property not found'});
+        }
+
+        const payload = {...buildAiPayload(req.params.id, propertySnap.data(), application), scenarioApr};
+
+        let ai;
+        try{
+            const aiRes = await fetch(`${process.env.AI_URL}/stress-test`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(payload),
+                signal: AbortSignal.timeout(30000),
+            });
+            if (!aiRes.ok){
+                return res.status(502).json({error: `AI Engine returned ${aiRes.status}`});
+            }
+            ai = await aiRes.json();
+        } catch (err){
+            return res.status(502).json({error: 'AI Engine could not be reached'});
+        }
+
+        if (!isValidStressResponse(ai)){
+            return res.status(502).json({error: 'AI Engine returned an invalid stress test response'});
+        }
+
+        return res.json({...ai, applicationId: req.params.id, scenarioApr});
+    } catch (err){
+        return next(err);
+    }
+});
 
 //====================================================
 // Uses result Route instead of making 3 seperate route logic blocks

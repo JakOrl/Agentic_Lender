@@ -1,4 +1,5 @@
 require('dotenv').config();
+require('./emulatorGuard');
 const { test, before, after } = require('node:test');
 const assert = require('node:assert');
 const request = require('supertest');

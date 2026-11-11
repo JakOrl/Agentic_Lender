@@ -15,12 +15,16 @@ Owner: Jakub
 | `src/routes/properties.js` | `POST /properties` and `GET /properties/:id`. |
 | `src/routes/applications.js` | `POST /applications` and `GET /applications/:id`. |
 | `src/assignBroker.js` | Picks the next broker by round robin, using the `meta/brokerAssignment` counter. |
+| `src/greenDiscount.js` | GRN-04. Works out the base APR, the Green Mortgage discount, the final APR and the reason, when an underwriter approves. |
+| `src/aiEngine.js` | Shared helpers for the AI Engine. Builds the property and loan figures sent to the AI, with no identity data, for both the valuation and the stress test. |
 | `src/status.js` | The application lifecycle. Lists every status and which status each one may move to next. Every route that changes a status checks it here. |
 | `.env.example` | The settings Core needs. Copy it to `.env` and keep `.env` out of Git. |
 | `package.json` | Dependencies and scripts (`dev`, `start`, `test`). |
 | `scripts/seed.js` | Creates fixed test logins for every role, plus sample properties and applications, in the emulators. Run with `npm run seed`. |
 | `tests/valuation.test.js` | Tests for COR-05. Runs a fake AI server inside the test, so Python and the real model aren't needed. |
 | `tests/auth.test.js` | Tests for COR-01, login tokens and roles. |
+| `tests/emulatorGuard.js` | Loaded first by every test file that uses Firebase. Stops the tests if the emulator settings are missing, so they can never touch a real project. |
+| `tests/greenDiscount.test.js` | Unit tests for the Green Mortgage discount rules. No emulators needed. |
 | `tests/applications.test.js` | Tests for COR-02. Seeds borrowers, brokers and an underwriter, then tests every property and application route. |
 | `src/routes/users.js` | `POST /users`. Lets an underwriter create broker and underwriter accounts |
 | `tests/users.test.js` | Tests for staff account creation |
@@ -29,7 +33,7 @@ Owner: Jakub
 
 1. `npm install`
 2. Copy `.env.example` to `.env`
-3. Start the Firebase emulators from the repo root: `firebase emulators:start`
+3. Start the Firebase emulators from the `firebase` folder: `firebase emulators:start`
 4. `npm run dev`. Core runs on http://localhost:5000
 
 ## Test logins
@@ -61,7 +65,8 @@ Start the emulators, then run `npm run seed`. Run it again after every emulator 
 | `GET /applications/:id/valuation` | Any logged-in user | The saved AI valuation: estimate, range and model version. Owner borrower, assigned broker or any underwriter. 404 if not valued yet |
 | `GET /applications/:id/agent-report` | Any logged-in user | The saved four-section agent report. Same access rules |
 | `GET /applications/:id/decision` | Any logged-in user | The saved committee recommendation, summary and conditions. Same access rules |
-| `POST /applications/:id/underwriter-decision` | Underwriter | Approves or declines an `AI_Deliberated` application. Saves the underwriter, notes and time. Notes required when declining |
+| `POST /applications/:id/underwriter-decision` | Underwriter | Approves or declines an `AI_Deliberated` application. Saves the underwriter, notes and time. Notes required when declining. On approval, works out the final APR and the Green Mortgage discount (GRN-04) |
+| `POST /applications/:id/stress-test` | Underwriter, assigned broker | Recalculates the application at a different APR through the AI Engine. Nothing is saved |
 | `POST /users` | Underwriter | Creates a broker or underwriter account with a temporary password. Borrowers still sign up on Mobile |
 
 The full planned API is in `shared/contracts/api-contract.md`.
@@ -76,20 +81,22 @@ npm test
 ```
 
 Test files run one at a time (`--test-concurrency=1`), because `applications.test.js` and `valuation.test.js` both create brokers and would otherwise race on the round robin counter.
-Expect 104 passing tests.
+Expect 142 passing tests.
 
 
-### `auth.test.js` (COR-01, 5 tests)
+### `auth.test.js` (COR-01, 7 tests)
 
 | Test | Expected |
 |---|---|
 | No token | 401 |
 | Invalid token | 401 |
+| Database fails while checking the user | 500 JSON error, never an empty 200 |
+| Malformed JSON body | 400 `Request body is not valid JSON` |
 | `requireRole` with a role that is not allowed | 403 |
 | Valid emulator token, new user | 200, user auto-created as `borrower` |
 | `requireRole` with an allowed role | Request passes through |
 
-### `applications.test.js` (COR-02, 28 tests)
+### `applications.test.js` (COR-02 and COR-04, 69 tests)
 
 Before it runs, this file deletes all broker and underwriter `users` docs and the round robin counter, then creates 2 borrowers, 2 brokers and 1 underwriter. Run it before seeding the team's fixed staff logins, or re-import the seed afterwards.
 
@@ -163,7 +170,7 @@ Unit tests for `src/status.js`. They don't use Firebase, so they run without the
 |---|---|---|
 | `Applied` | `Funded` | Skips the AI and the
 
-### `valuation.test.js` (COR-05, 12 tests)
+### `valuation.test.js` (COR-05 and stress test, 29 tests)
 
 Starts a fake AI server on a random port and points `AI_URL` at it.
 
@@ -178,7 +185,13 @@ Starts a fake AI server on a random port and points `AI_URL` at it.
 | AI returns an error | 502, status stays `Applied` |
 | AI returns a broken response | 502, status stays `Applied` |
 | AI not running | 502, status stays `Applied` |
-| Successful valuation | 200, `AI_Deliberated`, one valuation, agent report and decision saved |
+| AI response with a negative valuation | 502, status stays `Applied` |
+| AI response with an empty price range | 502, status stays `Applied` |
+| AI response with a price range in the wrong order | 502, status stays `Applied` |
+| AI response with an agent section that is a list | 502, status stays `Applied` |
+| AI response with the wrong schema version | 502, status stays `Applied` |
+| AI response with conditions that are not a list | 502, status stays `Applied` |
+| Successful valuation | 200, `AI_Deliberated`, one valuation, agent report and decision saved, `aiRun` records the AI mode and request id |
 | Data sent to the AI | No uid, `borrowerId` or email |
 | Valuing the same application again | 409 |
 
@@ -196,6 +209,31 @@ Starts a fake AI server on a random port and points `AI_URL` at it.
 | Deciding twice | 409 |
 | Underwriter declines with notes | 200, `Declined` |
 
+**Number checks**
+
+| Test | Expected |
+|---|---|
+| Property with `sizeSqm: 1e400` (Infinity) | 400 |
+| Application with `requestedAmount: 1e400` (Infinity) | 400 |
+
+**BER certificate reference**
+
+| Test | Expected |
+|---|---|
+| Property with a certificate reference | 201, saved and returned |
+| Property without one | 201, stored as `null` |
+| Invalid reference | 400 |
+
+**Green Mortgage discount at approval (GRN-04)**
+
+| Test | Expected |
+|---|---|
+| Eligible, certificate, proof confirmed | `finalApr` 3.75, 25 basis points, reason `applied` |
+| Proof not confirmed | `finalApr` 4.00, reason `not_confirmed` |
+| No certificate | `finalApr` 4.00, reason `no_certificate` |
+| BER outside the cut-off | `finalApr` 4.00, reason `ber_not_eligible` |
+| Declined | No APR saved |
+
 ### `users.test.js` (staff accounts, 11 tests)
 
 | Test | Expected |
@@ -211,3 +249,37 @@ Starts a fake AI server on a random port and points `AI_URL` at it.
 | Password under 6 characters | 400 |
 | Missing name | 400 |
 | Email already in use | 409 |
+
+### `greenDiscount.test.js` (GRN-04, 9 tests)
+
+Unit tests for `src/greenDiscount.js`. They don't use Firebase.
+
+| Test | Expected |
+|---|---|
+| Eligible, certificate, confirmed | Base 4.00, 25 basis points, final 3.75, `applied` |
+| AI says not eligible | Final 4.00, `ber_not_eligible` |
+| Grade outside A1 to B3, even if the AI says eligible | No discount, `ber_not_eligible` |
+| No certificate | Final 4.00, `no_certificate` |
+| Underwriter didn't confirm the proof | Final 4.00, `not_confirmed` |
+| No AI report | Base 4.00, no discount |
+| AI base APR of 4.5 | Final 4.25 |
+| Invalid AI base APR | Falls back to 4.00 |
+| AI proposes a different discount | Core still uses 25 basis points |
+
+### Stress test (in `valuation.test.js`, 11 tests)
+
+Uses the same fake AI server, with a fake `/stress-test` endpoint.
+
+| Test | Expected |
+|---|---|
+| Borrower runs it | 403 |
+| Broker not assigned to the application | 403 |
+| Missing `scenarioApr` | 400 |
+| Negative or above 25 | 400 |
+| Application does not exist | 404 |
+| Underwriter runs it | 200, `simulationOnly`, status and saved valuations unchanged |
+| Data sent to the AI | `scenarioApr` included, no uid or `borrowerId` |
+| Assigned broker runs it | 200 |
+| AI returns an error | 502 |
+| AI returns a broken response | 502 |
+| AI not running | 502 |
