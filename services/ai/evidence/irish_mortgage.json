@@ -1,0 +1,18 @@
+{
+  "sourceName": "Central Bank of Ireland",
+  "sourceUrl": "https://www.centralbank.ie/statistics/data-and-analysis/credit-and-banking-statistics/retail-interest-rates",
+  "dataUrl": "https://www.centralbank.ie/docs/default-source/statistics/data-and-analysis/credit-and-banking-statistics/retail-interest-rates/data/ie_table_b-2-1_retail_interest_rates_and_volumes_-_loans_and_deposits_new.xlsx",
+  "seriesKey": "Table B.2.1 - Rates / column D / new house-purchase lending excluding renegotiations",
+  "unit": "percent per annum",
+  "retrievedDate": "2026-11-11",
+  "observations": [
+    {
+      "period": "2026-08",
+      "rate": 3.53
+    },
+    {
+      "period": "2026-09",
+      "rate": 3.52
+    }
+  ]
+}

@@ -6,11 +6,225 @@
 - `service_model.py` trains and loads the house/apartment model, producing an estimate, calibrated range, version, asking-price comparison and model-based LTV.
 - `committee.py` validates Core inputs and combines affordability, valuation, market and underwriting results.
 - `market_evidence.py` reads and explicitly refreshes the dated ECB evidence in `evidence/ecb_mro.json`.
+- `provider_client.py` makes bounded, schema-validated JSON requests to Ollama, Gemini and Groq.
+- `agent_workflow.py` coordinates the four roles through LangGraph and assembles the credit memo.
+- `market_research.py` retrieves official ECB and Central Bank of Ireland evidence and caches validated snapshots.
+- `compare_models.py` runs the bundled fictional cases through individual providers or the mixed committee.
 - `tests/` checks the models, calculations, API and failure handling; `reports/` stores evaluation results.
 
 Data comes from the [Ireland House Properties Dataset 2024](https://www.kaggle.com/datasets/adnankhalid007/ireland-house-properties-dataset-2024), with its publisher licence recorded as MIT. Inputs are county, floor area, bedrooms, property type and BER; the target is advertised price. `data/DATA_PROFILE.md` records cleaning and provenance. The two trained models are included in Git so a fresh clone can run the service and tests. Raw training data and Python environments stay local.
 
 Affordability uses illustrative prototype rules. The market section reports cached ECB evidence and its freshness. Every recommendation requires human review; Core owns database writes and application status changes.
+
+## Cloud models and LangGraph committee (AI-09)
+
+`AI_LLM_PROVIDER=committee` runs a four-role LangGraph workflow. The first three
+roles run concurrently. The underwriting strategist reads their actual outputs
+and produces the advisory synthesis.
+
+| Role | Default provider/model | Input |
+|---|---|---|
+| Affordability | Groq, `openai/gpt-oss-20b` | Derived budget, income/debt checks and explicit assumptions |
+| Valuation | Ollama, `qwen3:1.7b` | Listing-price comparison, model limitations and professional-assessment requirement |
+| Market research | Gemini, `gemini-3.5-flash-lite` | Official ECB/CBI source status and the calculated mortgage trend |
+| Underwriting strategist | Groq, `openai/gpt-oss-20b` | All three upstream analyses, calculated policy result and required follow-up checks |
+
+The final recommendation is the most cautious of the calculated policy and
+role recommendations. A calculated decline remains a decline. Missing or stale
+market evidence requires a conditional result or decline, with an explicit
+follow-up condition. The memo records differing recommendations. Python
+supplies the numerical fields, provisional green proposal and mandatory human
+checks. `regulatoryCheckPerformed` remains false.
+
+Each role returns structured analysis. Concern and condition identifiers map to
+supplied calculations, warnings and human checks. Source identifiers map to
+retrieved evidence. Unknown identifiers are rejected. Qualitative summaries keep
+figures in the numerical/source fields. These checks constrain generated text;
+the narrative still requires human review. Python writes the agreement summary
+and final decision explanation from the recorded recommendations and checks.
+The strategist receives the other agents’ draft analyses. Each returned role
+summary uses the agent’s validated recommendation and selected concerns. The
+role assessments also retain evidence references and selected follow-up checks.
+
+All providers receive the same qualitative case facts and source references for
+each role. Python derives these from the calculated figures. Raw amounts and
+rate values remain in the structured report, preventing the small local model
+from repeatedly trying to insert figures into a text-only explanation.
+
+The existing `valuation`, `agentReport` and `committeeDecision` objects retain
+schema version 1.0.0 and mode `model_demo`. `agentReport.creditMemo` adds the
+policy recommendation, final recommendation, role findings, agreement summary,
+disagreements, conditions, sources and limitations. `agentReport.generation`
+records LangGraph, prompt/workflow versions, role/provider/model details, token
+counts and timings. Core already saves these nested fields in the report.
+
+### Setup and run
+
+Install Python 3.11 and Ollama. From `services/ai` on macOS/Linux:
+
+```bash
+python3.11 -m venv .venv
+.venv/bin/python -m pip install -r requirements-agents.txt
+ollama pull qwen3:1.7b
+```
+
+On a fresh clone, create a local `.env` using `.env.example` and enter
+`GEMINI_API_KEY` and `GROQ_API_KEY`. Add settings to an existing `.env` through
+the editor. The service loads this file without overriding environment variables.
+Git ignores `.env`; `.env.example` contains setting names and empty key fields.
+Use free-tier projects/accounts for the student demo.
+
+With Ollama running, start the service:
+
+```bash
+AI_MODE=model AI_ALLOW_FIXTURE_FALLBACK=false AI_LLM_PROVIDER=committee .venv/bin/python -B app.py
+```
+
+Windows PowerShell:
+
+```powershell
+py -3.11 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-agents.txt
+$env:AI_MODE = "model"
+$env:AI_ALLOW_FIXTURE_FALLBACK = "false"
+$env:AI_LLM_PROVIDER = "committee"
+.\.venv\Scripts\python.exe -B app.py
+```
+
+Send the existing `examples/example_request.json` to `/valuate` using the curl
+or PowerShell examples below. Inspect `agentReport.creditMemo` and
+`agentReport.generation.roles`. Health checks confirm configuration and local
+model availability. Cloud authentication and remaining quotas are verified by
+explicit requests, rather than inferred from a configured key.
+
+`AI_LLM_PROVIDER=gemini` or `groq` runs the same graph with that provider in all
+four roles. `ollama` retains the existing single-call explanation mode, and
+`none` retains the Python report. Committee and cloud modes require real-model
+operation with fixture fallback disabled. `/stress-test` uses Python calculations.
+
+| Setting | Default |
+|---|---|
+| `AI_GEMINI_MODEL` | `gemini-3.5-flash-lite` |
+| `AI_GROQ_MODEL` | `openai/gpt-oss-20b` |
+| `AI_WORKFLOW_TIMEOUT_SECONDS` | `25`, positive and below Core's current thirty-second limit |
+| `AI_ECB_EVIDENCE_PATH` | `evidence/ecb_mro.json` |
+| `AI_MORTGAGE_EVIDENCE_PATH` | `evidence/irish_mortgage.json` |
+
+Flash-Lite was selected after live Gemini Flash requests exceeded the service
+deadline. Provider model names are configurable and their free-tier availability
+and quotas should be checked when setting up an account. Calls use bounded
+outputs and deadlines. A quota error stops the request; the service makes no
+automatic paid upgrade or provider substitution.
+
+### Team demo through Core
+
+Run Core, this AI service and the Firebase Auth and Firestore emulators on the
+same demo machine. Set `AI_URL=http://127.0.0.1:5001` in Core. Use the same
+Firebase project ID for Core and the clients, and seed fictional demo accounts
+as described in the [Core README](../core/README.md). The clients reach AI
+through Core, and the AI service and Ollama listen on the host’s loopback.
+
+For a client on another machine, make Core (port 5000) and the Auth emulator
+(port 9099) reachable from that machine. Web uses `VITE_API_URL` for Core and
+the Auth emulator URL in `apps/web/src/firebase.js`. Set Core’s `CORS_ORIGIN` to
+the browser app’s origin. Android’s emulator defaults use `10.0.2.2` for Core
+and Auth on its own host. For a shared demo host, update both Android addresses
+and permit that host in the Android demo network security config. Allow at
+least 35 seconds for Android to read a live valuation response so Core can
+finish its 30-second request to AI.
+
+Rehearse the exact client flow before the demo and save a successful fictional
+report for playback if live inference is unavailable. The report’s decision and
+agreement summaries are in `committeeDecision` and `agentReport.creditMemo`.
+
+### Research sources and cache
+
+The market tool checks the existing ECB cache and the CBI mortgage snapshot.
+When evidence is missing, invalid or stale, it retrieves the official source
+with a bounded request and validates the result before atomic replacement.
+Failed refreshes retain the previous bytes and retrieval date, with a warning.
+The tool sends no application data to the sources.
+
+The CBI source is Table B.2.1, the `Table B.2.1 - Rates` sheet, column D under
+house purchases and new lending excluding renegotiations. Header checks prevent
+silently reading a different series. The latest two consecutive monthly
+observations determine `rising`, `falling` or `unchanged`, with a basis-point
+difference. This describes those monthly observations. Rates are weighted
+aggregate statistics and are not an individual mortgage offer.
+
+CBI freshness requires a source check within seven days and a latest observation
+within one hundred days of today, accommodating the monthly publication lag.
+Reference months and retrieval dates are recorded separately. Missing/invalid
+evidence has no available benchmark; stale data retains its historical value.
+Neither the ECB rate nor this benchmark sets the illustrative applicant APR.
+
+### Tests and terminal comparison
+
+Run the full offline suite with `AI_LLM_PROVIDER=none`:
+
+```bash
+AI_LLM_PROVIDER=none .venv/bin/python -B -m unittest discover -s tests -v
+```
+
+Cloud/provider tests use mocked transports. Real calls are explicit through
+`/valuate` or this terminal command:
+
+```bash
+.venv/bin/python -B compare_models.py --providers committee --cases approve conditional decline
+```
+
+To compare providers on identical fictional inputs, use:
+
+```bash
+.venv/bin/python -B compare_models.py --providers ollama gemini groq --cases approve conditional decline --pause-seconds 60
+```
+
+Each comparison runs the full four-role graph using the selected provider and
+prints a JSON line containing the case, provider, elapsed time and full AL
+response. Failed runs identify the error and return a nonzero exit code.
+`--pause-seconds` adjusts the delay between runs for free-tier quotas, with a
+thirty-second default and sixty seconds suggested for all-role Groq comparisons. This
+comparison does not write to Core or Firestore. Its standalone deadline defaults
+to ninety seconds because four local-model roles can exceed the API budget on
+a laptop. `--timeout-seconds` changes that comparison limit up to one hundred
+twenty seconds. The service API retains its twenty-five-second default.
+
+Errors include missing keys, rejected authentication/model access, exhausted
+quota, missing model, invalid output and workflow timeout. The service returns
+503 without a partial report. Core returns 502 and leaves the application
+`Applied`, so the request can be retried after the cause is resolved.
+
+### Verification record, 11 November 2026
+
+The restored local environment passed all 121 automated tests. Nine explicit
+live comparisons completed using the three bundled cases on each provider.
+Each comparison ran all four roles through that provider and retained the
+calculated valuation, repayment fields, source records and human-review flag.
+
+| Provider | Positive policy case | Conditional policy case | Decline policy case | Observed full-graph time |
+|---|---|---|---|---|
+| Qwen | Approve | Conditionally_Approve | Decline | 23.6–35.2 seconds |
+| Gemini | Conditionally_Approve | Conditionally_Approve | Decline | 10.6–20.6 seconds |
+| Groq | Conditionally_Approve | Conditionally_Approve | Decline | 2.1–4.8 seconds |
+
+The cloud models were more cautious on the positive policy case. The report
+records this disagreement. No model upgraded a calculated decline. These are
+fictional-case checks and observed timings, rather than lending accuracy or
+performance guarantees. The standalone local comparison needs its longer
+deadline; the mixed committee calls Qwen for only the valuation role.
+
+Real mixed-committee requests passed through Core and isolated Auth/Firestore
+emulators for all three policy cases. Core saved the memo, model provenance and
+market evidence, rejected duplicate requests, and retained `Applied` with no
+saved result documents after missing-key, quota, malformed-output and timeout
+failures. A later retry succeeded. Cold-cache research also fetched and
+validated both official sources, including consecutive CBI monthly observations.
+
+Earlier live attempts encountered busy cloud responses, per-minute quotas and
+invalid model output. The bounded retry and explicit failure paths remain
+necessary with free services. Verification covers the backend and local
+emulators; Mobile/Web display needs its own integration checks. Teammate review
+and merge remain outstanding for this local cloud/framework implementation.
 
 ## Local Qwen explanations
 
@@ -90,8 +304,8 @@ the same services on their own machine. A shared demo requires their apps and
 Firebase setup to point to the host running Core; Flask and Ollama can communicate
 locally on that host.
 
-This implements the local-model connection for AI-09. Two cloud providers and
-the project-required agent framework remain subsequent work.
+This single-call mode also supports the local explanation demo. The committee
+mode above adds the two cloud providers and the agent framework.
 
 ## Sprint 1
 
@@ -124,13 +338,15 @@ A fresh clone includes `models/service_model.joblib` for the API and
 `models/baseline.joblib` for the tests. Install Python 3.11, then run the
 following from `services/ai`. No training dataset or separate download is
 needed to use the included models. Use `requirements-week1-lock.txt` for the
-real model; `requirements.txt` alone only installs Flask for fixture mode.
+real model. Use `requirements-agents.txt` for the full current test suite and
+cloud/framework features; it includes that pinned model environment.
+`requirements.txt` alone only installs Flask for fixture mode.
 
 macOS/Linux:
 
 ```bash
 python3.11 -m venv .venv
-.venv/bin/python -m pip install -r requirements-week1-lock.txt
+.venv/bin/python -m pip install -r requirements-agents.txt
 .venv/bin/python -B -m unittest discover -s tests -v
 AI_MODE=model AI_ALLOW_FIXTURE_FALLBACK=false .venv/bin/python -B app.py
 ```
@@ -139,7 +355,7 @@ Windows PowerShell:
 
 ```powershell
 py -3.11 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements-week1-lock.txt
+.\.venv\Scripts\python.exe -m pip install -r requirements-agents.txt
 .\.venv\Scripts\python.exe -B -m unittest discover -s tests -v
 $env:AI_MODE = "model"
 $env:AI_ALLOW_FIXTURE_FALLBACK = "false"

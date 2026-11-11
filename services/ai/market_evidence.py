@@ -105,6 +105,11 @@ def download_snapshot(today=None):
     request = Request(data_url(today), headers={"Accept": "text/csv", "User-Agent": "AgenticLender-AI06/1.0"})
     with urlopen(request, timeout=10) as response:
         raw = response.read(MAX_DOWNLOAD_BYTES + 1)
+    return parse_download(raw, today)
+
+
+def parse_download(raw, today=None):
+    today = today if today is not None else utc_today()
     if len(raw) > MAX_DOWNLOAD_BYTES:
         raise ValueError("ECB response exceeds the download limit")
     rows = list(csv.DictReader(io.StringIO(raw.decode("utf-8-sig"))))

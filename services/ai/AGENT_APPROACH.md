@@ -1,6 +1,6 @@
 # AI committee approach
 
-**Current implementation, 23 October 2026:** plain Python components for
+**Initial implementation, 23 October 2026:** plain Python components for
 affordability, valuation, an explicit market placeholder and underwriting.
 `committee.build_report` combines them into the existing three response objects.
 The numerical calculations remain independently testable and the recommendation
@@ -19,8 +19,8 @@ now handled by `service_model.py`; the original subtype baseline remains availab
 
 The final project brief (GroupProject-Year3-2026.pdf, pages 2-3) requires CrewAI,
 AutoGen or LangGraph, four agent roles, external market research, two cloud LLM
-APIs and local Ollama inference. LangGraph is the proposed wrapper for the
-existing numerical functions, not an implemented framework or recorded team decision.
+APIs and local Ollama inference. The implementation below uses LangGraph around
+the existing numerical functions.
 
 **Local-model follow-up, 11 November 2026:** `AI_LLM_PROVIDER=ollama` now calls
 local `qwen3:1.7b` once after `committee.build_report`. Qwen receives qualitative
@@ -32,12 +32,33 @@ risk flags. Model and prompt provenance is stored inside `agentReport.generation
 so Core retains it. Provider failures return 503 and Core leaves the application
 `Applied`. The default provider `none` uses the existing Python report.
 
-This adds the local-model connection for AI-09. The four current report sections
-are still assembled in Python. Cloud providers and the required agent framework
-remain future work. See the [local Qwen guide](README.md#local-qwen-explanations).
+This single-call local mode is available alongside the graph workflow below.
+See the [local Qwen guide](README.md#local-qwen-explanations).
 
-Proposed later flow: validated input -> valuation and affordability nodes ->
-dated market evidence -> underwriting strategist -> schema-checked advisory
-response. Keep persistence and lifecycle changes in Core. Preserve existing
-field names and review response additions with Jakub before merge. Provider
-selection must stay within the agreed budget; credentials do not belong in Git.
+**Cloud/framework follow-up, 11 November 2026:** `agent_workflow.py` runs a
+LangGraph with affordability, valuation, market and underwriting roles. Groq
+analyses affordability; local Qwen analyses valuation; Gemini analyses evidence
+retrieved by the ECB/CBI tool. These nodes run concurrently. The Groq strategist
+receives all three actual analyses and the calculated policy result, then
+produces the credit-memo synthesis.
+
+Models select supplied concern, condition and source identifiers. The service
+validates these and resolves them into the report's actual warnings, checks and
+evidence. Python supplies numerical results and uses the most cautious policy
+and agent recommendation. A calculated decline cannot be upgraded. Disagreement
+and incomplete market research add human-review conditions. The report records
+role/model/prompt provenance, timings, attempts, source dates and the memo.
+
+The default cloud models are Groq `openai/gpt-oss-20b` and Gemini
+`gemini-3.5-flash-lite`. Flash-Lite was selected after live Gemini Flash requests
+exceeded the service deadline. The overall graph deadline is twenty-five seconds,
+with at most one correction/transient retry per role inside that budget.
+Authentication, missing keys, quota, malformed output and timeout failures
+return 503. Core retains responsibility for persistence and status transitions.
+
+Model clients support the same schemas and outward AL response shape. The
+comparison command runs identical fictional cases through each provider. The
+standalone Python report, existing Ollama explanation mode and Python stress
+test remain available. Regulatory eligibility is still unassessed and the
+property model remains a listing-price proxy. Human underwriting review is
+mandatory. See the [committee guide](README.md#cloud-models-and-langgraph-committee-ai-09).

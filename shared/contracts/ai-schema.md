@@ -155,7 +155,7 @@ conditions, assumptions and risk flags retain their calculated values.
 `humanReviewRequired` remains true and the reasoning explicitly requires human
 underwriting review. `mode` remains `model_demo` and schema version stays 1.0.0.
 
-The additive `agentReport.generation` object contains:
+The additive `agentReport.generation` object for single-call Ollama mode contains:
 
 | Field | Meaning |
 |---|---|
@@ -180,13 +180,94 @@ Ollama errors return 503 with `ollama_unavailable`, `ollama_model_missing` or
 the application at `Applied`. Explicit fixture mode and fixture fallback cannot
 be combined with Ollama. `/stress-test` has no language-model dependency.
 
+### Cloud providers and LangGraph committee (AI-09)
+
+`AI_LLM_PROVIDER=committee` uses Groq for affordability, local Ollama for
+valuation analysis, Gemini for market analysis and Groq for underwriting
+synthesis. The first three role nodes run concurrently. The strategist receives
+their validated outputs and the calculated policy result. `gemini` and `groq`
+provider modes run the same graph using that single provider in every role.
+
+Default models are `qwen3:1.7b`, `gemini-3.5-flash-lite` and
+`openai/gpt-oss-20b`. Keys come from environment variables or the local,
+Git-ignored `services/ai/.env`. Cloud readiness in `/health` checks configuration;
+authentication and remaining quota are checked by explicit requests. Committee
+readiness also checks local model availability.
+
+The response retains schema 1.0.0, mode `model_demo` and its three result objects.
+Calculated monetary/model values, risk flags, assumptions, provisional green
+fields and mandatory conditions come from Python. Each role section adds
+`analysis` with `summary`, `recommendation`, `concernIds`, resolved `concerns`
+and `evidenceIds`. Concern identifiers resolve to supplied warnings/checks.
+Evidence identifiers resolve to calculation facts or official retrieved sources.
+The strategist receives the other agents’ draft analyses. In the returned report,
+Python renders each `analysis.summary` from that agent’s validated recommendation
+and selected concerns. The strategist returns `conditionIds` and resolved `conditions`. Python adds
+`agreementSummary` from the recorded recommendations and market evidence status.
+
+The final recommendation uses the most cautious result under the order
+`Approve` < `Conditionally_Approve` < `Decline`, considering the calculated
+policy and every role recommendation. Incomplete market research adds at least
+a conditional result. A calculated decline cannot be upgraded. Differences
+between policy and agent results add an explicit human-review condition.
+
+`agentReport.creditMemo` contains:
+
+| Field | Meaning |
+|---|---|
+| `schemaVersion` | Credit-memo format version 1.0.0 |
+| `policyRecommendation`, `recommendation` | Calculated policy result and final advisory committee result |
+| `executiveSummary` | Same decision explanation as `committeeDecision.reasoningSummary`, assembled from the final recommendation and calculated checks |
+| `agreementSummary` | Agreement with the calculated policy result and any incomplete market evidence, determined from the structured results |
+| `roleAssessments` | Structured findings from all four roles, including the strategist’s synthesis of the upstream evidence and risks |
+| `disagreements` | Role recommendations differing from the policy result |
+| `conditions` | Mandatory checks, selected checks and disagreement/evidence follow-up |
+| `evidence` | Calculation reference and retrieved ECB/CBI source records |
+| `humanReviewRequired`, `limitations` | Human sign-off and explicit model/policy limitations |
+
+In graph modes, `agentReport.generation` records `provider`, `framework`,
+`workflowVersion`, `promptVersion`, `status`, total `generationTimeMs` and
+`roles`. Each role records its name, provider, returned model identifier,
+prompt version, time, `attempts` and token counts from its successful provider
+response. The framework is `langgraph`; completed output has status `completed`.
+Core preserves these nested fields with the report. The top-level workflow
+version identifies the graph and its trace lists the four roles and assembly.
+The first three roles execute concurrently.
+
+The overall deadline defaults to twenty-five seconds, below Core's thirty-second
+timeout. A role can make one correction/transient-failure retry within that
+shared deadline. Quota, authentication, missing-key and timeout failures are
+explicit. An incomplete committee returns 503 without a partial result; Core
+returns 502 and retains `Applied`. The selected provider assignment is recorded
+for every role. `/stress-test` remains a calculated simulation.
+
+### Mortgage benchmark research
+
+Graph modes retrieve/cache official ECB evidence and CBI Table B.2.1 mortgage
+evidence. Missing, invalid or stale snapshots trigger bounded source retrieval.
+Source requests contain no application data. Validation precedes atomic
+replacement; failed refreshes retain the previous file/date with a warning.
+
+`agentReport.marketResearcher.mortgageBenchmark` holds the CBI source/data URLs,
+exact table/sheet/column series, units, retrieval date, latest two consecutive
+monthly observations, rate, basis-point change, monthly direction, availability,
+status and limitations. Source checks are fresh for seven days. Reference
+observations older than one hundred days are stale. Available benchmark data
+sets `mortgageBenchmarkTrend`; unavailable data reports `unavailable`.
+
+The combined market section has `researchStatus` of `complete` when both sources
+are available, otherwise `partial`, and `retrievalTool` of
+`official_ecb_and_cbi`. Both sources use `usedForPricing: false`; the applicant
+APR and repayment calculations are illustrative and independent of this data.
+
 ### Market evidence fields (AI-06)
 
 In model mode, `agentReport.marketResearcher` reads `evidence/ecb_mro.json`.
 The fixed source is the ECB main refinancing operations series
 `FM.B.U2.EUR.4F.KR.MRR_FR.LEV`, in percent per annum. A separate explicit
-refresh command fetches it; valuation requests read the cached evidence.
-The optional Ollama explanation call uses the configured local model service.
+refresh command fetches it. Python and single-call Ollama modes read cached
+evidence. Graph modes refresh missing, invalid or stale evidence through the
+research tool, recording the actual new retrieval date only after validation.
 
 | Field | Meaning |
 |---|---|
@@ -195,11 +276,11 @@ The optional Ollama explanation call uses the configured local model service.
 | `sourceName`, `sourceUrl`, `dataUrl` | Publisher, official series page and exact dated API request used for the snapshot |
 | `seriesKey`, `rateType`, `unit` | Named series and `percent per annum`; a policy rate, separate from mortgage APR |
 | `effectiveDate` | YYYY-MM-DD when the rate took effect |
-| `retrievedDate` | YYYY-MM-DD of the last successful source fetch, in UTC; unchanged by valuation requests |
+| `retrievedDate` | YYYY-MM-DD of the last successful source fetch, in UTC; cache-only modes retain it, while AI-09 changes it only after a successful validated refresh |
 | `evidenceAgeDays`, `maxEvidenceAgeDays` | Days since that fetch (null if unavailable), and freshness limit of 7 |
 | `evidenceStatus` | `fresh`, `stale`, `missing` or `invalid` |
 | `usedForPricing` | Always false; the illustrative repayment/APR assumptions remain unchanged |
-| `mortgageBenchmarkTrend` | `not_researched`; no mortgage trend is inferred from this single policy series |
+| `mortgageBenchmarkTrend` | Cache-only modes use `not_researched`; AI-09 uses `rising`, `falling`, `unchanged` or `unavailable` from the separate CBI mortgage series |
 
 For example, 2.65% effective 2026-09-16 and retrieved 2026-11-09 is fresh on
 2026-11-09 through 2026-11-16. On 2026-11-17 it is stale: the value and provenance

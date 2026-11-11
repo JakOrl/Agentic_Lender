@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import math
 import os
 from copy import deepcopy
 from functools import lru_cache
@@ -13,6 +14,13 @@ from flask import Flask, jsonify, request
 SERVICE_VERSION = "0.2.0"
 SCHEMA_VERSION = "1.0.0"
 EXAMPLE_PATH = Path(__file__).resolve().parent / "examples" / "example_response.json"
+
+try:
+    from dotenv import load_dotenv
+except ImportError:
+    pass
+else:
+    load_dotenv(Path(__file__).resolve().parent / ".env", override=False)
 
 
 @lru_cache(maxsize=1)
@@ -51,13 +59,43 @@ def create_app(config=None) -> Flask:
                       AI_OLLAMA_URL=os.environ.get("AI_OLLAMA_URL", "http://127.0.0.1:11434"),
                       AI_OLLAMA_MODEL=os.environ.get("AI_OLLAMA_MODEL", "qwen3:1.7b"),
                       AI_OLLAMA_TIMEOUT_SECONDS=os.environ.get("AI_OLLAMA_TIMEOUT_SECONDS", "20"),
+                      AI_GEMINI_MODEL=os.environ.get("AI_GEMINI_MODEL", "gemini-3.5-flash-lite"),
+                      AI_GROQ_MODEL=os.environ.get("AI_GROQ_MODEL", "openai/gpt-oss-20b"),
+                      GEMINI_API_KEY=os.environ.get("GEMINI_API_KEY", os.environ.get("GOOGLE_API_KEY", "")),
+                      GROQ_API_KEY=os.environ.get("GROQ_API_KEY", ""),
+                      AI_WORKFLOW_TIMEOUT_SECONDS=os.environ.get("AI_WORKFLOW_TIMEOUT_SECONDS", "25"),
+                      AI_ECB_EVIDENCE_PATH=os.environ.get("AI_ECB_EVIDENCE_PATH"),
+                      AI_MORTGAGE_EVIDENCE_PATH=os.environ.get("AI_MORTGAGE_EVIDENCE_PATH"),
                       MAX_CONTENT_LENGTH=65536)
     if config:
         app.config.update(config)
     if app.config["AI_MODE"] not in {"model", "fixture"}:
         raise ValueError("AI_MODE must be model or fixture")
-    if app.config["AI_LLM_PROVIDER"] not in {"none", "ollama"}:
-        raise ValueError("AI_LLM_PROVIDER must be none or ollama")
+    if app.config["AI_LLM_PROVIDER"] not in {"none", "ollama", "gemini", "groq", "committee"}:
+        raise ValueError("AI_LLM_PROVIDER must be none, ollama, gemini, groq or committee")
+    workflow, workflow_failure = None, None
+    if app.config["AI_LLM_PROVIDER"] in {"gemini", "groq", "committee"}:
+        if app.config["AI_MODE"] != "model" or app.config["ALLOW_FIXTURE_FALLBACK"]:
+            raise ValueError("Cloud workflows require AI_MODE=model and fixture fallback disabled")
+        workflow_timeout = float(app.config["AI_WORKFLOW_TIMEOUT_SECONDS"])
+        if not math.isfinite(workflow_timeout) or not 0 < workflow_timeout < 30:
+            raise ValueError("AI_WORKFLOW_TIMEOUT_SECONDS must be positive and below Core's thirty-second limit")
+        try:
+            from agent_workflow import AgentWorkflow
+            from market_research import MarketResearchTool
+            from provider_client import JsonProvider
+            providers = app.config.get("AI_PROVIDER_CLIENTS") or {
+                "ollama": JsonProvider("ollama", model=app.config["AI_OLLAMA_MODEL"], ollama_url=app.config["AI_OLLAMA_URL"]),
+                "gemini": JsonProvider("gemini", model=app.config["AI_GEMINI_MODEL"], api_key=app.config["GEMINI_API_KEY"]),
+                "groq": JsonProvider("groq", model=app.config["AI_GROQ_MODEL"], api_key=app.config["GROQ_API_KEY"]),
+            }
+            research = app.config.get("AI_MARKET_RESEARCH_TOOL") or MarketResearchTool(
+                app.config["AI_ECB_EVIDENCE_PATH"], app.config["AI_MORTGAGE_EVIDENCE_PATH"])
+            selected = app.config["AI_LLM_PROVIDER"]
+            workflow = AgentWorkflow(providers, research, workflow_timeout,
+                                     provider_override=None if selected == "committee" else selected)
+        except ImportError:
+            workflow_failure = "Install requirements-agents.txt to enable the cloud and LangGraph workflow"
     ollama = None
     if app.config["AI_LLM_PROVIDER"] == "ollama":
         if app.config["AI_MODE"] != "model" or app.config["ALLOW_FIXTURE_FALLBACK"]:
@@ -75,6 +113,7 @@ def create_app(config=None) -> Flask:
             failure = "Service model unavailable; install Week 1 dependencies and train the service model"
             mode = "synthetic_fixture" if app.config["ALLOW_FIXTURE_FALLBACK"] else "unavailable"
     app.extensions["ai_valuer"] = valuer
+    app.extensions["ai_workflow"] = workflow
 
     @app.errorhandler(413)
     def too_large(_error):
@@ -83,7 +122,17 @@ def create_app(config=None) -> Flask:
     @app.get("/health")
     def health() -> tuple[Any, int]:
         llm_status = ollama.health() if ollama else {"provider": "none", "ready": None}
-        unavailable = mode == "unavailable" or (ollama is not None and not llm_status["ready"])
+        if workflow:
+            llm_status = workflow.configuration()
+            if "ollama" in workflow.assignment.values():
+                from ollama_client import OllamaClient
+                local_status = OllamaClient(app.config["AI_OLLAMA_URL"], app.config["AI_OLLAMA_MODEL"], 1).health()
+                llm_status["localModel"] = local_status
+                llm_status["ready"] = llm_status["ready"] and local_status["ready"]
+            llm_status["cloudCheck"] = "configuration_only"
+        if workflow_failure:
+            llm_status = {"provider": app.config["AI_LLM_PROVIDER"], "ready": False, "reason": workflow_failure}
+        unavailable = mode == "unavailable" or llm_status["ready"] is False
         return (
             jsonify(
                 {
@@ -127,6 +176,8 @@ def create_app(config=None) -> Flask:
 
         if mode == "unavailable":
             return jsonify(error="model_unavailable", message=failure), 503
+        if workflow_failure:
+            return jsonify(error="workflow_unavailable", message=workflow_failure), 503
         if mode == "synthetic_fixture":
             body = deepcopy(_load_example())
             if failure:
@@ -136,6 +187,13 @@ def create_app(config=None) -> Flask:
         try:
             from committee import build_report
             report = build_report(payload, app.extensions["ai_valuer"])
+            if workflow:
+                from provider_client import ProviderError
+                try:
+                    report = workflow.run(report, payload)
+                except ProviderError as exc:
+                    app.logger.warning("AI workflow failed (%s, %s)", exc.provider, exc.code)
+                    return jsonify(error=exc.code, provider=exc.provider, message=str(exc)), 503
             if ollama:
                 from ollama_client import OllamaError
                 try:
