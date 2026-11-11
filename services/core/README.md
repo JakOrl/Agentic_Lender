@@ -21,6 +21,7 @@ Owner: Jakub
 | `scripts/seed.js` | Creates fixed test logins for every role, plus sample properties and applications, in the emulators. Run with `npm run seed`. |
 | `tests/valuation.test.js` | Tests for COR-05. Runs a fake AI server inside the test, so Python and the real model aren't needed. |
 | `tests/auth.test.js` | Tests for COR-01, login tokens and roles. |
+| `tests/emulatorGuard.js` | Loaded first by every test file that uses Firebase. Stops the tests if the emulator settings are missing, so they can never touch a real project. |
 | `tests/applications.test.js` | Tests for COR-02. Seeds borrowers, brokers and an underwriter, then tests every property and application route. |
 | `src/routes/users.js` | `POST /users`. Lets an underwriter create broker and underwriter accounts |
 | `tests/users.test.js` | Tests for staff account creation |
@@ -29,7 +30,7 @@ Owner: Jakub
 
 1. `npm install`
 2. Copy `.env.example` to `.env`
-3. Start the Firebase emulators from the repo root: `firebase emulators:start`
+3. Start the Firebase emulators from the `firebase` folder: `firebase emulators:start`
 4. `npm run dev`. Core runs on http://localhost:5000
 
 ## Test logins
@@ -76,20 +77,22 @@ npm test
 ```
 
 Test files run one at a time (`--test-concurrency=1`), because `applications.test.js` and `valuation.test.js` both create brokers and would otherwise race on the round robin counter.
-Expect 104 passing tests.
+Expect 114 passing tests.
 
 
-### `auth.test.js` (COR-01, 5 tests)
+### `auth.test.js` (COR-01, 7 tests)
 
 | Test | Expected |
 |---|---|
 | No token | 401 |
 | Invalid token | 401 |
+| Database fails while checking the user | 500 JSON error, never an empty 200 |
+| Malformed JSON body | 400 `Request body is not valid JSON` |
 | `requireRole` with a role that is not allowed | 403 |
 | Valid emulator token, new user | 200, user auto-created as `borrower` |
 | `requireRole` with an allowed role | Request passes through |
 
-### `applications.test.js` (COR-02, 28 tests)
+### `applications.test.js` (COR-02 and COR-04, 61 tests)
 
 Before it runs, this file deletes all broker and underwriter `users` docs and the round robin counter, then creates 2 borrowers, 2 brokers and 1 underwriter. Run it before seeding the team's fixed staff logins, or re-import the seed afterwards.
 
@@ -163,7 +166,7 @@ Unit tests for `src/status.js`. They don't use Firebase, so they run without the
 |---|---|---|
 | `Applied` | `Funded` | Skips the AI and the
 
-### `valuation.test.js` (COR-05, 12 tests)
+### `valuation.test.js` (COR-05, 18 tests)
 
 Starts a fake AI server on a random port and points `AI_URL` at it.
 
@@ -178,7 +181,13 @@ Starts a fake AI server on a random port and points `AI_URL` at it.
 | AI returns an error | 502, status stays `Applied` |
 | AI returns a broken response | 502, status stays `Applied` |
 | AI not running | 502, status stays `Applied` |
-| Successful valuation | 200, `AI_Deliberated`, one valuation, agent report and decision saved |
+| AI response with a negative valuation | 502, status stays `Applied` |
+| AI response with an empty price range | 502, status stays `Applied` |
+| AI response with a price range in the wrong order | 502, status stays `Applied` |
+| AI response with an agent section that is a list | 502, status stays `Applied` |
+| AI response with the wrong schema version | 502, status stays `Applied` |
+| AI response with conditions that are not a list | 502, status stays `Applied` |
+| Successful valuation | 200, `AI_Deliberated`, one valuation, agent report and decision saved, `aiRun` records the AI mode and request id |
 | Data sent to the AI | No uid, `borrowerId` or email |
 | Valuing the same application again | 409 |
 
@@ -195,6 +204,13 @@ Starts a fake AI server on a random port and points `AI_URL` at it.
 | Underwriter approves | 200, `Underwriter_Approved`, underwriter id, notes and BER confirmation saved |
 | Deciding twice | 409 |
 | Underwriter declines with notes | 200, `Declined` |
+
+**Number checks**
+
+| Test | Expected |
+|---|---|
+| Property with `sizeSqm: 1e400` (Infinity) | 400 |
+| Application with `requestedAmount: 1e400` (Infinity) | 400 |
 
 ### `users.test.js` (staff accounts, 11 tests)
 

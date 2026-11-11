@@ -3,6 +3,7 @@
 //=======================================
 
 require('dotenv').config();
+require('./emulatorGuard');
 const {test, before, after} = require('node:test');
 const assert = require('node:assert');
 const request = require('supertest');
@@ -361,4 +362,16 @@ test('underwriter declines with notes', async () => {
     const res = await decide(underwriter, id, { decision: 'Declined', notes: 'Income too low' });
     assert.strictEqual(res.status, 200);
     assert.strictEqual(res.body.status, 'Declined');
+});
+
+test('property with an infinite size gets 400', async () => {
+    const raw = '{"county":"Cork","sizeSqm":1e400,"bedrooms":3,"propertyType":"house","berRating":"B2","askingPrice":300000}';
+    const res = await request(app).post('/properties').set(auth(borrowerA)).set('Content-Type', 'application/json').send(raw);
+    assert.strictEqual(res.status, 400);
+});
+
+test('application with an infinite amount gets 400', async () => {
+    const raw = `{"propertyId":"${propertyA}","requestedAmount":1e400,"termYears":30,"grossAnnualIncome":65000,"existingDebt":400,"deposit":35000}`;
+    const res = await request(app).post('/applications').set(auth(borrowerA)).set('Content-Type', 'application/json').send(raw);
+    assert.strictEqual(res.status, 400);
 });

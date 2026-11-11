@@ -87,12 +87,8 @@ Applied → AI_Deliberated → Underwriter_Approved → Funded → Closed
 | `estimatedValue` | number | from AL-AI Engine |
 | `confidenceRange` | [number, number] | low/high bound |
 | `modelVersion` | string | |
+| `aiRun` | map | How the AI produced this result: `mode` (`model_demo` or `synthetic_fixture`), `fallbackReason`, `workflowVersion`, `responseId`, `requestId`, `disclaimer`. Missing values are null. Set by Core |
 | `createdAt` | timestamp | |
-
-### `meta/brokerAssignment`
-| Field | Type | Notes |
-|---|---|---|
-| `nextIndex` | number | Whose turn is next in the broker round robin. Managed by Core only. |
 
 ### `AgentReport`
 One grouped document per application (not one per agent) — holds all 4 agent outputs together.

@@ -224,9 +224,21 @@ Core reads the stored property and application, sends both to AL-AI Engine `POST
     "propertyId": "prop_123",
     "estimatedValue": 295000,
     "confidenceRange": [280000, 310000],
-    "modelVersion": "v0-synthetic"
+    "modelVersion": "v0-synthetic",
+    "aiRun": {
+      "mode": "synthetic_fixture",
+      "fallbackReason": null,
+      "workflowVersion": null,
+      "responseId": "ai_123",
+      "requestId": "app_456-1794406475000",
+      "disclaimer": "Coursework prototype"
+    }
   }
 }
+
+`aiRun.mode` says whether the result came from the trained model (`model_demo`) or fixed example data (`synthetic_fixture`). Screens should label synthetic results.
+
+Core only saves the result if the AI response passes its checks: `schemaVersion` is `1.0.0`, the estimate is a finite number above 0, the price range is two finite numbers of 0 or more in order, all four agent sections are objects, the decision is one of the three allowed values, conditions are a list of objects, and `humanReviewRequired` is true. Anything else returns 502 and nothing is saved.
 ```
 
 The full agent report and committee decision are read with `GET /applications/:id/agent-report` and `GET /applications/:id/decision`.
@@ -257,6 +269,7 @@ Access: the owner borrower, the assigned broker, or any underwriter.
   "estimatedValue": 295000,
   "confidenceRange": [280000, 310000],
   "modelVersion": "v0-synthetic",
+  "aiRun": { "mode": "synthetic_fixture", "requestId": "app_456-1794406475000" },
   "createdAt": "2026-10-10T09:14:00Z"
 }
 ```
@@ -377,5 +390,8 @@ and `AuditRecord`.
 - Error responses follow `{ "error": "message" }` with standard HTTP status codes
   (400 validation, 401 auth, 403 role mismatch, 404 not found, 409 wrong state,
   502 AI Engine failure).
+- A request body that isn't valid JSON gets `400` with `{ "error": "Request body is not valid JSON" }`.
+- Number fields must be finite. A value like `1e400`, which JSON reads as Infinity, gets `400`.
+- If Core can't reach its database while checking who is calling, it returns `500`. It never carries on without a user.
 - `apr` on `LoanNote` is not yet in the mint request/response. Green Mortgage
   discount logic lands in Sprint 2 (GRN-03 and GRN-04).

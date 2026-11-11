@@ -74,6 +74,14 @@ async function seed() {
         await db.collection('properties').doc(property.propertyId).set(property);
     }
 
+    const seededIds = APPLICATIONS.map((a) => a.applicationId);
+    for (const name of ['valuations', 'agentReports', 'committeeDecisions']) {
+        const old = await db.collection(name).where('applicationId', 'in', seededIds).get();
+        const batch = db.batch();
+        old.docs.forEach((doc) => batch.delete(doc.ref));
+        await batch.commit();
+    }
+
     for (const application of APPLICATIONS) {
         await db.collection('applications').doc(application.applicationId).set({
             ...application,

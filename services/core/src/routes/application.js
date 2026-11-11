@@ -3,7 +3,7 @@
 //===================================
 
 const express = require('express');
-const {db, auth} = require('../firebase');
+const {db} = require('../firebase');
 const {authenticate, requireRole} = require('../middleware/auth');
 const {assignBroker} = require('../assignBroker');
 
@@ -20,19 +20,19 @@ function validateApplication(body){
     if (typeof body.propertyId !== 'string' || body.propertyId.trim() === '') {
         errors.push('propertyId is required');
     }
-    if (typeof body.requestedAmount !== 'number' || body.requestedAmount <= 0) {
+    if (!Number.isFinite(body.requestedAmount) || body.requestedAmount <= 0) {
         errors.push('requestedAmount must be a number greater than 0');
     }
     if (!Number.isInteger(body.termYears) || body.termYears <= 0) {
         errors.push('termYears must be a whole number greater than 0');
     }
-    if (typeof body.grossAnnualIncome !== 'number' || body.grossAnnualIncome <= 0) {
+    if (!Number.isFinite(body.grossAnnualIncome) || body.grossAnnualIncome <= 0) {
         errors.push('grossAnnualIncome must be a number greater than 0');
     }
-    if (typeof body.existingDebt !== 'number' || body.existingDebt < 0) {
+    if (!Number.isFinite(body.existingDebt) || body.existingDebt < 0) {
         errors.push('existingDebt must be a number, 0 or more');
     }
-    if (typeof body.deposit !== 'number' || body.deposit < 0) {
+    if (!Number.isFinite(body.deposit) || body.deposit < 0) {
         errors.push('deposit must be a number, 0 or more');
     }
     return errors;

@@ -5,6 +5,7 @@
 
 
 require('dotenv').config();
+require('./emulatorGuard');
 const { test, before, after } = require('node:test');
 const assert = require('node:assert');
 const express = require('express');
@@ -90,6 +91,15 @@ async function statusOf(applicationId) {
     return (await db.collection('applications').doc(applicationId).get()).data().status;
 }
 
+const BAD_RESPONSES = {
+    negativeValue: (r) => { r.valuation.estimatedValue = -1; },
+    emptyRange: (r) => { r.valuation.confidenceRange = []; },
+    reversedRange: (r) => { r.valuation.confidenceRange = [310000, 280000]; },
+    agentArrays: (r) => { r.agentReport.affordability = []; },
+    wrongSchema: (r) => { r.schemaVersion = '2.0.0'; },
+    badConditions: (r) => { r.committeeDecision.conditions = 'none'; },
+};
+
 before(async () => {
     const ai = express();
     ai.use(express.json());
@@ -101,7 +111,11 @@ before(async () => {
         if (aiMode === 'broken') {
             return res.json({ nothing: 'useful' });
         }
-        return res.json(fakeAiResponse(req.body));
+        const response = fakeAiResponse(req.body);
+        if (BAD_RESPONSES[aiMode]) {
+            BAD_RESPONSES[aiMode](response);
+        }
+        return res.json(response);
     });
     fakeAi = ai.listen(0);
     fakeAiUrl = `http://127.0.0.1:${fakeAi.address().port}`;
@@ -176,6 +190,25 @@ test('AI not running gets 502 and status stays Applied', async () => {
     assert.strictEqual(await statusOf(applicationA), 'Applied');
 });
 
+const BAD_RESPONSE_TESTS = [
+    ['negativeValue', 'a negative valuation'],
+    ['emptyRange', 'an empty price range'],
+    ['reversedRange', 'a price range in the wrong order'],
+    ['agentArrays', 'an agent section that is a list'],
+    ['wrongSchema', 'the wrong schema version'],
+    ['badConditions', 'conditions that are not a list'],
+];
+
+for (const [mode, description] of BAD_RESPONSE_TESTS) {
+    test(`AI response with ${description} gets 502 and status stays Applied`, async () => {
+        aiMode = mode;
+        const res = await valuate(borrowerA, propertyA, { applicationId: applicationA });
+        aiMode = 'ok';
+        assert.strictEqual(res.status, 502);
+        assert.strictEqual(await statusOf(applicationA), 'Applied');
+    });
+}
+
 test('successful valuation saves all three results and moves to AI_Deliberated', async () => {
     const res = await valuate(borrowerA, propertyA, { applicationId: applicationA });
     assert.strictEqual(res.status, 200);
@@ -183,6 +216,9 @@ test('successful valuation saves all three results and moves to AI_Deliberated',
     assert.strictEqual(res.body.valuation.estimatedValue, 295000);
     assert.strictEqual(res.body.valuation.propertyId, propertyA);
     assert.notStrictEqual(res.body.valuation.valuationId, 'val_fake');
+    assert.strictEqual(res.body.valuation.aiRun.mode, 'synthetic_fixture');
+    assert.strictEqual(res.body.valuation.aiRun.responseId, 'resp_fake');
+    assert.ok(res.body.valuation.aiRun.requestId.startsWith(applicationA));
     assert.strictEqual(await statusOf(applicationA), 'AI_Deliberated');
 
     for (const name of ['valuations', 'agentReports', 'committeeDecisions']) {
