@@ -5,6 +5,7 @@ import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import retrofit2.http.*
+import java.util.concurrent.TimeUnit
 
 data class PropertyRequest(
     val county: String,
@@ -117,9 +118,15 @@ interface ApiService {
 
         fun create(): ApiService {
             val logger = HttpLoggingInterceptor().apply {
-                level = HttpLoggingInterceptor.Level.BODY
+                // BASIC logs only the method, URL and status. It no longer prints request bodies or tokens
+                level = HttpLoggingInterceptor.Level.BASIC
+                redactHeader("Authorization")
             }
             val client = OkHttpClient.Builder()
+                .connectTimeout(10, TimeUnit.SECONDS)
+                .readTimeout(45, TimeUnit.SECONDS)
+                .writeTimeout(15, TimeUnit.SECONDS)
+                .callTimeout(60, TimeUnit.SECONDS)
                 .addInterceptor(logger)
                 .build()
 
