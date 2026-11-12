@@ -156,14 +156,19 @@ class MainActivity : ComponentActivity() {
                             if (isLoggedIn) PropertyCheckerScreen(
                                 navController = navController,
                                 snackbarHostState = snackbarHostState,
-                                onPropertyCreated = { propertyId -> currentPropertyId = propertyId },
+                                onPropertyCreated = { propertyId ->
+                                    currentPropertyId = propertyId
+                                    currentApplicationId = null
+                                },
                                 onApplyClicked = { navController.navigate("application_form") },
                                 onLogoutClicked = onLogout
                             ) else LaunchedEffect(Unit) { redirectToLogin() }
                         }
                         composable("valuation_status") {
-                            if (isLoggedIn) ValuationStatusScreen(applicationId = currentApplicationId)
-                            else LaunchedEffect(Unit) { redirectToLogin() }
+                            if (isLoggedIn) ValuationStatusScreen(
+                                applicationId = currentApplicationId,
+                                snackbarHostState = snackbarHostState
+                            ) else LaunchedEffect(Unit) { redirectToLogin() }
                         }
                         composable("application_form") {
                             if (isLoggedIn) ApplicationFormScreen(

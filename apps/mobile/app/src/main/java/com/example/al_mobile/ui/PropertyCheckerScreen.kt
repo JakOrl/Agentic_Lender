@@ -344,9 +344,9 @@ fun PropertyCheckerScreen(
                     onClick = {
                         coroutineScope.launch {
                             // Check the input before sending anything to Core
-                            val sizeSqm = floorArea.trim().toDoubleOrNull()
+                            val sizeSqm = floorArea.trim().toDoubleOrNull()?.takeIf { it.isFinite() }
                             val bedroomCount = bedrooms.trim().toIntOrNull()
-                            val askingPrice = price.replace(",", "").trim().toDoubleOrNull()
+                            val askingPrice = price.replace(",", "").trim().toDoubleOrNull()?.takeIf { it.isFinite() }
                             val certificateRef = berCertificateRef.trim()
 
                             if (sizeSqm == null || sizeSqm <= 0.0) {
@@ -438,12 +438,5 @@ fun PropertyCheckerScreen(
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        Button(
-            onClick = { /* Toggle or navigate to My Properties */ },
-            shape = RectangleShape,
-            colors = ButtonDefaults.buttonColors(containerColor = SlateBlue)
-        ) {
-            Text("my properties", fontSize = 16.sp, color = Color.White)
-        }
     }
 }

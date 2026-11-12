@@ -166,7 +166,7 @@ private fun AprSection(application: ApplicationSummary) {
         if (discount > 0.0) {
             Text("Green discount: -${formatPercent(discount)}", fontSize = 14.sp)
         } else {
-            Text("Your BER grade doesn't qualify for the green discount.", fontSize = 14.sp)
+            Text("No green discount applied.", fontSize = 14.sp)
         }
         Text("Final APR: ${formatPercent(finalApr)}", fontSize = 16.sp, fontWeight = FontWeight.Bold)
     }

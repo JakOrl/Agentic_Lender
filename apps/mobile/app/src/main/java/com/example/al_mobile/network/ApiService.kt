@@ -77,6 +77,11 @@ data class DecisionResponse(
     val conditions: List<DecisionCondition>?
 )
 
+data class ApplicationDetailResponse(
+    val applicationId: String,
+    val propertyId: String,
+    val status: String
+)
 interface ApiService {
     @POST("properties")
     suspend fun createProperty(
@@ -113,6 +118,13 @@ interface ApiService {
         @Header("Authorization") token: String,
         @Path("id") applicationId: String
     ): DecisionResponse
+
+    @GET("applications/{id}")
+    suspend fun getApplication(
+        @Header("Authorization") token: String,
+        @Path("id") applicationId: String
+    ): ApplicationDetailResponse
+
     companion object {
         private const val BASE_URL = "http://10.0.2.2:5000/"
 
