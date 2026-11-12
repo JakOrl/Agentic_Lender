@@ -1,0 +1,244 @@
+//====================================================
+// COR-06 tests: minting a loan note
+// Uses a fake ledger, so Hardhat doesn't need to be running.
+// The real contract is tested in blockchain/test with npx hardhat test.
+//====================================================
+
+require('dotenv').config();
+require('./emulatorGuard');
+const { test, before, after } = require('node:test');
+const assert = require('node:assert');
+const request = require('supertest');
+const app = require('../src/app');
+const { db } = require('../src/firebase');
+const ledger = require('../src/ledger');
+
+const AUTH_URL = `http://${process.env.FIREBASE_AUTH_EMULATOR_HOST}/identitytoolkit.googleapis.com/v1/accounts:signUp?key=fake-api-key`;
+
+const goodProperty = { county: 'Dublin', sizeSqm: 120, bedrooms: 4, propertyType: 'house', berRating: 'A2', askingPrice: 480000, berCertificateRef: 'BER102345678' };
+const goodApplication = { requestedAmount: 400000, termYears: 35, grossAnnualIncome: 110000, existingDebt: 0, deposit: 80000 };
+
+const realMint = ledger.mintLoanNote;
+let ledgerMode, ledgerCalls;
+let borrower, otherBorrower, underwriter, broker;
+let propertyId;
+
+async function createUser(role) {
+    const email = `${role}${Date.now()}${Math.floor(Math.random() * 10000)}@test.com`;
+    const res = await fetch(AUTH_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password: 'password123', returnSecureToken: true }),
+    });
+    const data = await res.json();
+    if (role !== 'borrower') {
+        await db.collection('users').doc(data.localId).set({
+            userId: data.localId,
+            role,
+            email,
+            createdAt: new Date().toISOString(),
+        });
+    }
+    return { uid: data.localId, token: data.idToken };
+}
+
+function auth(user) {
+    return { Authorization: `Bearer ${user.token}` };
+}
+
+function mint(user, applicationId) {
+    return request(app).post(`/applications/${applicationId}/mint`).set(auth(user)).send({});
+}
+
+//====================================================
+// An application ready to mint: approved with a 3.75% final APR,
+// with the AI results it was based on
+//====================================================
+async function approvedApplication(extra = {}) {
+    const res = await request(app).post('/applications').set(auth(borrower)).send({ ...goodApplication, propertyId });
+    const id = res.body.applicationId;
+    await db.collection('applications').doc(id).update({
+        status: 'Underwriter_Approved',
+        underwriterId: underwriter.uid,
+        underwriterNotes: 'Approved',
+        decidedAt: new Date().toISOString(),
+        baseApr: 4,
+        discountBasisPoints: 25,
+        finalApr: 3.75,
+        greenDiscountReason: 'applied',
+        ...extra,
+    });
+    await db.collection('valuations').doc().set({ valuationId: `v_${id}`, applicationId: id, estimatedValue: 470000, confidenceRange: [190000, 750000], modelVersion: 'test' });
+    await db.collection('committeeDecisions').doc().set({ decisionId: `d_${id}`, applicationId: id, decision: 'Conditionally_Approve', reasoningSummary: 'test', conditions: [] });
+    return id;
+}
+
+async function statusOf(applicationId) {
+    return (await db.collection('applications').doc(applicationId).get()).data().status;
+}
+
+before(async () => {
+    ledgerMode = 'ok';
+    ledgerCalls = [];
+    ledger.mintLoanNote = async (args) => {
+        ledgerCalls.push(args);
+        if (ledgerMode === 'down') {
+            throw new Error('connect ECONNREFUSED 127.0.0.1:8545');
+        }
+        if (ledgerMode === 'duplicate') {
+            const err = new Error('A loan note already exists on the ledger for this application');
+            err.status = 409;
+            throw err;
+        }
+        return {
+            tokenId: String(ledgerCalls.length),
+            blockchainTxId: `0xtx${ledgerCalls.length}`,
+            applicationKey: '0xkey',
+            contractAddress: '0xcontract',
+        };
+    };
+
+    borrower = await createUser('borrower');
+    otherBorrower = await createUser('borrower');
+    underwriter = await createUser('underwriter');
+    broker = await createUser('broker');
+    propertyId = (await request(app).post('/properties').set(auth(borrower)).send(goodProperty)).body.propertyId;
+});
+
+after(async () => {
+    ledger.mintLoanNote = realMint;
+    await db.terminate();
+});
+
+test('broker cannot mint, gets 403', async () => {
+    const id = await approvedApplication();
+    const res = await mint(broker, id);
+    assert.strictEqual(res.status, 403);
+});
+
+test('borrower cannot mint, gets 403', async () => {
+    const id = await approvedApplication();
+    const res = await mint(borrower, id);
+    assert.strictEqual(res.status, 403);
+});
+
+test('minting an application that does not exist gets 404', async () => {
+    const res = await mint(underwriter, 'nope');
+    assert.strictEqual(res.status, 404);
+});
+
+test('minting an application that is not approved gets 409', async () => {
+    const res = await request(app).post('/applications').set(auth(borrower)).send({ ...goodApplication, propertyId });
+    const mintRes = await mint(underwriter, res.body.applicationId);
+    assert.strictEqual(mintRes.status, 409);
+});
+
+test('minting an approved application with no final APR gets 409', async () => {
+    const id = await approvedApplication({ finalApr: null });
+    const res = await mint(underwriter, id);
+    assert.strictEqual(res.status, 409);
+});
+
+test('ledger down gets 502, nothing saved, status stays Underwriter_Approved', async () => {
+    const id = await approvedApplication();
+    ledgerMode = 'down';
+    const res = await mint(underwriter, id);
+    ledgerMode = 'ok';
+    assert.strictEqual(res.status, 502);
+    assert.strictEqual(await statusOf(id), 'Underwriter_Approved');
+    assert.strictEqual((await db.collection('loanNotes').doc(id).get()).exists, false);
+});
+
+test('ledger reporting the note already exists gets 409', async () => {
+    const id = await approvedApplication();
+    ledgerMode = 'duplicate';
+    const res = await mint(underwriter, id);
+    ledgerMode = 'ok';
+    assert.strictEqual(res.status, 409);
+    assert.strictEqual(await statusOf(id), 'Underwriter_Approved');
+});
+
+test('ledger not configured gets 502', async () => {
+    const id = await approvedApplication();
+    const saved = { url: process.env.LEDGER_RPC_URL, address: process.env.LOAN_NOTE_ADDRESS, key: process.env.LEDGER_PRIVATE_KEY };
+    delete process.env.LOAN_NOTE_ADDRESS;
+    ledger.mintLoanNote = realMint;
+    try {
+        const res = await mint(underwriter, id);
+        assert.strictEqual(res.status, 502);
+        assert.strictEqual(await statusOf(id), 'Underwriter_Approved');
+    } finally {
+        if (saved.address !== undefined) {
+            process.env.LOAN_NOTE_ADDRESS = saved.address;
+        }
+        ledger.mintLoanNote = async (args) => {
+            ledgerCalls.push(args);
+            return { tokenId: String(ledgerCalls.length), blockchainTxId: `0xtx${ledgerCalls.length}`, applicationKey: '0xkey', contractAddress: '0xcontract' };
+        };
+    }
+});
+
+let mintedId;
+
+test('underwriter mints an approved application', async () => {
+    mintedId = await approvedApplication();
+    const callsBefore = ledgerCalls.length;
+    const res = await mint(underwriter, mintedId);
+    assert.strictEqual(res.status, 201);
+    assert.strictEqual(res.body.status, 'Funded');
+    assert.strictEqual(res.body.loanNoteId, mintedId);
+    assert.strictEqual(res.body.apr, 3.75);
+    assert.match(res.body.sha256Hash, /^[0-9a-f]{64}$/);
+
+    const call = ledgerCalls[callsBefore];
+    assert.strictEqual(call.applicationId, mintedId);
+    assert.strictEqual(call.principalCents, 40000000);
+    assert.strictEqual(call.aprBasisPoints, 375);
+    assert.strictEqual(call.termYears, 35);
+    assert.strictEqual(call.auditHash, `0x${res.body.sha256Hash}`);
+});
+
+test('minting saves the LoanNote and AuditRecord and moves to Funded', async () => {
+    assert.strictEqual(await statusOf(mintedId), 'Funded');
+
+    const note = (await db.collection('loanNotes').doc(mintedId).get()).data();
+    assert.strictEqual(note.apr, 3.75);
+    assert.strictEqual(note.aprBasisPoints, 375);
+    assert.strictEqual(note.principalCents, 40000000);
+    assert.strictEqual(note.greenDiscountReason, 'applied');
+    assert.ok(note.tokenId);
+
+    const audit = (await db.collection('auditRecords').doc(mintedId).get()).data();
+    assert.strictEqual(audit.sha256Hash, note.sha256Hash);
+    assert.strictEqual(audit.blockchainTxId, note.blockchainTxId);
+    assert.strictEqual(audit.hashedPayload.finalApr, 3.75);
+});
+
+test('minting the same application again gets 409 and does not call the ledger', async () => {
+    const callsBefore = ledgerCalls.length;
+    const res = await mint(underwriter, mintedId);
+    assert.strictEqual(res.status, 409);
+    assert.strictEqual(ledgerCalls.length, callsBefore);
+});
+
+test('owner borrower can read the loan note', async () => {
+    const res = await request(app).get(`/applications/${mintedId}/loan-note`).set(auth(borrower));
+    assert.strictEqual(res.status, 200);
+    assert.strictEqual(res.body.apr, 3.75);
+});
+
+test('underwriter can read the loan note', async () => {
+    const res = await request(app).get(`/applications/${mintedId}/loan-note`).set(auth(underwriter));
+    assert.strictEqual(res.status, 200);
+});
+
+test('another borrower cannot read the loan note, gets 403', async () => {
+    const res = await request(app).get(`/applications/${mintedId}/loan-note`).set(auth(otherBorrower));
+    assert.strictEqual(res.status, 403);
+});
+
+test('loan note for an application not minted yet gets 404', async () => {
+    const id = await approvedApplication();
+    const res = await request(app).get(`/applications/${id}/loan-note`).set(auth(underwriter));
+    assert.strictEqual(res.status, 404);
+});

@@ -418,19 +418,60 @@ Core sends the stored property and application figures, plus `scenarioApr`, to A
 **Errors:** `400` `scenarioApr` missing or out of range. `401` no or bad token. `403` borrower, or a broker not assigned to this application. `404` application or property not found. `502` the AI Engine failed or returned an invalid response.
 
 ### `POST /applications/:id/mint`
-Triggers on-chain loan-note minting once underwriter-approved. Writes `LoanNote`
-and `AuditRecord`.
+Mints an approved application as a loan note on the local Hardhat chain (COR-06). Role: `underwriter` only. No request body.
+
+The application must be `Underwriter_Approved`, have a `finalApr` from the decision route, and not be minted already.
+
+What Core does:
+1. Builds the audit record (the loan, the underwriter's decision, the APR, and the AI valuation and recommendation) and its SHA-256 hash
+2. Calls `LoanNote.mintNote` with the principal in cents, the APR in basis points, the term and the hash
+3. In one transaction, saves `LoanNote` and `AuditRecord` and moves the application to `Funded`
+
+If the blockchain call fails, nothing is saved and the status stays `Underwriter_Approved`.
 
 **Response `201`**
 ```json
 {
-  "loanNoteId": "note_222",
-  "tokenId": "0xabc123",
-  "blockchainTxId": "0xdeadbeef...",
+  "loanNoteId": "app_456",
+  "tokenId": "1",
+  "blockchainTxId": "0x7756...1a48",
   "sha256Hash": "9f86d0...",
+  "apr": 3.75,
   "status": "Funded"
 }
 ```
+
+The loan note id is the application id, so each application can only ever have one.
+
+**Errors:** `401` no or bad token. `403` caller is not an underwriter. `404` application not found. `409` not `Underwriter_Approved`, no final APR, or already minted. `502` the ledger is not running, not configured, or rejected the mint.
+
+### `GET /applications/:id/loan-note`
+Returns the minted loan note, including the final APR for GRN-05.
+
+Access: the owner borrower, the assigned broker, or any underwriter.
+
+**Response `200`**
+```json
+{
+  "loanNoteId": "app_456",
+  "applicationId": "app_456",
+  "principal": 400000,
+  "principalCents": 40000000,
+  "termYears": 35,
+  "baseApr": 4.0,
+  "discountBasisPoints": 25,
+  "apr": 3.75,
+  "aprBasisPoints": 375,
+  "greenDiscountReason": "applied",
+  "tokenId": "1",
+  "blockchainTxId": "0x7756...1a48",
+  "sha256Hash": "9f86d0...",
+  "mintedAt": "2026-11-11T20:00:00.000Z",
+  "status": "Funded"
+}
+```
+
+**Errors:** `401` no or bad token. `403` not allowed to see this application. `404` application not found, or not minted yet.
 
 ---
 

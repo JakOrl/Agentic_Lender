@@ -1,10 +1,13 @@
 {
   "name": "blockchain",
   "version": "1.0.0",
-  "description": "README --",
+  "description": "AL Ledger: LoanNote smart contract and Hardhat setup",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "compile": "hardhat compile",
+    "test": "hardhat test",
+    "node": "hardhat node",
+    "deploy:local": "hardhat run scripts/deploy.js --network localhost"
   },
   "keywords": [],
   "author": "",

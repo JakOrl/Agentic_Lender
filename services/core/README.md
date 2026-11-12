@@ -17,6 +17,8 @@ Owner: Jakub
 | `src/assignBroker.js` | Picks the next broker by round robin, using the `meta/brokerAssignment` counter. |
 | `src/greenDiscount.js` | GRN-04. Works out the base APR, the Green Mortgage discount, the final APR and the reason, when an underwriter approves. |
 | `src/aiEngine.js` | Shared helpers for the AI Engine. Builds the property and loan figures sent to the AI, with no identity data, for both the valuation and the stress test. |
+| `src/ledger.js` | COR-06. The only file that talks to the blockchain. Signs with Core's wallet and calls `LoanNote.mintNote` on the local Hardhat chain. Tests swap it for a fake. |
+| `src/audit.js` | COR-06. Builds the record of what was approved and its SHA-256 hash. The same hash goes in Firestore and on-chain. |
 | `src/status.js` | The application lifecycle. Lists every status and which status each one may move to next. Every route that changes a status checks it here. |
 | `.env.example` | The settings Core needs. Copy it to `.env` and keep `.env` out of Git. |
 | `package.json` | Dependencies and scripts (`dev`, `start`, `test`). |
@@ -24,6 +26,8 @@ Owner: Jakub
 | `tests/valuation.test.js` | Tests for COR-05. Runs a fake AI server inside the test, so Python and the real model aren't needed. |
 | `tests/auth.test.js` | Tests for COR-01, login tokens and roles. |
 | `tests/emulatorGuard.js` | Loaded first by every test file that uses Firebase. Stops the tests if the emulator settings are missing, so they can never touch a real project. |
+| `tests/mint.test.js` | Tests for COR-06 minting and the loan note route, with a fake ledger. |
+| `tests/audit.test.js` | Unit tests for the audit hash. No emulators needed. |
 | `tests/greenDiscount.test.js` | Unit tests for the Green Mortgage discount rules. No emulators needed. |
 | `tests/applications.test.js` | Tests for COR-02. Seeds borrowers, brokers and an underwriter, then tests every property and application route. |
 | `src/routes/users.js` | `POST /users`. Lets an underwriter create broker and underwriter accounts |
@@ -35,6 +39,7 @@ Owner: Jakub
 2. Copy `.env.example` to `.env`
 3. Start the Firebase emulators from the `firebase` folder: `firebase emulators:start`
 4. `npm run dev`. Core runs on http://localhost:5000
+5. For minting (COR-06), start the local blockchain and deploy the contract, then fill in the `LEDGER_` and `LOAN_NOTE_ADDRESS` settings in `.env`. The steps are in `blockchain/README.md`. Everything else works without it.
 
 ## Test logins
 
@@ -67,6 +72,8 @@ Start the emulators, then run `npm run seed`. Run it again after every emulator 
 | `GET /applications/:id/decision` | Any logged-in user | The saved committee recommendation, summary and conditions. Same access rules |
 | `POST /applications/:id/underwriter-decision` | Underwriter | Approves or declines an `AI_Deliberated` application. Saves the underwriter, notes and time. Notes required when declining. On approval, works out the final APR and the Green Mortgage discount (GRN-04) |
 | `POST /applications/:id/stress-test` | Underwriter, assigned broker | Recalculates the application at a different APR through the AI Engine. Nothing is saved |
+| `POST /applications/:id/mint` | Underwriter | COR-06. Mints an `Underwriter_Approved` application on the blockchain, saves the LoanNote and AuditRecord, and moves it to `Funded`. Once per application |
+| `GET /applications/:id/loan-note` | Any logged-in user | The minted loan note, with the final APR. Owner borrower, assigned broker or any underwriter. 404 until minted |
 | `POST /users` | Underwriter | Creates a broker or underwriter account with a temporary password. Borrowers still sign up on Mobile |
 
 The full planned API is in `shared/contracts/api-contract.md`.
@@ -81,7 +88,7 @@ npm test
 ```
 
 Test files run one at a time (`--test-concurrency=1`), because `applications.test.js` and `valuation.test.js` both create brokers and would otherwise race on the round robin counter.
-Expect 142 passing tests.
+Expect 163 passing tests. The contract has its own 8 tests in `blockchain` (`npm test` there).
 
 
 ### `auth.test.js` (COR-01, 7 tests)
@@ -283,3 +290,36 @@ Uses the same fake AI server, with a fake `/stress-test` endpoint.
 | AI returns an error | 502 |
 | AI returns a broken response | 502 |
 | AI not running | 502 |
+
+### `mint.test.js` (COR-06, 15 tests)
+
+Replaces `ledger.mintLoanNote` with a fake, so Hardhat doesn't need to be running.
+
+| Test | Expected |
+|---|---|
+| Broker mints | 403 |
+| Borrower mints | 403 |
+| Application does not exist | 404 |
+| Application not `Underwriter_Approved` | 409 |
+| Approved but no final APR | 409 |
+| Ledger down | 502, nothing saved, status stays `Underwriter_Approved` |
+| Ledger says the note already exists | 409, status unchanged |
+| Ledger not configured in `.env` | 502, status unchanged |
+| Underwriter mints | 201, `Funded`, ledger called with principal in cents, 375 basis points, the term and the audit hash |
+| Saved records | LoanNote with the APR and token id, AuditRecord with the same hash |
+| Minting again | 409, ledger not called |
+| Owner borrower reads the loan note | 200 |
+| Underwriter reads it | 200 |
+| Another borrower reads it | 403 |
+| Not minted yet | 404 |
+
+### `audit.test.js` (COR-06, 6 tests)
+
+| Test | Expected |
+|---|---|
+| Canonical JSON | Keys sorted at every level |
+| Same data, different key order | Same hash |
+| Hash format | 64 hex characters |
+| Final APR changed | Different hash |
+| AI valuation changed | Different hash |
+| Audit payload | Includes the decision, APR and AI results |
