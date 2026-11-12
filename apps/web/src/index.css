@@ -160,6 +160,7 @@
 
   .logo-title-div,
   .navbar,
+  .navbar-2-items,
   .action-button-div {
     @apply items-center bg-offBlack white-card-shadow text-center;
   }
@@ -171,6 +172,10 @@
   .navbar {
     @apply grid grid-cols-3 gap-4 px-7;
   }
+
+  .navbar-2-items {
+    @apply grid grid-cols-2
+  } 
 
   .action-button-div {
     @apply grid grid-cols-2 gap-3 cursor-auto px-4;
@@ -349,14 +354,14 @@
   /* =============================== */
 
   h1 {
-    @apply text-[80px] mb-2 my-blue-text-shadow;
+    @apply text-[70px] mb-2 my-blue-text-shadow;
   }
   .data-h1 {
-    @apply mb-4 
+    @apply text-[62px] mb-4 pt-4 pb-1
   }
 
   h2 {
-    @apply text-[30px] mt-10 mb-2;
+    @apply text-[30px] mb-2;
   }
 
   /* =============================== */
@@ -404,7 +409,7 @@
   }
 
   .pipelineRow {
-    @apply grid-cols-5
+    @apply grid-cols-4
   }
   .dossierRow {
     @apply grid-cols-2
@@ -427,7 +432,7 @@
   }
 
   .sidebar-link {
-    @apply link-effect hover:bg-alternativeGray py-3.5 w-full items-center p-5
+    @apply link-effect hover:bg-alternativeGray py-3.5 w-full items-center p-5 cursor-pointer
   }
 
   .sidebar-link-icon {
@@ -456,7 +461,11 @@
   }
 
   .sidebar-diving-line {
-    @apply text-offBlack mt-4 mb-4 border-2
+    @apply text-offBlack my-4 border-2
+  }
+
+  .subtle-diving-line {
+    @apply text-alternativeGray border-0 my-2
   }
 
   .sidebar-arrow-div {
@@ -517,6 +526,11 @@
   .signup-gif {
     @apply white-card-shadow bg-[url('/gifs/rain-shelter.gif')] bg-no-repeat bg-cover h-full cursor-crosshair bg-center
   }
+
+  textarea {
+    @apply bg-alternativeGray p-3 w-full
+      blue-card-shadow inset-shadow-sm inset-shadow-offBlack
+  }
   /* =============================== */
   /* RADIO                           */
   /* =============================== */
@@ -529,13 +543,19 @@
       blue-card-shadow inset-shadow-sm inset-shadow-offBlack
   }
   .radio-div {
-    @apply flex mt-4 
+    @apply grid grid-cols-2 mt-4 
   }
 
   input[type="radio"]:checked + .radio_text {
     @apply border-y-accentGray white-card-shadow bg-mainBlueFaded text-shadow-fadedWhite
   }
 
+  .checkbox-div {
+    @apply my-4 
+  }
+  .checkbox-label {
+    @apply pl-2
+  }
 
   /* =============================== */
   /* DATA                            */

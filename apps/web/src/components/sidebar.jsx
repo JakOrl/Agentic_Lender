@@ -39,6 +39,7 @@ function LogoutButton() {
 
     return (
         <button type="button" onClick={handleLogout} className="sidebar-link">
+            <img src="/icons/turn-on.png" alt="disco ball" className="sidebar-link-icon"/>
             Log Out
         </button>
     );
@@ -97,9 +98,16 @@ export default function Sidebar() {
             Audit Console
         </NavItem>  
 
+        <hr className="subtle-diving-line"/>
+
         <NavItem to={lastId && `/decision-action/${lastId}`}>
             <img src="/icons/gavel.png" alt="gavel" className="sidebar-link-icon"/>
             Decision Action
+        </NavItem>
+
+        <NavItem to="/signup">
+            <img src="/icons/disco-ball.png" alt="disco ball" className="sidebar-link-icon"/>
+            Add Staff Member
         </NavItem>
 
         <hr className="sidebar-diving-line"/>

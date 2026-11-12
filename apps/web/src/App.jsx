@@ -11,6 +11,8 @@ import { onAuthStateChanged } from "firebase/auth";
 import { auth } from "./firebase";
 import ScrollToTop from "./functions/ScrollToTop";
 import Sidebar from "./components/sidebar";
+import RequireUnderwriter from "./functions/requireUnderwriter";
+
 
 function RequireAuth({ children }) {
   const [user, setUser] = useState(undefined);
@@ -31,11 +33,11 @@ function App() {
         <Routes>
           <Route path="/landing-page" element={<LandingPage />}></Route>
           <Route path="/login" element={<Login />} />
-          <Route path="/signup" element={<Signup />} />
+          <Route path="/signup" element={<RequireUnderwriter><Signup /></RequireUnderwriter>} />
           <Route path="/pipeline" element={<RequireAuth><Pipeline /></RequireAuth>} />
           <Route path="/loan-dossier/:applicationId" element={<RequireAuth><LoanDossier /></RequireAuth>} />
           <Route path="/audit-console/:applicationId" element={<RequireAuth><AuditConsole /></RequireAuth>} />
-          <Route path="/decision-action/:applicationId" element={<RequireAuth><DecisionAction /></RequireAuth>} />
+          <Route path="/decision-action/:applicationId" element={<RequireUnderwriter><DecisionAction /></RequireUnderwriter>} />
           <Route path="*" element={<Navigate to="/landing-page" replace />} />
         </Routes>
       </main>

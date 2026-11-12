@@ -87,12 +87,11 @@ export default function Login() {
               </div>
             </form>
           
-            <div className="navbar"> 
+            <div className="navbar-2-items"> 
               <a href="#" className="navbar-item" onClick={handleForgot}>
                 Forgot Password?
               </a>
-              <Link to="/signup" className="navbar-item">Create an account?</Link>
-              <Link to="/landing-page" className="navbar-item">Go back home?</Link>
+              <Link to="/landing-page" className="navbar-item">See Homepage?</Link>
             </div>
 
           </div>

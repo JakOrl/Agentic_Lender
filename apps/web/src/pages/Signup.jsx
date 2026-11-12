@@ -1,8 +1,54 @@
-import { useParams, useNavigate, Link } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import Footer from "../components/footer";
+import { use, useState } from "react";
+import { apiPost } from "../api"
 
 export default function Signup() {
   const navigate = useNavigate();
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [repeat, setRepeat] = useState("");
+  const [role, setRole] = useState("");
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+
+  async function handleSubmit(e) {
+    e.preventDefault();
+    setError("");
+    setSuccess("");
+
+    if (password.length < 6) {
+      setError("Password must be at least 6 characters.")
+      return;
+    }
+    if (password !== repeat) {
+      setError("Passwords do not match.");
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const created = await apiPost("/users", { email, password, name, role });
+      setSuccess(`Created ${created.role} account for ${created.email}.`);
+      setName("");
+      setEmail("");
+      setPassword("");
+      setRepeat("");
+      setRole("");
+    } catch (err) {
+      if (err.status === 401 || err.message === "Not signed in") {
+        navigate("/login");
+      } else if (err.status === 403) {
+        setError("Only underwriters can create accounts.");
+      } else {
+        setError(err.message);
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  }
 
   return (
     <div>
@@ -13,9 +59,22 @@ export default function Signup() {
           </div>
 
           <div className="login-right">
-            <h1>Sign Up</h1>
+            <h1>Add Staff Member</h1>
 
             <form className="landing_inputs" id="signup-form">
+              <div className="input-signup">
+                <img src="/icons/user.png" alt="person" className="input_image"/>
+                <label htmlFor="signup-name" className="input_label">Name</label>
+                <input
+                  id="signup-name"
+                  type="text"
+                  className="input_text"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  required
+                />
+              </div>
+
               <div className="input-signup">
                 <img src="/icons/email.png" alt="envelope" className="input_image"/>
                 <label htmlFor="signup-email" className="input_label">Email</label>
@@ -23,17 +82,8 @@ export default function Signup() {
                   id="signup-email" 
                   type="email" 
                   className="input_text"
-                  required
-                />
-              </div>
-
-              <div className="input-signup">
-                <img src="/icons/calling.png" alt="telephone" className="input_image"/>
-                <label htmlFor="signup-tel" className="input_label">Tel num</label>
-                <input 
-                  id="signup-tel"
-                  type="tel" 
-                  className="input_text"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
                   required
                 />
               </div>
@@ -45,6 +95,8 @@ export default function Signup() {
                   id="signup-password"
                   type="password" 
                   className="input_text"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
                   required
                 />
               </div>
@@ -56,27 +108,56 @@ export default function Signup() {
                   id="repeat-signup-password"
                   type="password" 
                   className="input_text"
+                  value={repeat}
+                  onChange={(e) => setRepeat(e.target.value)}
                   required
                 />
               </div>
 
               <div className="radio-div">
-                  <input type="radio" id="broker" name="role" value="broker" className="radio"/>
-                  <label for="broker" className="radio_text">I am a Broker</label>
-                  <input type="radio" id="underwriter" name="role" value="underwriter" className="radio"/>
-                  <label for="underwriter" className="radio_text">I am an Underwriter</label>
+                  <input 
+                    type="radio" 
+                    id="broker" 
+                    name="role" 
+                    value="broker" 
+                    className="radio"
+                    checked={role === "broker"}
+                    onChange={() => setRole("broker")}
+                    required
+                  />
+                  <label for="broker" className="radio_text">Broker</label>
+
+                  <input 
+                    type="radio" 
+                    id="underwriter" 
+                    name="role" 
+                    value="underwriter" 
+                    className="radio"
+                    checked={role === "underwriter"}
+                    onChange={() => setRole("underwriter")}
+                    required
+                  />
+                  <label for="underwriter" className="radio_text">Underwriter</label>
               </div>
-              
             </form>
 
+            {error && <p role="alert">{error}</p>}
+            {success && <p role="status">{success}</p>}
+
             <div>
-              <button className="action-button-login" onClick={() => navigate(`/pipeline`)}>Sign Up</button>
+              <button 
+                type="submit"
+                form="signup-form"
+                className="action-button-login"
+                disabled={submitting}
+              >
+                {submitting ? "Creating..." : "Create Account"}
+              </button>
             </div>
               
-            <div className="navbar py-2">
-              <Link to="/landing-page" className="navbar-item">You're a borrower?</Link>
-              <Link to="/login" className="navbar-item">Login instead?</Link>
-              <Link to="/landing-page" className="navbar-item">Go back home?</Link>
+            <div className="navbar-2-items">
+              <Link to="/pipeline" className="navbar-item">Back To Pipeline</Link>
+              <Link to="/landing-page" className="navbar-item">See Homepage?</Link>
             </div>
           </div>
         </div>

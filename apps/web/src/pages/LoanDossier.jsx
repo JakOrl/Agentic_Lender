@@ -57,7 +57,7 @@ export default function LoanDossier() {
       <h1 className="data-h1">Loan Dossier: {application.applicationId}</h1>
 
       <p className="description">Borrower: {application.borrowerId}</p>
-      <p className="description">Status: {application.status}</p>
+      <p className="description pb-4">Status: {application.status}</p>
 
       {isSynthetic && (
         <p role="note" className="description">
@@ -65,7 +65,7 @@ export default function LoanDossier() {
         </p>
       )}
 
-      <div className="grid grid-cols-2 gap-4 items-start">
+      <div className="grid grid-cols-2 gap-4 items-start white-card-shadow p-3">
         <div className="grid gap-14">
           <table>
             <thead>
@@ -177,26 +177,28 @@ export default function LoanDossier() {
         </table>
       </div>
 
-      <h2>DTI Breakdown</h2>
-      {hasAffordability && repaymentShare !== null ? (
-        <div className="progress-bar-div">
-          <div className="flex justify-between font-mono text-sm">
-            <span>stress test repayment: {eur(repayment)}</span>
-            <span>net disposable surplus: {eur(surplus)}</span>
-          </div>
+      <div className="white-card-shadow p-3 my-4">
+        <h2>DTI Breakdown</h2>
+        {hasAffordability && repaymentShare !== null ? (
+          <div className="progress-bar-div">
+            <div className="flex justify-between font-mono text-sm">
+              <span>stress test repayment: {eur(repayment)}</span>
+              <span>net disposable surplus: {eur(surplus)}</span>
+            </div>
 
-          <progress id="dti" max="100" value={repaymentShare}>
-            {repaymentShare}%
-          </progress>
-          <p className="description">
-            {affordability.withinRegulatoryCap
-              ? "Within the regulatory cap."
-              : "Outside the regulatory cap."}
-          </p>
-        </div>
-      ) : (
-        <p className="description">{NOT_VALUED}</p>
-      )}
+            <progress id="dti" max="100" value={repaymentShare}>
+              {repaymentShare}%
+            </progress>
+            <p className="description">
+              {affordability.withinRegulatoryCap
+                ? "Within the regulatory cap."
+                : "Outside the regulatory cap."}
+            </p>
+          </div>
+        ) : (
+          <p className="description">{NOT_VALUED}</p>
+        )}
+      </div>
 
       <button
         className="progressButton"

@@ -41,7 +41,7 @@ export default function LandingPage() {
 
                 <div className="action-button-div">
                     <Link to="/login" className="action-button-login">Login</Link>
-                    <a href="#bottom-of-page" className="action-button-signup">Credits</a>
+                    <Link to="/pipeline" className="action-button-signup">Pipeline</Link>
                 </div>
             </div>
 
@@ -101,7 +101,7 @@ export default function LandingPage() {
                             <div className="feature-index">01</div>
                             <div className="feature-text">
                                 <p className="feature-heading">Origination Pipeline</p>
-                                <p className="description">A central queue of incoming applications, grouped by LTV threshold, 
+                                <p className="description">A central queue of incoming applications, detailed by LTV threshold, 
                                     risk tier and lifecycle status.</p>
                             </div>
                         </div>
