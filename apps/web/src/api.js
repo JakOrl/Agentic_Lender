@@ -2,6 +2,15 @@ import { auth } from "./firebase";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
+export async function getOrNull(path) {
+    try {
+        return await apiGet(path);
+    } catch (err) {
+        if (err.status === 404) return null;
+        throw err;
+    }
+}
+
 export async function apiGet(path) {
     await auth.authStateReady();
     const user = auth.currentUser;

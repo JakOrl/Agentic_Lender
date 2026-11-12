@@ -1,13 +1,16 @@
 import { useParams, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
-import { apiGet } from "../api";
-
+import { apiGet, getOrNull } from "../api";
+import { NOT_VALUED, eur, pct, yesNo, label } from "../format";
+import { handleLoadError } from "../functions/handleLoadError";
 
 export default function AuditConsole() {
   const { applicationId } = useParams();
   const navigate = useNavigate();
   const [application, setApplication] = useState(null);
   const [property, setProperty] = useState(null);
+  const [report, setReport] = useState(null);
+  const [decision, setDecision] = useState(null);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -15,21 +18,17 @@ export default function AuditConsole() {
       try {
         const app = await apiGet(`/applications/${applicationId}`);
         const prop = await apiGet(`/properties/${app.propertyId}`);
+        const [rep, dec] = await Promise.all([
+          getOrNull(`/applications/${applicationId}/agent-report`),
+          getOrNull(`/applications/${applicationId}/decision`),
+        ]);
+
         setApplication(app);
         setProperty(prop);
+        setReport(rep);
+        setDecision(dec);
       } catch (err) {
-        if (err.status === 401 || err.message === "Not signed in") {
-          navigate("/login");
-        }
-        else if (err.status === 403) {
-          setError("You don't have access to this application.");
-        }
-        else if (err.status === 404) {
-          setError("Application not found.")
-        }
-        else {
-          setError(err.message)
-        }
+        handleLoadError(err, navigate, setError);
       }
     }
     load();
@@ -37,6 +36,11 @@ export default function AuditConsole() {
 
   if (error) return <p role="alert">{error}</p>;
   if (!application || !property) return <p>Loading...</p>;
+
+  const strategist = report?.underwritingStrategist;
+  const valuation = report?.valuation;
+  const affordability = report?.affordability;
+  const market = report?.marketResearcher;
 
   return (
     <div className="data-page">
@@ -57,16 +61,14 @@ export default function AuditConsole() {
               <td colSpan={1} className="invisibleRow"></td>
             </tr>
 
-          <tr>
-            <td>recommendation: not ready yet</td>
-          </tr>
-          <tr>
-            <td>notes: not ready yet</td>
-          </tr>
-
+            <tr>
+              <td>recommendation: {label(strategist?.recommendation)}</td>
+            </tr>
+            <tr>
+              <td>notes: {strategist?.notes || NOT_VALUED}</td>
+            </tr>
           </tbody>
         </table>
-
       </div>
 
       <div className="grid grid-cols-2 gap-4 items-start mb-13">
@@ -82,19 +84,18 @@ export default function AuditConsole() {
               <td colSpan={1} className="invisibleRow"></td>
             </tr>
 
-          <tr>
-            <td>asking: €{property.askingPrice}</td>
-          </tr>
-          <tr>
-            <td>model: not ready yet</td>
-          </tr>
-          <tr>
-            <td>overvalued: not ready yet</td>
-          </tr>
-          <tr>
-            <td>ltv: not ready yet</td>
-          </tr>
-
+            <tr>
+              <td>asking: {eur(property.askingPrice)}</td>
+            </tr>
+            <tr>
+              <td>model: {eur(valuation?.modelValue)}</td>
+            </tr>
+            <tr>
+              <td>overvalued: {yesNo(valuation?.overvalued)}</td>
+            </tr>
+            <tr>
+              <td>ltv: {pct(valuation?.verifiedLtv)}</td>
+            </tr>
           </tbody>
         </table>
 
@@ -110,16 +111,15 @@ export default function AuditConsole() {
               <td colSpan={1} className="invisibleRow"></td>
             </tr>
 
-          <tr>
-            <td>surplus: not ready yet</td>
-          </tr>
-          <tr>
-            <td>stressed repayment: not ready yet</td>
-          </tr>
-          <tr>
-            <td>within cap: not ready yet</td>
-          </tr>
-
+            <tr>
+              <td>surplus: {eur(affordability?.netDisposableSurplus)}</td>
+            </tr>
+            <tr>
+              <td>stressed repayment: {eur(affordability?.stressTestedRepayment)}</td>
+            </tr>
+            <tr>
+              <td>within cap: {yesNo(affordability?.withinRegulatoryCap)}</td>
+            </tr>
           </tbody>
         </table>
       </div>
@@ -137,13 +137,17 @@ export default function AuditConsole() {
               <td colSpan={1} className="invisibleRow"></td>
             </tr>
 
-          <tr>
-            <td>base rate: not ready yet</td>
-          </tr>
-          <tr>
-            <td>benchmark trend: not ready yet</td>
-          </tr>
-
+            <tr>
+              <td>
+                base rate:{" "}
+                {Number.isFinite(market?.centralBankBaseRate)
+                  ? `${market.centralBankBaseRate}%`
+                  : NOT_VALUED}
+              </td>
+            </tr>
+            <tr>
+              <td>benchmark trend: {market?.mortgageBenchmarkTrend || NOT_VALUED}</td>
+            </tr>
           </tbody>
         </table>
       </div>
@@ -152,7 +156,7 @@ export default function AuditConsole() {
         <table className="border-collapse">
           <thead>
             <tr>
-              <th>committee decision</th>
+              <th>committee decision (AI Recommendation)</th>
             </tr>
           </thead>
 
@@ -161,20 +165,44 @@ export default function AuditConsole() {
               <td colSpan={1} className="invisibleRow"></td>
             </tr>
 
-          <tr>
-            <td>not ready yet</td>
-          </tr>
-          <tr>
-            <td>not ready yet</td>
-          </tr>
-
+            {decision ? (
+              <>
+                <tr>
+                  <td>recommendation: {label(decision.decision)}</td>
+                </tr>
+                <tr>
+                  <td>summary: {decision.reasoningSummary || NOT_VALUED}</td>
+                </tr>
+                <tr>
+                  <td>
+                    conditions:{" "}
+                    {Array.isArray(decision.conditions) && decision.conditions.length > 0 ? (
+                      <ul>
+                        {decision.conditions.map((c, i) => (
+                          <li key={i}>{c.description}</li>
+                        ))}
+                      </ul>
+                    ) : (
+                      "none"
+                    )}
+                  </td>
+                </tr>
+              </>
+            ) : (
+              <tr>
+                <td>{NOT_VALUED}</td>
+              </tr>
+            )}
           </tbody>
         </table>
-
       </div>
 
-      <button className="progressButton"
-              onClick={() => navigate(`/decision-action/${applicationId}`)}>See Final Approval</button>
+      <button
+        className="progressButton"
+        onClick={() => navigate(`/decision-action/${applicationId}`)}
+      >
+        See Final Approval
+      </button>
     </div>
   );
 }

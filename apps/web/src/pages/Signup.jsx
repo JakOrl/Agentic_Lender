@@ -17,7 +17,7 @@ export default function Signup() {
 
             <form className="landing_inputs" id="signup-form">
               <div className="input-signup">
-                <img src="icons/email.png" alt="envelope" className="input_image"/>
+                <img src="/icons/email.png" alt="envelope" className="input_image"/>
                 <label htmlFor="signup-email" className="input_label">Email</label>
                 <input 
                   id="signup-email" 
@@ -28,7 +28,7 @@ export default function Signup() {
               </div>
 
               <div className="input-signup">
-                <img src="icons/calling.png" alt="telephone" className="input_image"/>
+                <img src="/icons/calling.png" alt="telephone" className="input_image"/>
                 <label htmlFor="signup-tel" className="input_label">Tel num</label>
                 <input 
                   id="signup-tel"
@@ -39,7 +39,7 @@ export default function Signup() {
               </div>
 
               <div className="input-signup">
-                <img src="icons/password.png" alt="padlock" className="input_image"/>
+                <img src="/icons/password.png" alt="padlock" className="input_image"/>
                 <label htmlFor="signup-password" className="input_label">Password</label>
                 <input 
                   id="signup-password"
@@ -50,7 +50,7 @@ export default function Signup() {
               </div>
 
               <div className="input-signup">
-                <img src="icons/password.png" alt="padlock" className="input_image"/>
+                <img src="/icons/password.png" alt="padlock" className="input_image"/>
                 <label htmlFor="repeat-signup-password" className="input_label">Repeat</label>
                 <input 
                   id="repeat-signup-password"

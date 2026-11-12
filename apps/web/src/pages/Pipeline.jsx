@@ -1,16 +1,34 @@
 import { useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
-import { apiGet } from "../api";
+import { apiGet, getOrNull } from "../api";
+import { NOT_VALUED, pct, eur } from "../format";
 
 export default function Pipeline() {
   const navigate = useNavigate();
   const [applications, setApplications] = useState(null);
+  const [reports, setReports] = useState({});
   const [error, setError] = useState("");
 
   useEffect(() => {
     async function load() {
       try {
         const data = await apiGet("/applications");
+
+        const entries = await Promise.all(
+          data.applications
+            .filter((app) => app.status !== "Applied")
+            .map(async (app) => {
+              try {
+                const rep = await getOrNull(`/applications/${app.applicationId}/agent-report`);
+                return [app.applicationId, rep];
+              } catch (err) {
+                if (err.status === 401 || err.message === "Not signed in") throw err;
+                return [app.applicationId, null];
+              }
+            })
+        );
+
+        setReports(Object.fromEntries(entries));
         setApplications(data.applications);
       } catch (err) {
         if (err.status === 401 || err.message === "Not signed in") {
@@ -56,9 +74,9 @@ export default function Pipeline() {
               className="pipelineRow"
             >
               <td>{app.applicationId}</td>
-              <td>€{app.requestedAmount}</td>
-              <td>not ready yet</td>
-              <td>not ready yet</td>
+              <td>{eur(app.requestedAmount)}</td>
+              <td>{pct(reports[app.applicationId]?.valuation?.verifiedLtv)}</td>
+              <td>{NOT_VALUED}</td>
               <td>{app.status}</td>
             </tr>
           ))}

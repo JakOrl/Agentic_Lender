@@ -118,7 +118,7 @@
 
   .landing-page-section-1::before {
     @apply content-[''] absolute inset-0 -z-10
-      bg-[url('gifs/outerspace.gif')] bg-no-repeat bg-cover bg-bottom;
+      bg-[url('/gifs/outerspace.gif')] bg-no-repeat bg-cover bg-bottom;
   }
 
   .section-1-transition {
@@ -127,7 +127,7 @@
 
   .section-1-transition::before {
     @apply content-[''] absolute inset-x-0 top-0 h-screen -z-20
-      bg-[url('gifs/outerspace.gif')] bg-no-repeat bg-cover bg-bottom;
+      bg-[url('/gifs/outerspace.gif')] bg-no-repeat bg-cover bg-bottom;
     transform: scaleY(-1);
   }
 
@@ -178,7 +178,7 @@
 
   .logo {
     @apply size-10 mr-2 bg-mainBlue
-      mask-[url('icons/house-logo.png')] mask-no-repeat mask-contain mask-center cursor-crosshair;
+      mask-[url('/icons/house-logo.png')] mask-no-repeat mask-contain mask-center cursor-crosshair;
   }
 
   .logo-shadow {
@@ -260,7 +260,7 @@
   }
 
   .about-right-gif {
-    @apply bg-[url('gifs/swaying-clouds.gif')] bg-no-repeat bg-cover h-full cursor-crosshair white-card-shadow
+    @apply bg-[url('/gifs/swaying-clouds.gif')] bg-no-repeat bg-cover h-full cursor-crosshair white-card-shadow
   }
 
   .about-right,
@@ -286,7 +286,7 @@
   }
 
   .features-left-gif {
-    @apply white-card-shadow bg-[url('gifs/village-model.gif')] bg-no-repeat bg-cover h-full cursor-crosshair
+    @apply white-card-shadow bg-[url('/gifs/village-model.gif')] bg-no-repeat bg-cover h-full cursor-crosshair
       bg-position-[0px_36px]
   }
 
@@ -322,16 +322,16 @@
   }
 
   .agent-gif-1 {
-    @apply white-card-shadow bg-[url('gifs/agent-1.gif')] bg-no-repeat bg-center bg-size-[82%] h-full cursor-crosshair
+    @apply white-card-shadow bg-[url('/gifs/agent-1.gif')] bg-no-repeat bg-center bg-size-[82%] h-full cursor-crosshair
   }
   .agent-gif-2 {
-    @apply white-card-shadow bg-[url('gifs/agent-2.gif')] bg-no-repeat bg-position-[50%_calc(50%+4px)] bg-size-[90%] h-full cursor-crosshair
+    @apply white-card-shadow bg-[url('/gifs/agent-2.gif')] bg-no-repeat bg-position-[50%_calc(50%+4px)] bg-size-[90%] h-full cursor-crosshair
   }
   .agent-gif-3 {
-    @apply white-card-shadow bg-[url('gifs/agent-3.gif')] bg-no-repeat bg-position-[50%_calc(50%+12px)] bg-size-[130%] h-full cursor-crosshair 
+    @apply white-card-shadow bg-[url('/gifs/agent-3.gif')] bg-no-repeat bg-position-[50%_calc(50%+12px)] bg-size-[130%] h-full cursor-crosshair 
   }
   .agent-gif-4 {
-    @apply white-card-shadow bg-[url('gifs/agent-4.gif')] bg-no-repeat bg-position-[50%_calc(50%+6px)] bg-size-[71%] h-full cursor-crosshair  
+    @apply white-card-shadow bg-[url('/gifs/agent-4.gif')] bg-no-repeat bg-position-[50%_calc(50%+6px)] bg-size-[71%] h-full cursor-crosshair  
   }
 
   .agent-heading-before {
@@ -352,7 +352,7 @@
     @apply text-[80px] mb-2 my-blue-text-shadow;
   }
   .data-h1 {
-    @apply mb-4
+    @apply mb-4 
   }
 
   h2 {
@@ -512,10 +512,10 @@
   }
 
   .login-gif {
-    @apply white-card-shadow bg-[url('gifs/treehouse.gif')] bg-no-repeat bg-cover h-full cursor-crosshair bg-center
+    @apply white-card-shadow bg-[url('/gifs/treehouse.gif')] bg-no-repeat bg-cover h-full cursor-crosshair bg-center
   }
   .signup-gif {
-    @apply white-card-shadow bg-[url('gifs/rain-shelter.gif')] bg-no-repeat bg-cover h-full cursor-crosshair bg-center
+    @apply white-card-shadow bg-[url('/gifs/rain-shelter.gif')] bg-no-repeat bg-cover h-full cursor-crosshair bg-center
   }
   /* =============================== */
   /* RADIO                           */
