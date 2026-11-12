@@ -19,3 +19,4 @@
 | 9 November, AI-06 | Codex generated the ECB evidence module, refresh command, tests and documentation, and ran source-fetch and local verification checks under Adam's direction. |
 | 10 November | Codex assisted with the generation of the AI stress-test endpoint, rate-aware affordability calculation, tests and Core handoff documentation under Adam's direction. |
 | 11 November | Codex generated the local Qwen/Ollama connection, report integration, validation, tests and documentation under Adam's direction, and ran local-model and Core integration checks. |
+| 11 November, cloud/framework | Codex generated the cloud-provider clients, LangGraph committee, ECB/CBI research tool, comparison command, tests and documentation under Adam's direction, and ran provider, source-retrieval and integration checks. |

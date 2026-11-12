@@ -4,7 +4,7 @@
 |---|---|
 | **Feature** | EP4 AI Valuation and Committee |
 | **Owner** | Adam O'Neill |
-| **Stories covered** | AI-01, AI-02, AI-03, AI-04, AI-05, AI-06, AI-07, AI-08, plus GRN-01 eligibility and the GRN-03 provisional APR result |
+| **Stories covered** | AI-01 through AI-09, plus GRN-01 eligibility and the GRN-03 provisional APR result |
 | **Primary actor** | AL-Core (system), acting for the borrower |
 | **Other actors** | Underwriter (reads the result in Sprint 2), Borrower (starts the request through Mobile) |
 | **Wireframe** | Not applicable. The AI Engine is a backend service with no screens |
@@ -18,6 +18,8 @@ Given a property and a loan application, the AI Engine returns a property valuat
 - The AI Engine is running on port 5001.
 - In model mode, the service loads the trained model included in the repository, built from the documented Irish property dataset **(AI-01, AI-03)**. In fixture mode, no model is needed and a fixed example result is returned.
 - Core has already checked the borrower, the property and the application.
+- For AI-09 committee mode, the agent dependencies, local Ollama model and two
+  free-tier cloud API keys are configured. Fixture fallback is disabled.
 
 ## Trigger
 
@@ -35,6 +37,15 @@ Core sends `POST /valuate` after a borrower asks for their application to be val
 8. The AI Engine returns one response holding the valuation, one agent report with all four sections, and the committee decision, marked as needing human review. **(AI-08)**
 9. Core saves the three parts and moves the application to `AI_Deliberated`.
 
+With `AI_LLM_PROVIDER=committee`, LangGraph runs affordability analysis through
+Groq, valuation analysis through local Qwen, and market analysis through Gemini
+concurrently. The market tool retrieves and caches official ECB and CBI data
+when a snapshot needs refreshing. Groq's underwriting role then reads all three
+analyses and the calculated policy. Assembly preserves the numerical facts and
+required human checks, chooses the most cautious recommendation, and records
+the credit memo, disagreements, source references and per-role model/timing
+metadata. Core saves these nested fields with the complete report. **(AI-09)**
+
 ## Alternative flows
 
 | At step | Condition | What happens |
@@ -45,6 +56,8 @@ Core sends `POST /valuate` after a borrower asks for their application to be val
 | 2 | A field is missing, the wrong type, or not a supported value (for example an unknown county or BER) | Returns 422 with the reason. No valuation is produced |
 | 4 | The model file is missing or can't be loaded | Returns 503. No valuation is produced |
 | 5 | Evidence is missing, unreadable or last checked more than seven days ago | Returns the valuation with an explicit missing/invalid/stale market status and warning; does not invent fresh evidence |
+| AI-09 | A source refresh fails | Retains the old snapshot and its original check date; missing or stale research requires a conditional result or decline with a follow-up condition |
+| AI-09 | A key is missing/rejected, quota is exhausted, output remains invalid, or the shared deadline expires | Returns 503 with no partial report; Core leaves the application `Applied` and can retry later |
 | 3 to 8 | Any calculation fails | Returns 503. A partial report is never returned |
 | Any | The AI Engine returns an error | Core returns 502 to the borrower and leaves the application `Applied` |
 
@@ -58,8 +71,10 @@ Core sends `POST /valuate` after a borrower asks for their application to be val
 - Every recommendation is advisory and is marked `humanReviewRequired: true`. Only an underwriter can approve or decline, through Core.
 - `Approve` means the prototype financial checks pass, including any flagged assumptions. Income, valuation, market evidence and BER proof still need human verification; missing market data remains explicitly unavailable.
 - The AI Engine never writes to the database or changes an application's status. Core does both.
-- No personal details are sent to or stored by the AI Engine.
-- Missing/invalid market evidence is marked unavailable with a numeric zero sentinel. Stale evidence retains its historical value, source and dates with `baseRateAvailable: false` and a warning. A successfully checked source stays fresh for seven calendar days, based on retrieval date rather than rate-change date. Valuation requests never alter that date or fetch external data.
+- Core sends pseudonymous application/property IDs and the required financial/property facts. Cloud prompts omit those IDs, names, email addresses and user IDs. Fictional data is used for the demo.
+- Missing/invalid ECB evidence is marked unavailable with a numeric zero sentinel. Stale evidence retains its historical value, source and dates with `baseRateAvailable: false` and a warning. A successfully checked source stays fresh for seven calendar days, based on retrieval date rather than rate-change date. Python and single-call Ollama valuation modes only read the cache. AI-09 can refresh it from the actual source before analysis.
+- The CBI benchmark uses the latest two consecutive monthly observations, with a check no more than seven days old and a latest observation no more than one hundred days old. It describes a historical aggregate trend and never sets the applicant's APR.
+- In AI-09, no model can upgrade a calculated decline or remove mandatory human checks. Unknown source, concern or condition identifiers are rejected. Generated prose remains subject to human review.
 - **Green Mortgage rule (GRN-01, GRN-03):** B3 or better qualifies: A1, A2, A3, B1, B2 and B3. The AI proposes 25 basis points for those grades and zero for C1 through G. The normal APR is the illustrative 4.00% used for the base repayment; the adjusted proposal is 3.75% when eligible, otherwise 4.00%. Eligibility remains provisional until Core/the underwriter verifies BER proof; `greenDiscountApplied` stays false and repayments remain unchanged. Core owns final APR application. At Sprint 1 close the cutoff was still unagreed; the B3 change was implemented on 2 November and merged on 6 November 2026.
 - The two trained models are included in Git. Raw training data and Python environments stay local. **(AI-01)**
 
@@ -72,7 +87,8 @@ Core sends `POST /valuate` after a borrower asks for their application to be val
 
 ## Test cases
 
-Covered by 83 automated tests in `services/ai/tests`. From `services/ai`, use the
+Automated tests are in `services/ai/tests`. From `services/ai`, install
+`requirements-agents.txt` and use the
 prepared environment's Python with `-B -m unittest discover -s tests -v`.
 Windows/macOS setup and a real-model HTTP request example are in
 [the AI README](../../services/ai/README.md#run).
@@ -91,6 +107,9 @@ Windows/macOS setup and a real-model HTTP request example are in
 | TC-AI-10 | COR-05 | Core's 12 valuation tests cover how Core handles each AI success and failure |
 | TC-AI-11 | AI-06 | Source/date and fresh/stale/missing/invalid cases; freshness boundary; official CSV validation; failed refresh preserves old data; offline valuation and unchanged pricing |
 | TC-AI-12 | WEB-06 AI support | Exact-rate repayment/risk comparison; zero/lower/equal/higher rates; invalid input and model failures; one shared valuation; unchanged original report, application input and evidence |
+| TC-AI-13 | AI-09 | Real graph ordering and upstream synthesis; same cases across provider assignments; unchanged numerical fields; conservative policy floor and human review |
+| TC-AI-14 | AI-09 | Provider transport/schema/completion validation, bounded output/deadlines, missing keys, authentication, quota and malformed responses |
+| TC-AI-15 | AI-09 | CBI workbook headers and series; consecutive months; trend direction; source freshness; failed refresh preserves evidence; unknown citations rejected |
 
 ## Interest-rate scenario (Sprint 2 supporting task)
 
