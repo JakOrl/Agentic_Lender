@@ -46,6 +46,11 @@ app.use('/users', require('./routes/users'));
 // Must be the last app.use
 //========================================================
 app.use((err, req, res, next) =>{
+    const status = err.status || err.statusCode;
+    if (status >= 400 && status < 500){
+        const message = err.type === 'entity.parse.failed' ? 'Request body is not valid JSON' : err.message;
+        return res.status(status).json({error: message});
+    }
     console.error(err);
     res.status(500).json({error: 'Internal server error'});
 });

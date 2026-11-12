@@ -3,6 +3,7 @@
 //=======================================
 
 require('dotenv').config();
+require('./emulatorGuard');
 const {test, before, after} = require('node:test');
 const assert = require('node:assert');
 const request = require('supertest');
@@ -361,4 +362,100 @@ test('underwriter declines with notes', async () => {
     const res = await decide(underwriter, id, { decision: 'Declined', notes: 'Income too low' });
     assert.strictEqual(res.status, 200);
     assert.strictEqual(res.body.status, 'Declined');
+});
+
+test('property with an infinite size gets 400', async () => {
+    const raw = '{"county":"Cork","sizeSqm":1e400,"bedrooms":3,"propertyType":"house","berRating":"B2","askingPrice":300000}';
+    const res = await request(app).post('/properties').set(auth(borrowerA)).set('Content-Type', 'application/json').send(raw);
+    assert.strictEqual(res.status, 400);
+});
+
+test('application with an infinite amount gets 400', async () => {
+    const raw = `{"propertyId":"${propertyA}","requestedAmount":1e400,"termYears":30,"grossAnnualIncome":65000,"existingDebt":400,"deposit":35000}`;
+    const res = await request(app).post('/applications').set(auth(borrowerA)).set('Content-Type', 'application/json').send(raw);
+    assert.strictEqual(res.status, 400);
+});
+
+//====================================================
+// BER certificate reference on properties (GRN-02, Core side)
+//====================================================
+test('property with a BER certificate reference saves and returns it', async () => {
+    const res = await request(app).post('/properties').set(auth(borrowerA)).send({ ...goodProperty, berCertificateRef: 'BER102345678' });
+    assert.strictEqual(res.status, 201);
+    assert.strictEqual(res.body.berCertificateRef, 'BER102345678');
+    const saved = (await db.collection('properties').doc(res.body.propertyId).get()).data();
+    assert.strictEqual(saved.berCertificateRef, 'BER102345678');
+});
+
+test('property without a certificate reference stores null', async () => {
+    const res = await request(app).post('/properties').set(auth(borrowerA)).send(goodProperty);
+    assert.strictEqual(res.status, 201);
+    assert.strictEqual(res.body.berCertificateRef, null);
+});
+
+test('invalid BER certificate reference gets 400', async () => {
+    const res = await request(app).post('/properties').set(auth(borrowerA)).send({ ...goodProperty, berCertificateRef: 'not valid!' });
+    assert.strictEqual(res.status, 400);
+});
+
+//====================================================
+// GRN-04: green discount applied at approval
+//====================================================
+async function greenApplication({ berRating, berCertificateRef, eligible }) {
+    const property = await request(app).post('/properties').set(auth(borrowerA)).send({ ...goodProperty, berRating, berCertificateRef });
+    const application = await request(app).post('/applications').set(auth(borrowerA)).send({ ...goodApplication, propertyId: property.body.propertyId });
+    const id = application.body.applicationId;
+    await db.collection('applications').doc(id).update({ status: 'AI_Deliberated' });
+    await db.collection('agentReports').doc().set({
+        reportId: `r_${id}`,
+        applicationId: id,
+        affordability: {},
+        valuation: {},
+        marketResearcher: {},
+        underwritingStrategist: { greenMortgageEligibleProvisional: eligible, baselineApr: 4.0, proposedGreenDiscountBasisPoints: eligible ? 25 : 0 },
+    });
+    return id;
+}
+
+test('approving an eligible application with a certificate and confirmed proof applies the discount', async () => {
+    const id = await greenApplication({ berRating: 'A2', berCertificateRef: 'BER102345678', eligible: true });
+    const res = await decide(underwriter, id, { decision: 'Underwriter_Approved', greenProofConfirmed: true });
+    assert.strictEqual(res.status, 200);
+    assert.strictEqual(res.body.finalApr, 3.75);
+    assert.strictEqual(res.body.discountBasisPoints, 25);
+    assert.strictEqual(res.body.greenDiscountReason, 'applied');
+
+    const saved = (await db.collection('applications').doc(id).get()).data();
+    assert.strictEqual(saved.baseApr, 4.0);
+    assert.strictEqual(saved.finalApr, 3.75);
+});
+
+test('approving without confirming the BER proof gives no discount', async () => {
+    const id = await greenApplication({ berRating: 'A2', berCertificateRef: 'BER102345678', eligible: true });
+    const res = await decide(underwriter, id, { decision: 'Underwriter_Approved', greenProofConfirmed: false });
+    assert.strictEqual(res.body.finalApr, 4.0);
+    assert.strictEqual(res.body.greenDiscountReason, 'not_confirmed');
+});
+
+test('approving an eligible property with no certificate gives no discount', async () => {
+    const id = await greenApplication({ berRating: 'A2', berCertificateRef: null, eligible: true });
+    const res = await decide(underwriter, id, { decision: 'Underwriter_Approved', greenProofConfirmed: true });
+    assert.strictEqual(res.body.finalApr, 4.0);
+    assert.strictEqual(res.body.greenDiscountReason, 'no_certificate');
+});
+
+test('approving a property outside the BER cut-off gives no discount', async () => {
+    const id = await greenApplication({ berRating: 'C1', berCertificateRef: 'BER102345678', eligible: false });
+    const res = await decide(underwriter, id, { decision: 'Underwriter_Approved', greenProofConfirmed: true });
+    assert.strictEqual(res.body.finalApr, 4.0);
+    assert.strictEqual(res.body.greenDiscountReason, 'ber_not_eligible');
+});
+
+test('declining stores no APR', async () => {
+    const id = await greenApplication({ berRating: 'A2', berCertificateRef: 'BER102345678', eligible: true });
+    const res = await decide(underwriter, id, { decision: 'Declined', notes: 'Income too low', greenProofConfirmed: true });
+    assert.strictEqual(res.status, 200);
+    assert.strictEqual(res.body.finalApr, undefined);
+    const saved = (await db.collection('applications').doc(id).get()).data();
+    assert.strictEqual(saved.finalApr, undefined);
 });

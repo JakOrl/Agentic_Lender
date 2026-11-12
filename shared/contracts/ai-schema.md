@@ -15,6 +15,11 @@ fixture remains synthetic. Human underwriting authority is unchanged.
 ### `GET /health`
 
 Returns service status, service/schema versions and current execution mode.
+`llm` describes the selected language provider. With `AI_LLM_PROVIDER=none`,
+it is `{"provider":"none","ready":null}`. With `ollama`, it includes the
+configured `model` and a boolean `ready`, plus `error`/`reason` when unavailable.
+An unavailable selected model returns 503. Readiness checks model availability
+without generating a report.
 
 ### `POST /valuate`
 
@@ -27,6 +32,48 @@ Returns service status, service/schema versions and current execution mode.
 - Body above 64 KiB: `413`; unavailable model or failed report: `503`, no valuation
 
 AL-Core is the only production consumer. Mobile and Web call Core endpoints.
+
+### `POST /stress-test`
+
+AI-side contract for the supporting WEB-06 task. Send the normal `/valuate`
+request below plus top-level `scenarioApr`: a finite, nonnegative JSON number
+in percent per annum. `6` means use 6% exactly, not add six percentage points.
+Zero is supported. See the complete [example request](../../services/ai/examples/stress_test_request.json).
+
+Both sides of the comparison use the same property valuation, calculated once.
+`baseline` recalculates affordability at the illustrative 4% APR; `scenario`
+uses the supplied APR, without an extra stress margin or Green Mortgage
+discount. The baseline is not a saved/approved rate or a copy of the original
+report's 6% stress assessment. Normal `/valuate` behaviour remains 4% base and
+6% stress.
+
+| Response field | Meaning |
+|---|---|
+| `schemaVersion`, `requestId`, `applicationId`, `mode` | Version 1.0.0, echoed identifiers and `model_demo` |
+| `simulationOnly`, `humanReviewRequired` | Always true |
+| `baseline`, `scenario` | Each contains `apr`, `monthlyRepayment`, `netDisposableSurplus`, `debtToGrossIncome`, assumed-income/cost flags, `riskFlags` and `committeeDecision` |
+| `committeeDecision` within each side | Advisory decision, reasoning, verification conditions and `humanReviewRequired: true`; the existing income, debt-ratio, surplus and collateral rules are reused |
+| `comparison` | `monthlyRepaymentDelta`, `netDisposableSurplusDelta`, `debtToGrossIncomeDelta` and `recommendationChanged`; deltas are scenario minus baseline |
+| `valuation` | Shared model estimate, range, model-based LTV and limitations; no new stored valuation is created |
+| `assumptions`, `disclaimer` | Illustrative baseline, income/cost defaults and simulation-only behaviour |
+
+Money values are EUR; debt-to-gross-income is a fraction (`0.4` means 40%). For
+the bundled EUR 328,000 / 30-year example, the baseline repayment is 1565.92,
+the 6% scenario is 1966.53, and `monthlyRepaymentDelta` is 400.61. The existing
+prototype thresholds are applied to each side separately; every outcome still
+requires human review.
+
+Errors: non-JSON 415; malformed/non-object JSON 400; body above 64 KiB 413;
+missing/invalid fields 422; missing model, fixture/fallback mode or calculation
+failure 503. Failures return only an error and message, without a partial
+comparison. Fixture responses are never used for simulations.
+
+The AI makes no database writes or outbound requests and ignores client-supplied
+reports, decisions, APR overrides and proof flags. Core must load its own trusted
+application/property data and enforce staff access before forwarding to this
+endpoint. Its planned `POST /applications/:id/stress-test` should forward those
+trusted inputs with `scenarioApr` and return the comparison without saving it. Core/Web
+implementation and the shared integration check remain their owners' work.
 
 ## Request
 
@@ -98,6 +145,95 @@ Each section carries structured metrics, a recommendation/summary, visible
 assumptions and/or risk flags. Missing or failed evidence must remain visible;
 Core must never treat an absent report as approval.
 
+### Local language-model explanations (AI-09)
+
+`AI_LLM_PROVIDER=ollama` enables a single local `qwen3:1.7b` call after the
+existing Python report is calculated. Only the three agent `summary` fields,
+`underwritingStrategist.notes` and `committeeDecision.reasoningSummary` are
+filled from validated language-model text. Numerical fields, decision labels,
+conditions, assumptions and risk flags retain their calculated values.
+`humanReviewRequired` remains true and the reasoning explicitly requires human
+underwriting review. `mode` remains `model_demo` and schema version stays 1.0.0.
+
+The additive `agentReport.generation` object contains:
+
+| Field | Meaning |
+|---|---|
+| `provider`, `model` | `ollama` and the configured installed model, normally `qwen3:1.7b` |
+| `promptVersion` | Version of the explanation prompt and schema |
+| `status` | `completed`, after all explanation checks pass |
+| `generationTimeMs` | Elapsed local generation/validation time in milliseconds |
+
+Core already saves the complete `agentReport` object, including this metadata.
+The top-level workflow trace adds `ollamaExplanations`. The default provider
+`none` retains the existing Python-only report and omits generation metadata.
+
+Ollama output must be complete JSON matching the explanation schema, identify
+the configured model, echo the calculated decision and pass length/text checks.
+The qualitative explanations use plain English without digits or unsupported
+assurance terms. The model receives derived case facts without identity or
+request identifiers. These checks constrain the output and do not establish
+the accuracy of every natural-language claim.
+
+Ollama errors return 503 with `ollama_unavailable`, `ollama_model_missing` or
+`ollama_invalid_response`, without a partial report. Core returns 502 and leaves
+the application at `Applied`. Explicit fixture mode and fixture fallback cannot
+be combined with Ollama. `/stress-test` has no language-model dependency.
+
+### Market evidence fields (AI-06)
+
+In model mode, `agentReport.marketResearcher` reads `evidence/ecb_mro.json`.
+The fixed source is the ECB main refinancing operations series
+`FM.B.U2.EUR.4F.KR.MRR_FR.LEV`, in percent per annum. A separate explicit
+refresh command fetches it; valuation requests read the cached evidence.
+The optional Ollama explanation call uses the configured local model service.
+
+| Field | Meaning |
+|---|---|
+| `centralBankBaseRate` | ECB MRO percentage; historical value retained when stale; 0 sentinel when missing/invalid |
+| `baseRateAvailable` | True only for valid evidence checked within the seven-day project window |
+| `sourceName`, `sourceUrl`, `dataUrl` | Publisher, official series page and exact dated API request used for the snapshot |
+| `seriesKey`, `rateType`, `unit` | Named series and `percent per annum`; a policy rate, separate from mortgage APR |
+| `effectiveDate` | YYYY-MM-DD when the rate took effect |
+| `retrievedDate` | YYYY-MM-DD of the last successful source fetch, in UTC; unchanged by valuation requests |
+| `evidenceAgeDays`, `maxEvidenceAgeDays` | Days since that fetch (null if unavailable), and freshness limit of 7 |
+| `evidenceStatus` | `fresh`, `stale`, `missing` or `invalid` |
+| `usedForPricing` | Always false; the illustrative repayment/APR assumptions remain unchanged |
+| `mortgageBenchmarkTrend` | `not_researched`; no mortgage trend is inferred from this single policy series |
+
+For example, 2.65% effective 2026-09-16 and retrieved 2026-11-09 is fresh on
+2026-11-09 through 2026-11-16. On 2026-11-17 it is stale: the value and provenance
+are retained, availability becomes false, and `summary`/`riskFlags` request a
+refresh. Missing or invalid evidence has no claimed source or retrieval date.
+A genuine sourced zero is distinguishable through the availability/status flags.
+
+Invalid, missing or stale evidence does not stop a valuation. The warning is
+also included in the strategist's risk flags, and human review is always required.
+No request-supplied rate/source overrides are accepted. Refresh failures preserve
+the previous snapshot and its original date. The synthetic fixture is unchanged.
+
+### Provisional Green Mortgage fields (GRN-03)
+
+In model mode, `agentReport.underwritingStrategist` contains:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `greenMortgageEligibleProvisional` | boolean | True for A1, A2, A3, B1, B2 or B3, subject to BER proof checks |
+| `baselineApr` | number | Normal illustrative APR, currently 4.0 percent; also used for the base repayment |
+| `proposedGreenDiscountBasisPoints` | number | 25 for an eligible grade, otherwise 0; 25 basis points equals 0.25 percentage points |
+| `illustrativeDiscountedApr` | number | `baselineApr - proposedGreenDiscountBasisPoints / 100`, rounded to two decimals |
+| `aprIsIllustrative` | boolean | Always true while the baseline uses the prototype assumption |
+| `greenDiscountApplied` | boolean | Always false; the AI does not approve or apply a final APR |
+| `greenMortgagePolicyNote` | string | Cutoff, proof-verification and illustrative-APR explanation |
+
+For B3 the proposal is 4.0 -> 3.75; for C1 it is 4.0 -> 4.0. Missing or invalid
+BER returns 422, not a guessed eligible/ineligible result. The normal request
+shape is unchanged: client-supplied APR or proof-confirmation fields are ignored.
+The proposal is calculated fresh from the baseline and does not change the
+affordability calculations, input application, or saved state. Eligibility can
+be true for a declined application; it does not override the recommendation.
+Core owns proof verification and the final applied rate through GRN-04.
+
 ## `committeeDecision`
 
 | Field | Type | Meaning |
@@ -149,8 +285,8 @@ market evidence remain flagged, and BER discounts remain unapplied.
 - Request identifiers are nonempty strings up to 128 characters. Required property strings: county, house/apartment `propertyType`, BER grade from the accepted list in `api-contract.md`; unrecognised values are rejected. Numeric validation follows Core: finite positive floor area and asking price; finite whole bedrooms, 0 or more. Training filters do not impose API ceilings. Inputs outside the saved model's original training filters carry a limitation.
 - Application validation follows Core: finite positive loan and gross annual income; finite positive whole-year term; finite nonnegative monthly debt and deposit. No additional prototype ceilings apply. Boolean, string and nonfinite numeric values are invalid; supported county is checked against the model. If derived calculations cannot be represented as finite JSON numbers, the service returns 503 without a report.
 - Optional `netMonthlyIncome` and `monthlyLivingCosts`: finite nonnegative EUR/month; net cannot exceed gross monthly income. Unknown fields are discarded. Use pseudonymous IDs, never identity/documents.
-- Model output adds `requestId`, `workflowVersion` and ordered `workflowTrace`. The three-outcome follow-up uses `workflowVersion: "python-components-1.1.0"`; schema version 1.0.0 and response field types are unchanged. Valuation adds `confidenceScoreAvailable`, `nominalIntervalCoverage` and `intervalMethod`. The interval is a separate-calibration residual range, not per-property confidence.
+- Model output adds `requestId`, `workflowVersion` and ordered `workflowTrace`. AI-06 uses `workflowVersion: "python-components-1.3.0"`; schema version 1.0.0 and existing response field types are unchanged. Valuation adds `confidenceScoreAvailable`, `nominalIntervalCoverage` and `intervalMethod`. The interval is a separate-calibration residual range, not per-property confidence.
 - Existing `verifiedLtv` is an unverified model-based ratio. `withinRegulatoryCap: false` with `regulatoryCheckPerformed: false` means eligibility was not established. `withinPrototypeIncomeCap` records the local heuristic separately. Affordability adds assumption, deposit/funding and stressed-ratio fields.
-- Zero `centralBankBaseRate` and `approvalLikelihood` are unavailable sentinels with `baseRateAvailable: false` and `approvalLikelihoodAvailable: false`. Market `evidenceStatus` is `placeholder_not_sourced`; no sourced rates are claimed. Clients must preserve flags and limitations.
-- Strategy adds `fundingGap`, `greenMortgageEligibleProvisional`, `proposedGreenDiscountBasisPoints`, `greenDiscountApplied` and `greenMortgagePolicyNote`. The agreed cutoff is B3 or better (A1, A2, A3, B1, B2, B3). Model mode proposes 25 basis points for eligible grades and zero for C1 through G. Eligibility still requires BER proof verification; `greenDiscountApplied` stays false and a `ber_verification` condition is returned. The AI does not yet calculate the APR breakdown or apply a final discount; those remain Sprint 2 work. All decisions are advisory with `humanReviewRequired: true`.
+- `centralBankBaseRate` availability and freshness follow AI-06 above; missing/invalid evidence uses a zero sentinel. `approvalLikelihood` remains an unavailable zero sentinel with `approvalLikelihoodAvailable: false`. Clients must preserve flags and limitations.
+- Strategy includes `fundingGap` and the GRN-03 fields above. The agreed cutoff is B3 or better (A1, A2, A3, B1, B2, B3). The normal and adjusted APRs are illustrative proposals; eligibility still requires BER proof verification. `greenDiscountApplied` stays false and a `ber_verification` condition is returned. Core/underwriter final APR application remains GRN-04 work. All decisions are advisory with `humanReviewRequired: true`.
 - Core persistence/status integration passed isolated local real-model checks on 5 November 2026. Core performs the writes and state transition; AI does not update application state. Existing names/types and schema version 1.0.0 are retained. Review any later contract changes with the Core owner before merge.

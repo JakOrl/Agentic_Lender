@@ -18,7 +18,9 @@ flowchart LR
     Model --> Value[Estimate, range and model LTV]
     Afford --> Strategy[Underwriting recommendation]
     Value --> Strategy
-    Market[Explicit unavailable market evidence] --> Strategy
+    ECB[Official ECB series] -->|Explicit refresh command| Cache[Dated local evidence snapshot]
+    Cache --> Market[Market evidence and freshness check]
+    Market --> Strategy
     Strategy --> Response[Valuation + grouped report + decision]
     Response -->|Store all three results| Core
 ```
@@ -32,6 +34,12 @@ listed in [the AI contract](../../shared/contracts/ai-schema.md) for Core review
 Missing models return 503 unless startup fixture fallback is explicitly enabled.
 Inference failure always returns 503 without a partial valuation. `/health`
 identifies model, fixture, fallback and unavailable states.
+
+AI-06's `market_evidence.py` validates the named ECB series, units, value and
+dates before replacing the local JSON snapshot atomically. Report generation
+only reads it: seven-day freshness uses the last successful UTC source-check
+date, while missing, invalid and stale evidence remain visible. The report's
+`usedForPricing: false` preserves the illustrative repayment and green APR rules.
 
 ## Responsibility boundary
 
@@ -53,8 +61,9 @@ assumptions and missing market evidence remain visible to consumers.
 The project brief requires an agent framework, sourced market research, two
 cloud LLM APIs and local Ollama inference. The current plain-Python components
 are the Sprint 1 implementation; LangGraph remains the proposed later wrapper.
-No live framework, provider calls, market retrieval or regulatory eligibility
-check is claimed. See [the approach note](../../services/ai/AGENT_APPROACH.md).
+AI-06 adds explicit ECB retrieval for market context. Framework/cloud-model
+integration and regulatory eligibility checks remain later work. See
+[the approach note](../../services/ai/AGENT_APPROACH.md).
 
 The [AI README](../../services/ai/README.md#sprint-1) contains the short Sprint 1
 record, use case, run commands and current limitations.

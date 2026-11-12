@@ -6,12 +6,13 @@ const express = require('express');
 const {db} = require('../firebase');
 const {authenticate, requireRole} = require('../middleware/auth');
 const { canTransition, assertTransition} = require('../status');
-const app = require('../app');
+const {AI_SCHEMA_VERSION, isPlainObject, buildAiPayload} = require('../aiEngine');
 
 const router = express.Router();
 
 const PROPERTY_TYPES = ['house', 'apartment'];
 const BER_RATINGS = ['A1', 'A2', 'A3', 'B1', 'B2', 'B3', 'C1', 'C2', 'C3', 'D1', 'D2', 'E1', 'E2', 'F', 'G'];
+const BER_CERTIFICATE_PATTERN = /^[A-Za-z0-9]{1,30}$/;
 
 //==================================================
 // Validates the property, ensuring its not broken values
@@ -21,7 +22,7 @@ function validateProperty(body){
     if (typeof body.county !== 'string' || body.county.trim() === '') {
         errors.push('county is required');
     }
-    if (typeof body.sizeSqm !== 'number' || body.sizeSqm <= 0) {
+    if (!Number.isFinite(body.sizeSqm) || body.sizeSqm <= 0) {
         errors.push('sizeSqm must be a number greater than 0');
     }
     if (!Number.isInteger(body.bedrooms) || body.bedrooms < 0) {
@@ -33,8 +34,12 @@ function validateProperty(body){
     if (!BER_RATINGS.includes(body.berRating)) {
         errors.push('berRating is not a valid BER rating');
     }
-    if (typeof body.askingPrice !== 'number' || body.askingPrice <= 0) {
+    if (!Number.isFinite(body.askingPrice) || body.askingPrice <= 0) {
         errors.push('askingPrice must be a number greater than 0');
+    }
+    if (body.berCertificateRef !== undefined && body.berCertificateRef !== null
+        && (typeof body.berCertificateRef !== 'string' || !BER_CERTIFICATE_PATTERN.test(body.berCertificateRef.trim()))) {
+        errors.push('berCertificateRef must be 1 to 30 letters or numbers');
     }
     return errors;
 }
@@ -46,17 +51,34 @@ function validateProperty(body){
 const AGENT_SECTIONS = ['affordability', 'valuation', 'marketResearcher', 'underwritingStrategist'];
 const AI_DECISIONS = ['Approve', 'Conditionally_Approve', 'Decline'];
 
+function isValidValuation(valuation){
+    const range = valuation.confidenceRange;
+    return Number.isFinite(valuation.estimatedValue)
+        && valuation.estimatedValue > 0
+        && Array.isArray(range)
+        && range.length === 2
+        && range.every((n) => Number.isFinite(n) && n >= 0)
+        && range[0] <= range[1]
+        && typeof valuation.modelVersion === 'string'
+        && valuation.modelVersion.trim() !== '';
+}
+
+function isValidDecision(decision){
+    const conditions = decision.conditions;
+    return AI_DECISIONS.includes(decision.decision)
+        && decision.humanReviewRequired === true
+        && (conditions === undefined || (Array.isArray(conditions) && conditions.every(isPlainObject)));
+}
+
 function isValidAiResponse(ai){
-    return Boolean(ai)
-        && Boolean(ai.valuation)
-        && typeof ai.valuation.estimatedValue === 'number'
-        && Array.isArray(ai.valuation.confidenceRange)
-        && Boolean(ai.agentReport)
-        && AGENT_SECTIONS.every((key) => ai.agentReport[key] && typeof ai.agentReport[key] === 'object')
-        && Boolean(ai.committeeDecision)
-        && AI_DECISIONS.includes(ai.committeeDecision.decision)
-        && ai.committeeDecision.humanReviewRequired === true;
-    
+    return isPlainObject(ai)
+        && ai.schemaVersion === AI_SCHEMA_VERSION
+        && isPlainObject(ai.valuation)
+        && isValidValuation(ai.valuation)
+        && isPlainObject(ai.agentReport)
+        && AGENT_SECTIONS.every((key) => isPlainObject(ai.agentReport[key]))
+        && isPlainObject(ai.committeeDecision)
+        && isValidDecision(ai.committeeDecision);
 }
 
 //==================================================
@@ -81,6 +103,7 @@ router.post('/', authenticate, requireRole('borrower'), async(req, res, next) =>
             propertyType: body.propertyType,
             berRating: body.berRating,
             askingPrice: body.askingPrice,
+            berCertificateRef: typeof body.berCertificateRef === 'string' ? body.berCertificateRef.trim() : null,
         };
 
         await ref.set(property);
@@ -173,27 +196,7 @@ router.post('/:id/valuation', authenticate, requireRole('borrower'), async (req,
         //========================================
         // Prepare the data to send to ai engine
         //========================================
-        const payload = {
-            schemaVersion: '1.0.0',
-            requestId: `${applicationId}-${Date.now()}`,
-            applicationId,
-            property: {
-                propertyId: property.propertyId,
-                county: property.county,
-                sizeSqm: property.sizeSqm,
-                bedrooms: property.bedrooms,
-                propertyType: property.propertyType,
-                berRating: property.berRating,
-                askingPrice: property.askingPrice,
-            },
-            application: {
-                requestedAmount: application.requestedAmount,
-                termYears: application.termYears,
-                grossAnnualIncome: application.grossAnnualIncome,
-                existingDebt: application.existingDebt,
-                deposit: application.deposit,
-            },
-        };
+        const payload = buildAiPayload(applicationId, property, application);
 
         //==============================================================
         // Send data to ai, verify if it is active and if it reponds correctly
@@ -226,7 +229,15 @@ router.post('/:id/valuation', authenticate, requireRole('borrower'), async (req,
         const reportRef = db.collection('agentReports').doc();
         const decisionRef = db.collection('committeeDecisions').doc();
 
-        const valuation = { ...ai.valuation, valuationId: valuationRef.id, propertyId: property.propertyId, applicationId, createdAt: now };
+        const aiRun = {
+            mode: ai.mode ?? null,
+            fallbackReason: ai.fallbackReason ?? null,
+            workflowVersion: ai.workflowVersion ?? null,
+            responseId: ai.responseId ?? null,
+            requestId: payload.requestId,
+            disclaimer: ai.disclaimer ?? null,
+        };
+        const valuation = { ...ai.valuation, valuationId: valuationRef.id, propertyId: property.propertyId, applicationId, aiRun, createdAt: now };
         const agentReport = { ...ai.agentReport, reportId: reportRef.id, applicationId, createdAt: now };
         const committeeDecision = { ...ai.committeeDecision, decisionId: decisionRef.id, applicationId, createdAt: now };
 

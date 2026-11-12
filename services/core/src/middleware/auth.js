@@ -53,7 +53,7 @@ async function authenticate(req, res, next){
         req.user = { uid: decoded.uid, role: user.role, email: user.email};
         return next();
     } catch (err){
-        next();
+        return next(err);
     }
 }
 

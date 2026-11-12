@@ -30,7 +30,7 @@ const USERS = [
 const PROPERTIES = [
     { propertyId: 'prop_seed_1', borrowerId: 'seed-borrower-1', county: 'Cork', sizeSqm: 95, bedrooms: 3, propertyType: 'house', berRating: 'B2', askingPrice: 300000 },
     { propertyId: 'prop_seed_2', borrowerId: 'seed-borrower-1', county: 'Kerry', sizeSqm: 70, bedrooms: 2, propertyType: 'apartment', berRating: 'C1', askingPrice: 220000 },
-    { propertyId: 'prop_seed_3', borrowerId: 'seed-borrower-2', county: 'Dublin', sizeSqm: 120, bedrooms: 4, propertyType: 'house', berRating: 'A2', askingPrice: 480000 },
+    { propertyId: 'prop_seed_3', borrowerId: 'seed-borrower-2', county: 'Dublin', sizeSqm: 120, bedrooms: 4, propertyType: 'house', berRating: 'A2', askingPrice: 480000, berCertificateRef: 'BER102345678' },
 ];
 
 const APPLICATIONS = [
@@ -71,7 +71,15 @@ async function seed() {
     }
 
     for (const property of PROPERTIES) {
-        await db.collection('properties').doc(property.propertyId).set(property);
+        await db.collection('properties').doc(property.propertyId).set({ berCertificateRef: null, ...property });
+    }
+
+    const seededIds = APPLICATIONS.map((a) => a.applicationId);
+    for (const name of ['valuations', 'agentReports', 'committeeDecisions']) {
+        const old = await db.collection(name).where('applicationId', 'in', seededIds).get();
+        const batch = db.batch();
+        old.docs.forEach((doc) => batch.delete(doc.ref));
+        await batch.commit();
     }
 
     for (const application of APPLICATIONS) {

@@ -27,10 +27,10 @@ export default function Pipeline() {
   if (!applications) return <p>Loading...</p>;
 
   return (
-    <div>
-      <h1>Origination Pipeline</h1>
+    <div className="data-page">
+      <h1 className="data-h1">Origination Pipeline</h1>
 
-      <p className="subheading">click on a loan application below</p>
+      <p className="description">Click on a loan application below</p>
 
       {applications.length === 0 && <p>No applications yet.</p>}
 

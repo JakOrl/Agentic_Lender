@@ -57,6 +57,7 @@ Applied → AI_Deliberated → Underwriter_Approved → Funded → Closed
 | `propertyType` | string | e.g. `house`, `apartment` |
 | `berRating` | string | e.g. `A2`, `B1` — drives the Green Mortgage discount |
 | `askingPrice` | number | seller's asking price, EUR |
+| `berCertificateRef` | string \| null | BER certificate number, 1 to 30 letters or numbers. Needed for the Green Mortgage discount |
 
 ### `LoanApplication`
 | Field | Type | Notes |
@@ -77,6 +78,10 @@ Applied → AI_Deliberated → Underwriter_Approved → Funded → Closed
 | `underwriterNotes` | string \| null | Set by the underwriter decision. Required when declining |
 | `greenProofConfirmed` | boolean | True if the underwriter confirmed the BER certificate. Used by GRN-04 |
 | `decidedAt` | ISO 8601 string \| null | When the underwriter decided |
+| `baseApr` | number | Set on approval. The AI's illustrative base APR in percent, 4.00 by default |
+| `discountBasisPoints` | number | Set on approval. 25 when the Green Mortgage discount applies, otherwise 0 |
+| `finalApr` | number | Set on approval. `baseApr` minus the discount, in percent, for example 3.75. Used when minting the loan note |
+| `greenDiscountReason` | string | Set on approval. `applied`, `ber_not_eligible`, `no_certificate` or `not_confirmed` |
 
 ### `ValuationResult`
 | Field | Type | Notes |
@@ -87,12 +92,8 @@ Applied → AI_Deliberated → Underwriter_Approved → Funded → Closed
 | `estimatedValue` | number | from AL-AI Engine |
 | `confidenceRange` | [number, number] | low/high bound |
 | `modelVersion` | string | |
+| `aiRun` | map | How the AI produced this result: `mode` (`model_demo` or `synthetic_fixture`), `fallbackReason`, `workflowVersion`, `responseId`, `requestId`, `disclaimer`. Missing values are null. Set by Core |
 | `createdAt` | timestamp | |
-
-### `meta/brokerAssignment`
-| Field | Type | Notes |
-|---|---|---|
-| `nextIndex` | number | Whose turn is next in the broker round robin. Managed by Core only. |
 
 ### `AgentReport`
 One grouped document per application (not one per agent) — holds all 4 agent outputs together.

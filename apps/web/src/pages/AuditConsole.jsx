@@ -39,12 +39,12 @@ export default function AuditConsole() {
   if (!application || !property) return <p>Loading...</p>;
 
   return (
-    <div>
-      <h1>Audit Console: {application.applicationId}</h1>
+    <div className="data-page">
+      <h1 className="data-h1">Audit Console: {application.applicationId}</h1>
 
-      <p className="subheading">Borrower: {application.borrowerId}</p>
+      <p className="description">Borrower: {application.borrowerId}</p>
 
-      <div className="flex mb-10 justify-center">
+      <div className="flex mb-13 justify-center">
         <table>
           <thead>
             <tr>
@@ -69,7 +69,7 @@ export default function AuditConsole() {
 
       </div>
 
-      <div className="grid grid-cols-2 gap-4 items-start mb-10">
+      <div className="grid grid-cols-2 gap-4 items-start mb-13">
         <table>
           <thead>
             <tr>
@@ -124,7 +124,7 @@ export default function AuditConsole() {
         </table>
       </div>
 
-      <div className="flex mb-10 justify-center">
+      <div className="flex mb-13 justify-center">
         <table>
           <thead>
             <tr>

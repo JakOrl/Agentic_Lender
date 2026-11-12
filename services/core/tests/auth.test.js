@@ -4,6 +4,7 @@
 //====================================================
 
 require('dotenv').config()
+require('./emulatorGuard');
 
 const {test, after} = require('node:test');
 const assert = require('node:assert');
@@ -42,6 +43,28 @@ test('no token is rejected with 401', async () => {
 test('an invalid token is rejected with 401', async () => {
     const res = await request(app).get('/me').set('Authorization', 'Bearer nonsense');
     assert.strictEqual(res.status, 401);
+});
+
+test('a database failure during login returns 500, not an empty 200', async () => {
+    const { token } = await getTestToken();
+    const original = db.collection;
+    db.collection = () => { throw new Error('Simulated Firestore outage'); };
+    try {
+        const res = await request(app).get('/me').set('Authorization', `Bearer ${token}`);
+        assert.strictEqual(res.status, 500);
+        assert.strictEqual(res.body.error, 'Internal server error');
+    } finally {
+        db.collection = original;
+    }
+});
+
+test('malformed JSON gets 400, not 500', async () => {
+    const res = await request(app)
+        .post('/applications')
+        .set('Content-Type', 'application/json')
+        .send('{"propertyId": ');
+    assert.strictEqual(res.status, 400);
+    assert.strictEqual(res.body.error, 'Request body is not valid JSON');
 });
 
 test('requireRole blocks a role that is not allowed with 403', () => {
