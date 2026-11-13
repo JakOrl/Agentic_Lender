@@ -11,6 +11,8 @@ const router = express.Router();
 const {STATUSES, assertTransition}= require('../status');
 const {calculateGreenDiscount} = require('../greenDiscount');
 const {AI_SCHEMA_VERSION, isPlainObject, buildAiPayload} = require('../aiEngine');
+const ledger = require('../ledger');
+const {buildAuditPayload, sha256Hex} = require('../audit');
 const DECISIONS = ['Underwriter_Approved', 'Declined']
 const MAX_SCENARIO_APR = 25;
 
@@ -342,5 +344,163 @@ router.post('/:id/stress-test', authenticate, requireRole('broker', 'underwriter
 router.get('/:id/valuation', authenticate, resultRoute('valuations', 'valuation'));
 router.get('/:id/agent-report', authenticate, resultRoute('agentReports', 'agent report'));
 router.get('/:id/decision', authenticate, resultRoute('committeeDecisions', 'decision'));
+
+//====================================================
+// Loads the saved AI result for an application from one collection,
+// or null if there isn't one. Used to build the audit hash.
+//====================================================
+async function findResult(collection, applicationId){
+    const snap = await db.collection(collection).where('applicationId', '==', applicationId).limit(1).get();
+    return snap.empty ? null : snap.docs[0].data();
+}
+
+//====================================================
+// COR-06: mint an approved application as a loan note.
+// Underwriters only. The application must be Underwriter_Approved with a
+// final APR from GRN-04, and not minted before. Core hashes the approved
+// decision, mints the note on the blockchain, then in one transaction
+// saves the LoanNote and AuditRecord and moves the status to Funded.
+// If the blockchain call fails, nothing is saved and the status stays.
+//====================================================
+router.post('/:id/mint', authenticate, requireRole('underwriter'), async (req, res, next) =>{
+    try{
+        const applicationId = req.params.id;
+        const appRef = db.collection('applications').doc(applicationId);
+        const noteRef = db.collection('loanNotes').doc(applicationId);
+        const auditRef = db.collection('auditRecords').doc(applicationId);
+
+        const appSnap = await appRef.get();
+        if (!appSnap.exists){
+            return res.status(404).json({error: 'application not found'});
+        }
+        const application = appSnap.data();
+
+        if ((await noteRef.get()).exists){
+            return res.status(409).json({error: 'A loan note has already been minted for this application'});
+        }
+        if (application.status !== 'Underwriter_Approved'){
+            return res.status(409).json({error: `application is ${application.status}, it must be Underwriter_Approved`});
+        }
+        if (!Number.isFinite(application.finalApr) || application.finalApr <= 0){
+            return res.status(409).json({error: 'application has no approved APR, approve it again with the decision route'});
+        }
+
+        //==================================================
+        // Hash exactly what was approved: the loan, the decision,
+        // the APR and the AI results it was based on
+        //==================================================
+        const auditPayload = buildAuditPayload({
+            applicationId,
+            application,
+            valuation: await findResult('valuations', applicationId),
+            decision: await findResult('committeeDecisions', applicationId),
+        });
+        const sha256Hash = sha256Hex(auditPayload);
+        const principalCents = Math.round(application.requestedAmount * 100);
+        const aprBasisPoints = Math.round(application.finalApr * 100);
+
+        let minted;
+        try{
+            minted = await ledger.mintLoanNote({
+                applicationId,
+                principalCents,
+                aprBasisPoints,
+                termYears: application.termYears,
+                auditHash: `0x${sha256Hash}`,
+            });
+        } catch (err){
+            if (err.status === 409){
+                return res.status(409).json({error: err.message});
+            }
+            console.error('Ledger mint failed:', err.message);
+            return res.status(502).json({error: 'The ledger could not mint the loan note'});
+        }
+
+        const now = new Date().toISOString();
+        const loanNote = {
+            loanNoteId: applicationId,
+            applicationId,
+            borrowerId: application.borrowerId,
+            principal: application.requestedAmount,
+            principalCents,
+            termYears: application.termYears,
+            baseApr: application.baseApr,
+            discountBasisPoints: application.discountBasisPoints,
+            apr: application.finalApr,
+            aprBasisPoints,
+            greenDiscountReason: application.greenDiscountReason ?? null,
+            tokenId: minted.tokenId,
+            blockchainTxId: minted.blockchainTxId,
+            applicationKey: minted.applicationKey,
+            contractAddress: minted.contractAddress,
+            sha256Hash,
+            mintedBy: req.user.uid,
+            mintedAt: now,
+            status: 'Funded',
+        };
+        const auditRecord = {
+            auditId: applicationId,
+            applicationId,
+            loanNoteId: applicationId,
+            sha256Hash,
+            blockchainTxId: minted.blockchainTxId,
+            hashedPayload: auditPayload,
+            createdAt: now,
+        };
+
+        //==================================================
+        // Save everything at once. tx.create fails if a loan note
+        // already exists, so a double click can never save two.
+        //==================================================
+        await db.runTransaction(async (tx) =>{
+            const fresh = await tx.get(appRef);
+            assertTransition(fresh.data().status, 'Funded');
+            tx.create(noteRef, loanNote);
+            tx.set(auditRef, auditRecord);
+            tx.update(appRef, {status: 'Funded', loanNoteId: applicationId, updatedAt: now});
+        });
+
+        return res.status(201).json({
+            loanNoteId: applicationId,
+            tokenId: minted.tokenId,
+            blockchainTxId: minted.blockchainTxId,
+            sha256Hash,
+            apr: application.finalApr,
+            status: 'Funded',
+        });
+    } catch (err){
+        if (err.status === 409){
+            return res.status(409).json({error: err.message});
+        }
+        if (err.code === 6){
+            return res.status(409).json({error: 'A loan note has already been minted for this application'});
+        }
+        return next(err);
+    }
+});
+
+//====================================================
+// The loan note for an application (GRN-05 shows its APR).
+// Same access as the application: owner borrower, assigned broker,
+// or any underwriter. 404 until the application is minted.
+//====================================================
+router.get('/:id/loan-note', authenticate, async (req, res, next) =>{
+    try{
+        const appSnap = await db.collection('applications').doc(req.params.id).get();
+        if (!appSnap.exists){
+            return res.status(404).json({error: 'application not found'});
+        }
+        if (!canView(appSnap.data(), req.user)){
+            return res.status(403).json({error: 'Not allowed to view this application'});
+        }
+        const noteSnap = await db.collection('loanNotes').doc(req.params.id).get();
+        if (!noteSnap.exists){
+            return res.status(404).json({error: 'loan note not found, the application has not been minted yet'});
+        }
+        return res.json(noteSnap.data());
+    } catch (err){
+        return next(err);
+    }
+});
 
 module.exports = router;

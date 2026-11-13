@@ -82,6 +82,7 @@ Applied → AI_Deliberated → Underwriter_Approved → Funded → Closed
 | `discountBasisPoints` | number | Set on approval. 25 when the Green Mortgage discount applies, otherwise 0 |
 | `finalApr` | number | Set on approval. `baseApr` minus the discount, in percent, for example 3.75. Used when minting the loan note |
 | `greenDiscountReason` | string | Set on approval. `applied`, `ber_not_eligible`, `no_certificate` or `not_confirmed` |
+| `loanNoteId` | string | Set when minted. ref → `LoanNote` |
 
 ### `ValuationResult`
 | Field | Type | Notes |
@@ -121,22 +122,34 @@ One grouped document per application (not one per agent) — holds all 4 agent o
 ### `AuditRecord`
 | Field | Type | Notes |
 |---|---|---|
-| `auditId` | string | |
+| `auditId` | string | Same as the application id |
 | `applicationId` | string | ref → `LoanApplication` |
-| `sha256Hash` | string | hash of final credit memo + valuation + approval |
+| `loanNoteId` | string | ref → `LoanNote` |
+| `sha256Hash` | string | SHA-256 of `hashedPayload` as canonical JSON (keys sorted). Also stored on-chain |
+| `hashedPayload` | map | Exactly what was hashed: the loan, the underwriter's decision and APR, and the AI valuation and recommendation |
 | `blockchainTxId` | string | transaction hash on local Hardhat / testnet |
 | `createdAt` | timestamp | |
 
 ### `LoanNote`
 | Field | Type | Notes |
 |---|---|---|
-| `loanNoteId` | string | |
+| `loanNoteId` | string | Same as the application id, so there can only be one per application |
 | `applicationId` | string | ref → `LoanApplication` |
-| `principal` | number | |
-| `apr` | number | after any Green Mortgage discount applied |
+| `borrowerId` | string | ref → `User`. Not stored on-chain |
+| `principal` | number | EUR |
+| `principalCents` | number | The principal as sent to the contract |
 | `termYears` | number | |
-| `borrowerPublicId` | string | on-chain identifier, not the Firebase UID |
-| `tokenId` | string | on-chain token/contract reference |
+| `baseApr` | number | Before the Green Mortgage discount |
+| `discountBasisPoints` | number | 25 or 0 |
+| `apr` | number | after any Green Mortgage discount applied |
+| `aprBasisPoints` | number | The APR as sent to the contract, for example 375 |
+| `greenDiscountReason` | string | Copied from the approval |
+| `tokenId` | string | The note id on-chain |
+| `blockchainTxId` | string | The mint transaction hash |
+| `applicationKey` | string | keccak256 of the application id. The on-chain identifier, not the Firebase UID |
+| `contractAddress` | string | The LoanNote contract it was minted on |
+| `sha256Hash` | string | Same as the AuditRecord |
+| `mintedBy` | string | ref → `User`. The underwriter who minted it |
 | `mintedAt` | timestamp | |
 | `status` | string | mirrors `LoanApplication.status` for `Funded`/`Closed` |
 
