@@ -8,12 +8,15 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.al_mobile.network.ApiService
+import com.example.al_mobile.network.ValuationRequest
 import com.example.al_mobile.network.describeError
 import com.example.al_mobile.network.getBearerToken
+import kotlinx.coroutines.launch
 import retrofit2.HttpException
 import java.util.Locale
 
@@ -49,12 +52,18 @@ private val demoValuation = ValuationUiState.Valued(
 )
 
 @Composable
-fun ValuationStatusScreen(applicationId: String?) {
+fun ValuationStatusScreen(
+    applicationId: String?,
+    snackbarHostState: SnackbarHostState
+) {
     var state by remember { mutableStateOf<ValuationUiState>(ValuationUiState.Loading) }
+    var reloadCounter by remember { mutableStateOf(0) }
+    var isRequesting by remember { mutableStateOf(false) }
+    val coroutineScope = rememberCoroutineScope()
     val apiService = remember { ApiService.create() }
 
-    // Runs when the screen opens, and again if a different application is picked
-    LaunchedEffect(applicationId) {
+    // Runs when the screen opens, when a different application is picked, and after a retry or refresh
+    LaunchedEffect(applicationId, reloadCounter) {
         if (USE_DEMO_DATA) {
             state = demoValuation
             return@LaunchedEffect
@@ -86,6 +95,34 @@ fun ValuationStatusScreen(applicationId: String?) {
         }
     }
 
+    // Asks Core to value the SAME application again. It never creates a new application
+    fun requestValuationAgain(id: String) {
+        coroutineScope.launch {
+            isRequesting = true
+            var message = ""
+            try {
+                val token = getBearerToken()
+                // Check first: after a timeout Core may already have finished the valuation
+                val application = apiService.getApplication(token, id)
+                if (application.status == "Applied") {
+                    apiService.requestValuation(
+                        token,
+                        application.propertyId,
+                        ValuationRequest(applicationId = id)
+                    )
+                    message = "Valuation requested"
+                } else {
+                    message = "This application has already been valued (${application.status})"
+                }
+            } catch (e: Exception) {
+                message = describeError(e)
+            }
+            isRequesting = false
+            reloadCounter++
+            snackbarHostState.showSnackbar(message)
+        }
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -98,8 +135,29 @@ fun ValuationStatusScreen(applicationId: String?) {
         when (val currentState = state) {
             is ValuationUiState.Loading -> CircularProgressIndicator()
             is ValuationUiState.NoApplication -> Text("Submit an application first.")
-            is ValuationUiState.NotValuedYet -> Text("Not valued yet. Check back once your application has been reviewed.")
-            is ValuationUiState.Error -> Text(currentState.message, color = MaterialTheme.colorScheme.error)
+            is ValuationUiState.NotValuedYet -> {
+                Text("Not valued yet. If the AI service was unavailable when you applied, you can request the valuation again.")
+                if (applicationId != null) {
+                    Button(
+                        onClick = { requestValuationAgain(applicationId) },
+                        enabled = !isRequesting,
+                        shape = RectangleShape,
+                        colors = ButtonDefaults.buttonColors(containerColor = SlateBlue)
+                    ) {
+                        if (isRequesting) {
+                            CircularProgressIndicator(modifier = Modifier.size(20.dp), color = Color.White)
+                        } else {
+                            Text("Request valuation", color = Color.White)
+                        }
+                    }
+                }
+            }
+            is ValuationUiState.Error -> {
+                Text(currentState.message, color = MaterialTheme.colorScheme.error)
+                OutlinedButton(onClick = { reloadCounter++ }) {
+                    Text("Try again")
+                }
+            }
             is ValuationUiState.Valued -> ValuedContent(currentState.details)
         }
     }

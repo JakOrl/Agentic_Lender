@@ -3,6 +3,7 @@ package com.example.al_mobile.network
 import com.google.gson.Gson
 import retrofit2.HttpException
 import java.io.IOException
+import java.io.InterruptedIOException
 
 data class ErrorResponse(val error: String?)
 
@@ -21,6 +22,7 @@ fun describeError(e: Exception): String {
         }
         return coreMessage ?: "Server error (${e.code()})"
     }
+    if (e is InterruptedIOException) return "The server took too long to answer. Check My applications before trying again."
     if (e is IOException) return "Could not reach the server"
     return e.localizedMessage ?: "Something went wrong"
 }
