@@ -52,7 +52,7 @@ export default function Login() {
 
             <form className="landing_inputs" id="login-form" onSubmit={handleSubmit}>
               <div className="input-login">
-                <img src="icons/email.png" alt="envelope" className="input_image"/>
+                <img src="/icons/email.png" alt="envelope" className="input_image"/>
                 <label htmlFor="login-email" className="input_label">Email</label>
                 <input 
                   id="login-email"
@@ -65,7 +65,7 @@ export default function Login() {
               </div>
 
               <div className="input-login">
-                <img src="icons/password.png" alt="padlock" className="input_image"/>
+                <img src="/icons/password.png" alt="padlock" className="input_image"/>
                 <label htmlFor="login-password" className="input_label">Password</label>
                 <input 
                   id="login-password"
@@ -87,12 +87,11 @@ export default function Login() {
               </div>
             </form>
           
-            <div className="navbar"> 
+            <div className="navbar-2-items"> 
               <a href="#" className="navbar-item" onClick={handleForgot}>
                 Forgot Password?
               </a>
-              <Link to="/signup" className="navbar-item">Create an account?</Link>
-              <Link to="/landing-page" className="navbar-item">Go back home?</Link>
+              <Link to="/landing-page" className="navbar-item">See Homepage?</Link>
             </div>
 
           </div>

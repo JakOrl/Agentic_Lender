@@ -1,16 +1,34 @@
 import { useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
-import { apiGet } from "../api";
+import { apiGet, getOrNull } from "../api";
+import { NOT_VALUED, pct, eur } from "../format";
 
 export default function Pipeline() {
   const navigate = useNavigate();
   const [applications, setApplications] = useState(null);
+  const [reports, setReports] = useState({});
   const [error, setError] = useState("");
 
   useEffect(() => {
     async function load() {
       try {
         const data = await apiGet("/applications");
+
+        const entries = await Promise.all(
+          data.applications
+            .filter((app) => app.status !== "Applied")
+            .map(async (app) => {
+              try {
+                const rep = await getOrNull(`/applications/${app.applicationId}/agent-report`);
+                return [app.applicationId, rep];
+              } catch (err) {
+                if (err.status === 401 || err.message === "Not signed in") throw err;
+                return [app.applicationId, null];
+              }
+            })
+        );
+
+        setReports(Object.fromEntries(entries));
         setApplications(data.applications);
       } catch (err) {
         if (err.status === 401 || err.message === "Not signed in") {
@@ -30,40 +48,41 @@ export default function Pipeline() {
     <div className="data-page">
       <h1 className="data-h1">Origination Pipeline</h1>
 
-      <p className="description">Click on a loan application below</p>
+      <p className="description pb-4">Click on a loan application below</p>
 
       {applications.length === 0 && <p>No applications yet.</p>}
 
-      <table>
-        <thead>
-          <tr className="pipelineRow">
-            <th>application id</th>
-            <th>requested amount</th>
-            <th>ltv</th>
-            <th>risk tier</th>
-            <th>status</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td colSpan={1} className="invisibleRow"></td>
-          </tr>
-
-          {applications.map((app) => (
-            <tr
-              key={app.applicationId}
-              onClick={() => navigate(`/loan-dossier/${app.applicationId}`)}
-              className="pipelineRow"
-            >
-              <td>{app.applicationId}</td>
-              <td>€{app.requestedAmount}</td>
-              <td>not ready yet</td>
-              <td>not ready yet</td>
-              <td>{app.status}</td>
+      <div className="white-card-shadow light:black-card-shadow p-3 mb-4">
+        <table>
+          <thead>
+            <tr className="pipelineRow">
+              <th>application id</th>
+              <th>requested amount</th>
+              <th>ltv</th>
+              <th>status</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            <tr>
+              <td colSpan={1} className="invisibleRow"></td>
+            </tr>
+
+            {applications.map((app) => (
+              <tr
+                key={app.applicationId}
+                onClick={() => navigate(`/loan-dossier/${app.applicationId}`)}
+                className="pipelineRow"
+              >
+                <td>{app.applicationId}</td>
+                <td>{eur(app.requestedAmount)}</td>
+                <td>{pct(reports[app.applicationId]?.valuation?.verifiedLtv)}</td>
+                <td>{app.status}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      
     </div>
   );
 }

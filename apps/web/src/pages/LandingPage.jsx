@@ -1,4 +1,4 @@
-import { useNavigate, Link } from "react-router-dom";
+import { Link } from "react-router-dom";
 import AgentCarousel from "../components/agentCarousel";
 import Footer from "../components/footer";
 
@@ -13,8 +13,8 @@ export default function LandingPage() {
                         <div className="grid grid-cols-1">
                             <div className="tagline-div">
                                 <div>
-                                    <p className="tagline-main">THERE'S NO SECRET TO {" "}
-                                    <span className="tagline-keyword">SPEED.</span></p>
+                                    <p className="tagline-main">LENDING MADE {" "}
+                                    <span className="tagline-keyword">AGENTIC</span></p>
                                 </div>
                                 <div className="tagline-marquee">
                                     <marquee behavior="alternate" direction="left">{scroll_down}</marquee>
@@ -41,7 +41,7 @@ export default function LandingPage() {
 
                 <div className="action-button-div">
                     <Link to="/login" className="action-button-login">Login</Link>
-                    <Link to="/signup" className="action-button-signup">Sign Up</Link>
+                    <Link to="/pipeline" className="action-button-signup">Pipeline</Link>
                 </div>
             </div>
 
@@ -101,7 +101,7 @@ export default function LandingPage() {
                             <div className="feature-index">01</div>
                             <div className="feature-text">
                                 <p className="feature-heading">Origination Pipeline</p>
-                                <p className="description">A central queue of incoming applications, grouped by LTV threshold, 
+                                <p className="description">A central queue of incoming applications, detailed by LTV threshold, 
                                     risk tier and lifecycle status.</p>
                             </div>
                         </div>
@@ -137,7 +137,9 @@ export default function LandingPage() {
                 <AgentCarousel />
             </div>
 
-            <Footer />
+            <div id="bottom-of-page">
+                <Footer />
+            </div>
         </div>
     )
 }
