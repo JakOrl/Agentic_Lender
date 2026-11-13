@@ -12,6 +12,7 @@ import { auth } from "./firebase";
 import ScrollToTop from "./functions/ScrollToTop";
 import Sidebar from "./components/sidebar";
 import RequireUnderwriter from "./functions/requireUnderwriter";
+import LightDarkToggle from "./components/lightDarkToggle";
 
 
 function RequireAuth({ children }) {
@@ -28,6 +29,7 @@ function App() {
   return (
     <BrowserRouter>
       <Sidebar />
+      <LightDarkToggle />
       <main>
         <ScrollToTop />
         <Routes>

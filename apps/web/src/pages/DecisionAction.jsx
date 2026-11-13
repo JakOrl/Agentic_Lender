@@ -89,7 +89,7 @@ export default function DecisionAction() {
       <p className="description">Borrower: {application.borrowerId}</p>
       <p className="description pb-4">Status: {application.status}</p>
 
-      <div className="white-card-shadow p-3 mb-4">
+      <div className="white-card-shadow light:black-card-shadow p-3 mb-4">
         <h2>AI Recommendation</h2>
         {aiDecision ? (
           <div>
@@ -122,7 +122,7 @@ export default function DecisionAction() {
       )}
 
       {result ? (
-        <div className="white-card-shadow p-3 mb-4" role="status">
+        <div className="white-card-shadow light:black-card-shadow p-3 mb-4" role="status">
           <h2>{result.status === "Underwriter_Approved" ? "Approved" : "Declined"}</h2>
           {result.status === "Underwriter_Approved" && (
             <>
@@ -134,7 +134,7 @@ export default function DecisionAction() {
           )}
         </div>
       ) : (
-        <form className="white-card-shadow p-3 mb-4" onSubmit={handleSubmit}>
+        <form className="white-card-shadow light:black-card-shadow p-3 mb-4" onSubmit={handleSubmit}>
           <h2>Decision</h2>
           <div className="radio-div mb-4">
             <input

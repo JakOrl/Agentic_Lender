@@ -49,7 +49,7 @@ export default function AuditConsole() {
       <p className="description">Borrower: {application.borrowerId}</p>
       <p className="description pb-4">Status: {application.status}</p>
 
-      <div className="flex mb-8 justify-center white-card-shadow p-3">
+      <div className="flex mb-8 justify-center white-card-shadow light:black-card-shadow p-3">
         <table>
           <thead>
             <tr>
@@ -72,7 +72,7 @@ export default function AuditConsole() {
         </table>
       </div>
 
-      <div className="grid grid-cols-2 gap-4 items-start mb-8 white-card-shadow p-3">
+      <div className="grid grid-cols-2 gap-4 items-start mb-8 white-card-shadow light:black-card-shadow p-3">
         <table>
           <thead>
             <tr>
@@ -125,7 +125,7 @@ export default function AuditConsole() {
         </table>
       </div>
 
-      <div className="flex mb-8 justify-center white-card-shadow p-3">
+      <div className="flex mb-8 justify-center white-card-shadow light:black-card-shadow p-3">
         <table>
           <thead>
             <tr>
@@ -153,7 +153,7 @@ export default function AuditConsole() {
         </table>
       </div>
 
-      <div className="flex mb-8 justify-center white-card-shadow p-3">
+      <div className="flex mb-8 justify-center white-card-shadow light:black-card-shadow p-3">
         <table className="border-collapse">
           <thead>
             <tr>

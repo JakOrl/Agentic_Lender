@@ -52,7 +52,7 @@ export default function Pipeline() {
 
       {applications.length === 0 && <p>No applications yet.</p>}
 
-      <div className="white-card-shadow p-3 mb-4">
+      <div className="white-card-shadow light:black-card-shadow p-3 mb-4">
         <table>
           <thead>
             <tr className="pipelineRow">

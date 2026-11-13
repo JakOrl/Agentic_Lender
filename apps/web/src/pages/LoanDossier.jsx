@@ -65,7 +65,7 @@ export default function LoanDossier() {
         </p>
       )}
 
-      <div className="grid grid-cols-2 gap-4 items-start white-card-shadow p-3">
+      <div className="grid grid-cols-2 gap-4 items-start white-card-shadow light:black-card-shadow p-3">
         <div className="grid gap-14">
           <table>
             <thead>
@@ -177,7 +177,7 @@ export default function LoanDossier() {
         </table>
       </div>
 
-      <div className="white-card-shadow p-3 my-4">
+      <div className="white-card-shadow light:black-card-shadow p-3 my-4">
         <h2>DTI Breakdown</h2>
         {hasAffordability && repaymentShare !== null ? (
           <div className="progress-bar-div">
