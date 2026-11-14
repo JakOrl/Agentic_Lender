@@ -80,7 +80,11 @@ data class DecisionResponse(
 data class ApplicationDetailResponse(
     val applicationId: String,
     val propertyId: String,
-    val status: String
+    val status: String,
+    val baseApr: Double? = null,
+    val discountBasisPoints: Double? = null,
+    val finalApr: Double? = null,
+    val greenDiscountReason: String? = null
 )
 interface ApiService {
     @POST("properties")
