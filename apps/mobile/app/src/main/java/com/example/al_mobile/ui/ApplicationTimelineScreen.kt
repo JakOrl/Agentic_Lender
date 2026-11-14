@@ -31,8 +31,10 @@ data class ApplicationSummary(
     val createdAt: String,
     val baseApr: Double? = null,
     val greenDiscount: Double? = null,
-    val finalApr: Double? = null
+    val finalApr: Double? = null,
+    val greenDiscountReason: String? = null
 )
+
 
 sealed interface ApplicationListUiState {
     object Loading : ApplicationListUiState
@@ -74,11 +76,31 @@ fun ApplicationTimelineScreen(
             val response = apiService.getApplications(token)
             ApplicationListUiState.Loaded(
                 response.applications.map { item ->
+                    var baseApr: Double? = null
+                    var greenDiscount: Double? = null
+                    var finalApr: Double? = null
+                    var reason: String? = null
+                    if (item.status == "Underwriter_Approved" || item.status == "Funded") {
+                        try {
+                            val detail = apiService.getApplication(token, item.applicationId)
+                            baseApr = detail.baseApr
+                            // Core sends the discount in basis points, 100 = 1%
+                            greenDiscount = detail.discountBasisPoints?.let { it / 100.0 }
+                            finalApr = detail.finalApr
+                            reason = detail.greenDiscountReason
+                        } catch (e: Exception) {
+                            // Leave the rate empty; the card shows "Rate not available yet"
+                        }
+                    }
                     ApplicationSummary(
                         applicationId = item.applicationId,
                         status = item.status,
                         requestedAmount = item.requestedAmount,
-                        createdAt = item.createdAt
+                        createdAt = item.createdAt,
+                        baseApr = baseApr,
+                        greenDiscount = greenDiscount,
+                        finalApr = finalApr,
+                        greenDiscountReason = reason
                     )
                 }
             )
@@ -167,6 +189,7 @@ private fun AprSection(application: ApplicationSummary) {
             Text("Green discount: -${formatPercent(discount)}", fontSize = 14.sp)
         } else {
             Text("No green discount applied.", fontSize = 14.sp)
+            application.greenDiscountReason?.let { Text(it, fontSize = 12.sp) }
         }
         Text("Final APR: ${formatPercent(finalApr)}", fontSize = 16.sp, fontWeight = FontWeight.Bold)
     }
