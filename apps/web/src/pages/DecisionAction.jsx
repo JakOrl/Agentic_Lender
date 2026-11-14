@@ -203,8 +203,8 @@ export default function DecisionAction() {
         </form>
       )}
 
-      <button className="progressButton" onClick={() => navigate(`/pipeline`)}>
-        Go Back To Pipeline
+      <button className="progressButton" onClick={() => navigate(`/loan-dossier/${applicationId}`)}>
+        Go to dossier to mint
       </button>
     </div>
   );

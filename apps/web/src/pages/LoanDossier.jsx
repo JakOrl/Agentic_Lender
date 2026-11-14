@@ -1,8 +1,17 @@
 import { useParams, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
-import { apiGet, getOrNull } from "../api";
+import { apiGet, apiPost, getOrNull } from "../api";
 import { NOT_VALUED, eur, pct, yesNo } from "../format";
 import { handleLoadError } from "../functions/handleLoadError";
+
+const REASONS = {
+  applied: "Green Mortgage discount applied.",
+  ber_not_eligible: "No discount: the property's BER rating is below the B3 cut-off.",
+  no_certificate: "No discount: no BER certificate reference is on file.",
+  not_confirmed: "No discount: the underwriter did not confirm the BER certificate.",
+};
+
+const aprFmt = (v) => (Number.isFinite(v) ? `${v.toFixed(2)}%` : NOT_VALUED);
 
 export default function LoanDossier() {
   const { applicationId } = useParams();
@@ -11,28 +20,54 @@ export default function LoanDossier() {
   const [property, setProperty] = useState(null);
   const [valuation, setValuation] = useState(null);
   const [report, setReport] = useState(null);
+  const [loanNote, setLoanNote] = useState(null);
   const [error, setError] = useState("");
+
+  const [minting, setMinting] = useState(false);
+  const [mintResult, setMintResult] = useState(null);
+  const [mintError, setMintError] = useState("");
 
   useEffect(() => {
     async function load() {
       try {
         const app = await apiGet(`/applications/${applicationId}`);
         const prop = await apiGet(`/properties/${app.propertyId}`);
-        const [val, rep] = await Promise.all([
+        const [val, rep, note] = await Promise.all([
           getOrNull(`/applications/${applicationId}/valuation`),
           getOrNull(`/applications/${applicationId}/agent-report`),
+          getOrNull(`/applications/${applicationId}/loan-note`),
         ]);
 
         setApplication(app);
         setProperty(prop);
         setValuation(val);
         setReport(rep);
+        setLoanNote(note);
       } catch (err) {
         handleLoadError(err, navigate, setError);
       }
     }
     load();
   }, [applicationId, navigate]);
+
+  async function handleMint() {
+    setMintError("");
+    setMinting(true);
+    try {
+      const result = await apiPost(`/applications/${applicationId}/mint`, {});
+      setMintResult(result);
+      setApplication((a) => ({ ...a, status: result.status ?? "Funded" }));
+      setLoanNote(await getOrNull(`/applications/${applicationId}/loan-note`));
+    } catch (err) {
+      if (err.status === 401 || err.message === "Not signed in") {
+        navigate("/login");
+      } else {
+        setMintError(err.message);
+      }
+    } finally {
+      setMinting(false);
+    }
+  }
 
   if (error) return <p role="alert">{error}</p>;
   if (!application || !property) return <p>Loading...</p>;
@@ -51,6 +86,10 @@ export default function LoanDossier() {
     hasAffordability && repayment + surplus > 0
       ? Math.round((repayment / (repayment + surplus)) * 100)
       : null;
+
+  const aprSource = loanNote ?? application;
+  const finalApr = aprSource.apr ?? aprSource.finalApr;
+  const hasApr = Number.isFinite(finalApr);
 
   return (
     <div className="data-page">
@@ -178,6 +217,39 @@ export default function LoanDossier() {
       </div>
 
       <div className="white-card-shadow light:black-card-shadow p-3 my-4">
+        <h2>APR Breakdown</h2>
+        {hasApr ? (
+          <>
+            <table>
+              <tbody>
+                <tr className="dossierRow">
+                  <td>base APR</td>
+                  <td>{aprFmt(aprSource.baseApr)}</td>
+                </tr>
+                <tr className="dossierRow">
+                  <td>green discount</td>
+                  <td>{((aprSource.discountBasisPoints ?? 0) / 100).toFixed(2)}%</td>
+                </tr>
+                <tr className="dossierRow">
+                  <td>final APR</td>
+                  <td>{aprFmt(finalApr)}</td>
+                </tr>
+              </tbody>
+            </table>
+            {aprSource.greenDiscountReason && (
+              <p className="description">
+                {REASONS[aprSource.greenDiscountReason] ?? label(aprSource.greenDiscountReason)}
+              </p>
+            )}
+          </>
+        ) : (
+          <p className="description">
+            APR is set when an underwriter approves the application.
+          </p>
+        )}
+      </div>
+
+      <div className="white-card-shadow light:black-card-shadow p-3 my-4">
         <h2>DTI Breakdown</h2>
         {hasAffordability && repaymentShare !== null ? (
           <div className="progress-bar-div">
@@ -199,6 +271,25 @@ export default function LoanDossier() {
           <p className="description">{NOT_VALUED}</p>
         )}
       </div>
+
+      {application.status === "Underwriter_Approved" && (
+        <div className="my-4">
+          <button className="progressButton" onClick={handleMint} disabled={minting}>
+            {minting ? "Minting..." : "Mint loan note"}
+          </button>
+        </div>
+      )}
+
+      {mintError && <p role="alert">{mintError}</p>}
+
+      {mintResult && (
+        <div className="white-card-shadow light:black-card-shadow p-3 my-4">
+          <h2>Loan note minted</h2>
+          <p className="description">Status: {mintResult.status}</p>
+          <p className="description">Token id: {mintResult.tokenId}</p>
+          <p className="description">Transaction id: {mintResult.blockchainTxId}</p>
+        </div>
+      )}
 
       <button
         className="progressButton"
