@@ -1,1 +1,1 @@
-Flask>=3.1,<4.0
+-r requirements-week1-lock.txt
