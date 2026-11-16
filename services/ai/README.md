@@ -2,6 +2,10 @@
 
 `app.py` exposes `GET /health`, `POST /valuate` and `POST /stress-test` on port 5001. Valuation returns a property estimate, a four-section report and an advisory recommendation. Stress tests return an unsaved interest-rate comparison. `AI_MODE=fixture` selects the original synthetic valuation response; stress tests require the real model. Missing models return 503 unless startup valuation fixture fallback is enabled; inference failures always return 503.
 
+For local valuation and stress testing, follow [Run](#run). The standard
+`requirements.txt` installs Flask and the pinned model libraries. The included
+models work without Ollama or cloud API keys.
+
 - `valuation_model.py` cleans the data and trains the original baseline.
 - `service_model.py` trains and loads the house/apartment model, producing an estimate, calibrated range, version, asking-price comparison and model-based LTV.
 - `committee.py` validates Core inputs and combines affordability, valuation, market and underwriting results.
@@ -337,28 +341,27 @@ outcomes through the real-model API. It was added after Sprint 1.
 A fresh clone includes `models/service_model.joblib` for the API and
 `models/baseline.joblib` for the tests. Install Python 3.11, then run the
 following from `services/ai`. No training dataset or separate download is
-needed to use the included models. Use `requirements-week1-lock.txt` for the
-real model. Use `requirements-agents.txt` for the full current test suite and
-cloud/framework features; it includes that pinned model environment.
-`requirements.txt` alone only installs Flask for fixture mode.
+needed to use the included models. `requirements.txt` includes the pinned
+Flask and model dependencies from `requirements-week1-lock.txt`.
+`AI_LLM_PROVIDER=none` runs the local model and Python report without Ollama
+or cloud API keys, including when a local `.env` selects another provider.
 
 macOS/Linux:
 
 ```bash
 python3.11 -m venv .venv
-.venv/bin/python -m pip install -r requirements-agents.txt
-.venv/bin/python -B -m unittest discover -s tests -v
-AI_MODE=model AI_ALLOW_FIXTURE_FALLBACK=false .venv/bin/python -B app.py
+.venv/bin/python -m pip install -r requirements.txt
+AI_MODE=model AI_ALLOW_FIXTURE_FALLBACK=false AI_LLM_PROVIDER=none .venv/bin/python -B app.py
 ```
 
 Windows PowerShell:
 
 ```powershell
 py -3.11 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements-agents.txt
-.\.venv\Scripts\python.exe -B -m unittest discover -s tests -v
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
 $env:AI_MODE = "model"
 $env:AI_ALLOW_FIXTURE_FALLBACK = "false"
+$env:AI_LLM_PROVIDER = "none"
 .\.venv\Scripts\python.exe -B app.py
 ```
 
@@ -385,6 +388,22 @@ Invoke-RestMethod -Method Post -Uri http://127.0.0.1:5001/valuate -ContentType '
 Expect `mode: "model_demo"`, a valuation and `humanReviewRequired: true` in the
 committee decision. `127.0.0.1` refers to the computer opening the address, so
 each teammate runs their own local service. Stop the server with Ctrl+C when finished.
+
+For the full offline test suite or cloud/LangGraph features, also install
+`requirements-agents.txt`; it includes the same pinned model dependencies:
+
+```bash
+.venv/bin/python -m pip install -r requirements-agents.txt
+AI_LLM_PROVIDER=none .venv/bin/python -B -m unittest discover -s tests -v
+```
+
+Windows PowerShell:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements-agents.txt
+$env:AI_LLM_PROVIDER = "none"
+.\.venv\Scripts\python.exe -B -m unittest discover -s tests -v
+```
 
 ### GRN-01
 

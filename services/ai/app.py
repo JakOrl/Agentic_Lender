@@ -110,7 +110,8 @@ def create_app(config=None) -> Flask:
             valuer = ServiceValuer(app.config["MODEL_PATH"])
             mode = "model_demo"
         except (ImportError, RuntimeError):
-            failure = "Service model unavailable; install Week 1 dependencies and train the service model"
+            failure = ("Service model unavailable; install requirements.txt with Python 3.11 "
+                       "and check AI_MODEL_PATH (default: models/service_model.joblib)")
             mode = "synthetic_fixture" if app.config["ALLOW_FIXTURE_FALLBACK"] else "unavailable"
     app.extensions["ai_valuer"] = valuer
     app.extensions["ai_workflow"] = workflow
