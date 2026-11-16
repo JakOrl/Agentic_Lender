@@ -22,3 +22,5 @@ python app.py
 cd ./apps/web
 npm run dev
 ```
+
+This does not include the AI. This file will be updated
