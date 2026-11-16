@@ -1,7 +1,7 @@
 import { useParams, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { apiGet, apiPost, getOrNull } from "../api";
-import { NOT_VALUED, eur, pct, yesNo } from "../format";
+import { NOT_VALUED, eur, pct, yesNo, label } from "../format";
 import { handleLoadError } from "../functions/handleLoadError";
 
 const REASONS = {

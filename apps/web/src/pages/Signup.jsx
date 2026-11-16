@@ -1,6 +1,6 @@
 import { useNavigate, Link } from "react-router-dom";
 import Footer from "../components/footer";
-import { use, useState } from "react";
+import { useState } from "react";
 import { apiPost } from "../api"
 
 export default function Signup() {
@@ -61,7 +61,7 @@ export default function Signup() {
           <div className="login-right">
             <h1>Add Staff Member</h1>
 
-            <form className="landing_inputs" id="signup-form">
+            <form className="landing_inputs" id="signup-form" onSubmit={handleSubmit}>
               <div className="input-signup">
                 <img src="/icons/user.png" alt="person" className="input_image"/>
                 <label htmlFor="signup-name" className="input_label">Name</label>
@@ -125,7 +125,7 @@ export default function Signup() {
                     onChange={() => setRole("broker")}
                     required
                   />
-                  <label for="broker" className="radio_text">Broker</label>
+                  <label htmlFor="broker" className="radio_text">Broker</label>
 
                   <input 
                     type="radio" 
@@ -137,7 +137,7 @@ export default function Signup() {
                     onChange={() => setRole("underwriter")}
                     required
                   />
-                  <label for="underwriter" className="radio_text">Underwriter</label>
+                  <label htmlFor="underwriter" className="radio_text">Underwriter</label>
               </div>
             </form>
 

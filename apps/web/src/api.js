@@ -33,7 +33,7 @@ export async function apiGet(path) {
 export async function apiPost(path, body) {
     await auth.authStateReady();
     const user = auth.currentUser;
-    if (!user) throw new Erro ("Not signed in");
+    if (!user) throw new Error ("Not signed in");
 
     const token = await user.getIdToken();
     const res = await fetch(`${API_URL}${path}`, {

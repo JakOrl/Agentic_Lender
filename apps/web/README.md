@@ -48,3 +48,5 @@ example requests, tests and optional cloud/model-provider setup.
 cd ./apps/web
 npm run dev
 ```
+
+This does not include the AI. This file will be updated
