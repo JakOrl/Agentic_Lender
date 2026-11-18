@@ -3,6 +3,10 @@ import { useEffect, useState } from "react";
 import { apiGet, getOrNull } from "../api";
 import { NOT_VALUED, eur, pct, yesNo, label } from "../format";
 import { handleLoadError } from "../functions/handleLoadError";
+import { auth } from "../firebase";
+import { onAuthStateChanged } from "firebase/auth";
+
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
 export default function AuditConsole() {
   const { applicationId } = useParams();
@@ -12,6 +16,7 @@ export default function AuditConsole() {
   const [report, setReport] = useState(null);
   const [decision, setDecision] = useState(null);
   const [error, setError] = useState("");
+  const [role, setRole] = useState("");
 
   useEffect(() => {
     async function load() {
@@ -34,6 +39,35 @@ export default function AuditConsole() {
     load();
   }, [applicationId, navigate]);
 
+  useEffect(() => {
+          let cancelled = false;
+  
+          const stopListening = onAuthStateChanged(auth, async (user) => {
+              if (!user) {
+                  setRole("");
+                  return;
+              }
+    
+              try {
+                  const idToken = await user.getIdToken();
+                  const res = await fetch(`${API_URL}/me`, {
+                      headers: { Authorization: `Bearer ${idToken}` },
+                  });
+                  if (!res.ok) throw new Error(`GET /me failed with ${res.status}`);
+                  const data = await res.json();
+                  if (!cancelled) setRole(data.role || "");
+              } catch (err) {
+                  console.error("Failed to load role", err);
+                  if (!cancelled) setRole("");
+              }
+          });
+  
+          return () => {
+              cancelled = true;
+              stopListening();
+          };
+      }, []);
+
   if (error) return <p role="alert">{error}</p>;
   if (!application || !property) return <p>Loading...</p>;
 
@@ -49,161 +83,202 @@ export default function AuditConsole() {
       <p className="description">Borrower: {application.borrowerId}</p>
       <p className="description pb-4">Status: {application.status}</p>
 
-      <div className="flex mb-8 justify-center white-card-shadow light:black-card-shadow p-3">
-        <table>
-          <thead>
-            <tr>
-              <th>underwriting strategist</th>
-            </tr>
-          </thead>
+      <div className="grid grid-cols-2 gap-4 items-center">
 
-          <tbody>
-            <tr>
-              <td colSpan={1} className="invisibleRow"></td>
-            </tr>
+        <div className="blue-card-shadow light:black-card-shadow p-3 h-90 bg-accentGray">
+          <div className="audit-console-frame">
+            <img
+              src="/gifs/agent-4.gif"
+              alt=""
+              aria-hidden="true"
+              loading="lazy"
+              className="audit-console-gif w-[70%]"
+            />
+          </div>
+        </div>
 
-            <tr>
-              <td>recommendation: {label(strategist?.recommendation)}</td>
-            </tr>
-            <tr>
-              <td>notes: {strategist?.notes || NOT_VALUED}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <div className="grid grid-cols-2 gap-4 items-start mb-8 white-card-shadow light:black-card-shadow p-3">
-        <table>
-          <thead>
-            <tr>
-              <th>valuation agent</th>
-            </tr>
-          </thead>
-
-          <tbody>
-            <tr>
-              <td colSpan={1} className="invisibleRow"></td>
-            </tr>
-
-            <tr>
-              <td>asking: {eur(property.askingPrice)}</td>
-            </tr>
-            <tr>
-              <td>model: {eur(valuation?.modelValue)}</td>
-            </tr>
-            <tr>
-              <td>overvalued: {yesNo(valuation?.overvalued)}</td>
-            </tr>
-            <tr>
-              <td>ltv: {pct(valuation?.verifiedLtv)}</td>
-            </tr>
-          </tbody>
-        </table>
-
-        <table>
-          <thead>
-            <tr>
-              <th>affordability agent</th>
-            </tr>
-          </thead>
-
-          <tbody>
-            <tr>
-              <td colSpan={1} className="invisibleRow"></td>
-            </tr>
-
-            <tr>
-              <td>surplus: {eur(affordability?.netDisposableSurplus)}</td>
-            </tr>
-            <tr>
-              <td>stressed repayment: {eur(affordability?.stressTestedRepayment)}</td>
-            </tr>
-            <tr>
-              <td>within cap: {yesNo(affordability?.withinRegulatoryCap)}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <div className="flex mb-8 justify-center white-card-shadow light:black-card-shadow p-3">
-        <table>
-          <thead>
-            <tr>
-              <th>market and macro researcher</th>
-            </tr>
-          </thead>
-
-          <tbody>
-            <tr>
-              <td colSpan={1} className="invisibleRow"></td>
-            </tr>
-
-            <tr>
-              <td>
-                base rate:{" "}
-                {Number.isFinite(market?.centralBankBaseRate)
-                  ? `${market.centralBankBaseRate}%`
-                  : NOT_VALUED}
-              </td>
-            </tr>
-            <tr>
-              <td>benchmark trend: {market?.mortgageBenchmarkTrend || NOT_VALUED}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <div className="flex mb-8 justify-center white-card-shadow light:black-card-shadow p-3">
-        <table className="border-collapse">
-          <thead>
-            <tr>
-              <th>committee decision (AI Recommendation)</th>
-            </tr>
-          </thead>
-
-          <tbody>
-            <tr>
-              <td colSpan={1} className="invisibleRow"></td>
-            </tr>
-
-            {decision ? (
-              <>
-                <tr>
-                  <td>recommendation: {label(decision.decision)}</td>
-                </tr>
-                <tr>
-                  <td>summary: {decision.reasoningSummary || NOT_VALUED}</td>
-                </tr>
-                <tr>
-                  <td>
-                    conditions:{" "}
-                    {Array.isArray(decision.conditions) && decision.conditions.length > 0 ? (
-                      <ul>
-                        {decision.conditions.map((c, i) => (
-                          <li key={i}>{c.description}</li>
-                        ))}
-                      </ul>
-                    ) : (
-                      "none"
-                    )}
-                  </td>
-                </tr>
-              </>
-            ) : (
+        <div className="white-card-shadow light:black-card-shadow p-3">
+          <table>
+            <thead>
               <tr>
-                <td>{NOT_VALUED}</td>
+                <th>underwriting strategist</th>
               </tr>
-            )}
-          </tbody>
-        </table>
+            </thead>
+
+            <tbody>
+              <tr>
+                <td colSpan={1} className="invisibleRow"></td>
+              </tr>
+
+              <tr>
+                <td>recommendation: {label(strategist?.recommendation)}</td>
+              </tr>
+              <tr>
+                <td>notes: {strategist?.notes || NOT_VALUED}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        
       </div>
 
-      <button
-        className="progressButton"
-        onClick={() => navigate(`/decision-action/${applicationId}`)}
-      >
-        See Final Approval
-      </button>
+      <div className="grid grid-cols-2 gap-4 items-center">
+        <div className="white-card-shadow light:black-card-shadow p-3">
+          <table>
+            <thead>
+              <tr>
+                <th>valuation agent</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              <tr>
+                <td colSpan={1} className="invisibleRow"></td>
+              </tr>
+
+              <tr>
+                <td>asking: {eur(property.askingPrice)}</td>
+              </tr>
+              <tr>
+                <td>model: {eur(valuation?.modelValue)}</td>
+              </tr>
+              <tr>
+                <td>overvalued: {yesNo(valuation?.overvalued)}</td>
+              </tr>
+              <tr>
+                <td>ltv: {pct(valuation?.verifiedLtv)}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div className="white-card-shadow light:black-card-shadow p-3 h-90">
+          <div className="audit-console-frame">
+            <img
+              src="/gifs/agent-2.gif"
+              alt=""
+              aria-hidden="true"
+              loading="lazy"
+              className="audit-console-gif w-[90%]"
+            />
+          </div>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-4 items-center">
+
+        <div className="white-card-shadow light:black-card-shadow p-3 h-90">
+          <div className="audit-console-frame">
+            <img
+              src="/gifs/agent-1.gif"
+              alt=""
+              aria-hidden="true"
+              loading="lazy"
+              className="audit-console-gif w-[80%]"
+            />
+          </div>          
+        </div>
+
+        <div className="white-card-shadow light:black-card-shadow p-3">
+          <table>
+            <thead>
+              <tr>
+                <th>affordability agent</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              <tr>
+                <td colSpan={1} className="invisibleRow"></td>
+              </tr>
+
+              <tr>
+                <td>surplus: {eur(affordability?.netDisposableSurplus)}</td>
+              </tr>
+              <tr>
+                <td>stressed repayment: {eur(affordability?.stressTestedRepayment)}</td>
+              </tr>
+              <tr>
+                <td>within cap: {yesNo(affordability?.withinRegulatoryCap)}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-4 items-center mb-12">
+        <div className="white-card-shadow light:black-card-shadow p-3">
+          <table>
+            <thead>
+              <tr>
+                <th>market and macro researcher</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              <tr>
+                <td colSpan={1} className="invisibleRow"></td>
+              </tr>
+
+              <tr>
+                <td>
+                  base rate:{" "}
+                  {Number.isFinite(market?.centralBankBaseRate)
+                    ? `${market.centralBankBaseRate}%`
+                    : NOT_VALUED}
+                </td>
+              </tr>
+              <tr>
+                <td>benchmark trend: {market?.mortgageBenchmarkTrend || NOT_VALUED}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div className="blue-card-shadow light:black-card-shadow p-3 h-90 bg-accentGray">
+          <div className="audit-console-frame">
+            <img
+              src="/gifs/agent-3.gif"
+              alt=""
+              aria-hidden="true"
+              loading="lazy"
+              className="audit-console-gif w-[130%] top-[calc(50%+6px)]"
+            />
+          </div>
+        </div>
+      </div>
+
+      <div className="white-card-shadow light:black-card-shadow p-3 mb-4">
+        <h2>Commitee Decision (AI Recommendation)</h2>
+        {decision ? (
+          <div>
+            <p><strong>{label(decision.decision)}</strong></p>
+            <p>{decision.reasoningSummary || NOT_VALUED}</p>
+            {Array.isArray(decision.conditions) && decision.conditions.length > 0 && (
+              <ul>
+                {decision.conditions.map((c, i) => (
+                  <li key={i}>{c.description}</li>
+                ))}
+              </ul>
+            )}
+          </div>
+        ) : (
+          <p>{NOT_VALUED}</p>
+        )}
+        <p className="description">
+          Requested {eur(application.requestedAmount)} against a verified LTV of{" "}
+          {pct(report?.valuation?.verifiedLtv)}.
+        </p>
+      </div>
+
+      {role === "underwriter" && (
+        <button
+          className="progressButton"
+          onClick={() => navigate(`/decision-action/${applicationId}`)}
+        >
+          See Final Approval
+        </button>
+      )}
     </div>
   );
 }

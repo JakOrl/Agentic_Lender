@@ -97,7 +97,10 @@ export default function Login() {
           </div>
 
           <div className="login-right">
-            <div className="login-gif"></div>
+            <div className="login-gif">
+                <img src="/gifs/treehouse.gif" alt="" aria-hidden="true"
+                    className="absolute inset-0 w-full h-full object-cover object-center pointer-events-none" />
+            </div>
           </div>
         </div>
       </div>

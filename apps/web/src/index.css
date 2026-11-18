@@ -124,6 +124,31 @@
   }
 
   /* =============================== */
+  /* GIFS                            */
+  /* =============================== */
+
+  .about-right-gif,
+  .agent-gif-1,
+  .agent-gif-2,
+  .agent-gif-3,
+  .agent-gif-4,
+  .login-gif,
+  .signup-gif {
+    @apply relative overflow-hidden h-full cursor-crosshair
+      white-card-shadow light:black-card-shadow;
+  }
+
+  .audit-console-frame {
+    @apply relative w-full h-full overflow-hidden bg-black
+      white-card-shadow light:black-card-shadow;
+  }
+
+  .audit-console-gif {
+    @apply absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2
+      max-w-none pointer-events-none;
+  }
+
+  /* =============================== */
   /* LANDING PAGE                    */
   /* =============================== */
 
@@ -248,7 +273,7 @@
   }
 
   .tagline-marquee marquee {
-    @apply w-full text-[13px] text-fadedWhite
+    @apply w-full text-[17px] text-fadedWhite
       my-blue-text-shadow light:text-black;
   }
 
@@ -269,7 +294,7 @@
   }
 
   .description {
-    @apply text-[15px] text-fadedWhite my-blue-text-shadow text-left light:text-offBlack;
+    @apply text-[20px] text-fadedWhite my-blue-text-shadow text-left light:text-offBlack;
   }
 
   .landing-page-about-section,
@@ -296,11 +321,6 @@
       shadow-[-1px_1px_4px] shadow-mainBlue
   }
 
-  .about-right-gif {
-    @apply bg-[url('/gifs/swaying-clouds.gif')] bg-no-repeat bg-cover h-full cursor-crosshair 
-      white-card-shadow light:black-card-shadow
-  }
-
   .about-right,
   .features-right,
   .features-left,
@@ -312,11 +332,23 @@
 
   .feature-card,
   .input-signup,
-  .input-login,
-  .sidebar-link {
-    @apply flex flex-2 text-left gap-5  items-center p-6 bg-alternativeGray
+  .input-login {
+    @apply flex flex-2 text-left gap-5 items-center p-6 bg-alternativeGray
       inset-shadow-sm inset-shadow-offBlack hover:bg-mainBlueFaded
       white-card-shadow light:black-card-shadow
+  }
+
+  .sidebar-link {
+    @apply bg-alternativeGray inset-shadow-sm inset-shadow-offBlack hover:bg-mainBlueFaded
+      white-card-shadow light:black-card-shadow grid grid-cols-[1fr_3fr] items-center
+  }
+
+  .sidebar-label-icon-div {
+    @apply grid grid-cols-1
+  }
+
+  .application-signal {
+    @apply text-fadedWhite hover:no-underline text-[17px]
   }
 
   .feature-index {
@@ -326,8 +358,8 @@
   }
 
   .features-left-gif {
-    @apply  bg-[url('/gifs/village-model.gif')] bg-no-repeat bg-cover h-full cursor-crosshair
-      bg-position-[0px_36px] white-card-shadow light:black-card-shadow
+    @apply relative overflow-hidden h-full cursor-crosshair
+      white-card-shadow light:black-card-shadow;
   }
 
   .landing-page-agents-section {  
@@ -362,23 +394,6 @@
     @apply h-full bg-black row-span-5
   }
 
-  .agent-gif-1 {
-    @apply  bg-[url('/gifs/agent-1.gif')] bg-no-repeat bg-center bg-size-[82%] h-full cursor-crosshair
-      white-card-shadow light:black-card-shadow
-  }
-  .agent-gif-2 {
-    @apply  bg-[url('/gifs/agent-2.gif')] bg-no-repeat bg-position-[50%_calc(50%+4px)] bg-size-[90%] h-full cursor-crosshair
-      white-card-shadow light:black-card-shadow
-  }
-  .agent-gif-3 {
-    @apply  bg-[url('/gifs/agent-3.gif')] bg-no-repeat bg-position-[50%_calc(50%+12px)] bg-size-[130%] h-full cursor-crosshair 
-      white-card-shadow light:black-card-shadow
-  }
-  .agent-gif-4 {
-    @apply  bg-[url('/gifs/agent-4.gif')] bg-no-repeat bg-position-[50%_calc(50%+6px)] bg-size-[71%] h-full cursor-crosshair
-      white-card-shadow light:black-card-shadow
-  }
-
   .agent-heading-before {
     @apply font-bold text-[30px] text-accentGray pr-3.5 my-gray-text-shadow light:my-blue-text-shadow
   }
@@ -397,7 +412,7 @@
     @apply text-[70px] mb-2 my-blue-text-shadow;
   }
   .data-h1 {
-    @apply text-[62px] mb-4 pt-4 pb-1
+    @apply text-[70px] mb-4 pt-4 pb-1
   }
 
   h2 {
@@ -439,7 +454,7 @@
 
   .light td:hover::after,
   th:hover::after {
-    @apply bg-accentGray
+    @apply bg-white 
   }
 
   tr:last-of-type td, th {
@@ -451,7 +466,7 @@
   }
 
   th {
-    @apply border-white hover:bg-accentGray active:text-offBlack;
+    @apply border-white hover:bg-accentGray active:text-offBlack hover:text-white;
   }
 
   .invisibleRow {
@@ -470,28 +485,37 @@
   /* =============================== */
 
   .sidebar-logo-title-div {
-    @apply grid grid-cols-[auto_1fr] m-4 mt-10 items-end gap-3 link-effect;
+    @apply grid grid-cols-[1fr_3fr] mb-10 py-4.5 items-end link-effect w-full
+      white-card-shadow light:black-card-shadow pl-2;
   }
 
   .sidebar-logo {
-    @apply cursor-pointer invert light:invert-0 w-10 m-0 p-0 my-gray-drop-shadow ;
+    @apply cursor-pointer invert light:invert-0 w-10 my-gray-drop-shadow justify-self-center;
   }
 
   .sidebar-title {
-    @apply cursor-pointer text-[20px] m-0 p-0 text-shadow-lg;
+    @apply cursor-pointer text-[27px] my-blue-text-shadow -mb-1.5;
   }
 
   .sidebar-link {
-    @apply link-effect hover:bg-alternativeGray py-3.5 w-full items-center p-5 cursor-pointer
+    @apply hover:bg-alternativeGray py-3.5 w-full items-center p-5 cursor-pointer
       light:text-white
   }
 
+  .sidebar-link:hover .navitem-label {
+    @apply underline
+  }
+
   .sidebar-link-icon {
-    @apply w-6 invert my-gray-drop-shadow
+    @apply w-7 invert my-gray-drop-shadow
   }
 
   .sidebar-link-active {
-    @apply underline bg-accentGray hover:bg-accentGray light:bg-mainBlue light:hover:bg-mainBlue
+    @apply bg-accentGray hover:bg-accentGray light:bg-mainBlue light:hover:bg-mainBlue
+  }
+
+  .sidebar-link-active .navitem-label {
+    @apply underline
   }
 
   .sidebar-link-disabled {
@@ -500,7 +524,7 @@
   }
 
   .sidebar-background {
-    @apply h-full w-1/6 fixed left-0 bg-alternativeGray
+    @apply h-full w-65 fixed left-0 bg-offBlack light:bg-white p-3 white-card-shadow light:black-card-shadow
   }
 
   .sidebar-image-div {
@@ -571,15 +595,6 @@
     @apply flex gap-2.5 justify-center white-card-shadow light:black-card-shadow
   }
 
-  .login-gif {
-    @apply  bg-[url('/gifs/treehouse.gif')] bg-no-repeat bg-cover h-full cursor-crosshair bg-center
-      white-card-shadow light:black-card-shadow
-  }
-  .signup-gif {
-    @apply  bg-[url('/gifs/rain-shelter.gif')] bg-no-repeat bg-cover h-full cursor-crosshair bg-center
-      white-card-shadow light:black-card-shadow
-  }
-
   textarea {
     @apply bg-alternativeGray p-3 w-full
       blue-card-shadow inset-shadow-sm inset-shadow-offBlack
@@ -632,7 +647,6 @@
   /* =============================== */
 
   .data-page {
-    @apply w-full pr-4;
-      padding-left: calc(100vw / 6 + 1rem); 
+    @apply w-full pr-18 pl-80;
   }
 }

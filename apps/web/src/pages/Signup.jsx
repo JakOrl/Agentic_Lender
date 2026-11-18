@@ -55,7 +55,10 @@ export default function Signup() {
       <div className="long-scrolling-path">
         <div className="login-floating-div">
           <div className="login-left">
-            <div className="signup-gif"></div>
+            <div className="signup-gif">
+                <img src="/gifs/rain-shelter.gif" alt="" aria-hidden="true"
+                    className="absolute inset-0 w-full h-full object-cover object-center pointer-events-none" />
+            </div>
           </div>
 
           <div className="login-right">

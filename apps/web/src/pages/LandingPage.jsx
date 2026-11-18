@@ -1,17 +1,28 @@
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import AgentCarousel from "../components/agentCarousel";
 import Footer from "../components/footer";
 
 export default function LandingPage() {
-    const scroll_down = "< scroll down >"
+    const scroll_down = "< click to login // scroll for more >"
+    const navigate = useNavigate();
     return (
         <div >
             
             <div id="landing-page-section-1" className="landing-page-section-1">
+                <img 
+                    src="/gifs/outerspace.gif"
+                    alt="" aria-hidden="true"
+                    className="absolute inset-0 -z-10 w-full h-full object-cover object-bottom pointer-events-none light:hidden"
+                />
+                <img
+                    src="/gifs/distant-city.gif"
+                    alt="" aria-hidden="true" loading="lazy"
+                    className="hidden light:block absolute inset-0 -z-10 w-full h-full object-cover object-bottom pointer-events-none"
+                />
                 <div className="scrolling-path">
                     <div className="scrolling-row-sticky">
                         <div className="grid grid-cols-1">
-                            <div className="tagline-div">
+                            <div className="tagline-div cursor-pointer" onClick={() => navigate(`/login`)}>
                                 <div>
                                     <p className="tagline-main">LENDING MADE {" "}
                                     <span className="tagline-keyword">AGENTIC</span></p>
@@ -45,7 +56,18 @@ export default function LandingPage() {
                 </div>
             </div>
 
-            <div className="section-1-transition"></div>
+            <div className="section-1-transition">
+                <img
+                    src="/gifs/outerspace.gif"
+                    alt="" aria-hidden="true" loading="lazy"
+                    className="absolute inset-x-0 top-0 h-screen w-full -z-20 object-cover object-bottom scale-y-[-1] pointer-events-none light:hidden"
+                />
+                <img
+                    src="/gifs/distant-city.gif"
+                    alt="" aria-hidden="true" loading="lazy"
+                    className="hidden light:block absolute inset-x-0 top-0 h-screen w-full -z-20 object-cover object-bottom scale-y-[-1] pointer-events-none"
+                />
+            </div>
 
             <div className="long-scrolling-path">
                 <div id="landing-page-about-section" className="landing-page-about-section">
@@ -80,7 +102,13 @@ export default function LandingPage() {
                         </div>
                     </div>
                     <div className="about-right">
-                        <div className="about-right-gif"></div>
+                        <div className="about-right-gif">
+                            <img
+                                src="/gifs/swaying-clouds.gif"
+                                alt="" aria-hidden="true" loading="lazy"
+                                className="absolute inset-0 w-full h-full object-cover pointer-events-none"
+                            />
+                        </div>
                     </div>
                 </div>
             </div>
@@ -90,7 +118,14 @@ export default function LandingPage() {
                 <div id="landing-page-features-section" className="landing-page-features-section">
                     <div className="features-left">
                         <div className="features-left-gif">
-                            <div className="tagline-div">
+                            <img
+                                src="/gifs/village-model.gif"
+                                alt=""
+                                aria-hidden="true"
+                                loading="lazy"
+                                className="absolute inset-0 w-full h-full object-cover object-[0px_36px] pointer-events-none"
+                            />
+                            <div className="tagline-div relative">
                                 <p className="tagline-features">FEATURES</p>
                             </div>
                         </div>

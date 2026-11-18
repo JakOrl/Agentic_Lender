@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
-import { NavLink, useLocation, Link } from "react-router-dom";
-import { useNavigate } from "react-router-dom";
+import React, { useEffect, useState } from "react";
+import { NavLink, useLocation, Link, useNavigate } from "react-router-dom";
 import { signOut, onAuthStateChanged } from "firebase/auth";
 import { auth } from "../firebase";
+
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
 function NavItem({ to, children }) {
     return to ? (
@@ -28,91 +29,145 @@ function LogoutButton() {
     const navigate = useNavigate();
 
     const handleLogout = async () => {
-    try {
-        await signOut(auth);
-    } catch (err) {
-        console.error("Sign out failed", err);
-        return;
-    }
-    navigate("/login", { replace: true });
+        try {
+            await signOut(auth);
+        } catch (err) {
+            console.error("Sign out failed", err);
+            return;
+        }
+        navigate("/login", { replace: true });
     };
 
     return (
-        <button type="button" onClick={handleLogout} className="sidebar-link">
-            <img src="/icons/turn-on.png" alt="disco ball" className="sidebar-link-icon"/>
-            Log Out
+        <button type="button" onClick={handleLogout} className="sidebar-link text-left my-blue-text-shadow">
+            <img src="/icons/turn-on.png" alt="log out" className="sidebar-link-icon" />
+            <div className="sidebar-label-icon-div">
+                <p className="navitem-label">Log Out</p>
+            </div>
         </button>
     );
 }
-
 
 export default function Sidebar() {
     const { pathname } = useLocation();
     const [lastId, setLastId] = useState(null);
     const [accountName, setAccountName] = useState("");
+    const [role, setRole] = useState("");
 
     useEffect(() => {
-        const stopListening = onAuthStateChanged(auth, (user) => {
-            setAccountName(user ? user.displayName || user.email : "");
+        let cancelled = false;
+
+        const stopListening = onAuthStateChanged(auth, async (user) => {
+            if (!user) {
+                setAccountName("");
+                setRole("");
+                setLastId(null);
+                return;
+            }
+
+            setAccountName(user.displayName || user.email);
+
+            try {
+                const idToken = await user.getIdToken();
+                const res = await fetch(`${API_URL}/me`, {
+                    headers: { Authorization: `Bearer ${idToken}` },
+                });
+                if (!res.ok) throw new Error(`GET /me failed with ${res.status}`);
+                const data = await res.json();
+                if (!cancelled) setRole(data.role || "");
+            } catch (err) {
+                console.error("Failed to load role", err);
+                if (!cancelled) setRole("");
+            }
         });
-        return stopListening;
+
+        return () => {
+            cancelled = true;
+            stopListening();
+        };
     }, []);
 
     useEffect(() => {
-        const m = pathname.match(/^\/(?:loan-dossier|audit-console|decision-action)\/([^/]+)/);
+        const m = pathname.match(
+            /^\/(?:loan-dossier|audit-console|decision-action)\/([^/]+)/
+        );
         if (m) setLastId(m[1]);
     }, [pathname]);
 
-    if (pathname === "/login" || pathname === "/signup" || pathname === "/landing-page") return null;
+    if ( pathname === "/login" || pathname === "/signup" || pathname === "/landing-page") {
+        return null;
+    }
 
     return (
         <nav className="sidebar-background">
+            <Link to="/landing-page" className="sidebar-logo-title-div">
+                <img src="/icons/house-logo.png" alt="envelope" className="sidebar-logo" />
+                <p className="sidebar-title">Agentic Lender</p>
+            </Link>
 
-        <Link to="/landing-page" className="sidebar-logo-title-div">
-            <img src="/icons/house-logo.png" alt="envelope" className="sidebar-logo"/>
-            <p className="sidebar-title">Agentic Lender</p>
-        </Link>
+            <div className="sidebar-image-div">
+                <img
+                    src="/icons/default-avatar-profile-icon.png"
+                    alt="default avatar"
+                    className="sidebar-image"
+                />
+            </div>
 
-        <hr className="sidebar-diving-line"/>
+            <p className="text-center mt-2 mb-8 my-blue-text-shadow">{accountName}</p>
 
-        <div className="sidebar-image-div">
-            <img src="/icons/default-avatar-profile-icon.png" alt="default avatar" className="sidebar-image" />
-        </div>
+            <NavItem to="/pipeline">
+                <img src="/icons/valve.png" alt="valve" className="sidebar-link-icon" />
+                <div className="sidebar-label-icon-div">
+                    <p className="navitem-label">Pipeline</p>
+                    { lastId === null && (
+                        <p className="application-signal">Choose application</p>
+                    )}
+                    { lastId !== null && (
+                        <p className="application-signal">Switch application</p>
+                    )}
+                </div>
+            </NavItem>
 
-        <p className="description text-center mt-2">{accountName}</p>
+            <NavItem to={lastId && `/loan-dossier/${lastId}`}>
+                <img src="/icons/cheque.png" alt="cheque" className="sidebar-link-icon" />
+                <div className="sidebar-label-icon-div">
+                    <p className="navitem-label">Loan Dossier</p>
+                    <p className="application-signal">{lastId}</p>
+                </div>
+            </NavItem>
 
-        <hr className="sidebar-diving-line"/>
-            
-        <NavItem to="/pipeline">
-            <img src="/icons/valve.png" alt="valve" className="sidebar-link-icon"/>
-            Pipeline
-        </NavItem>
+            <NavItem to={lastId && `/audit-console/${lastId}`}>
+                <img src="/icons/terminal.png" alt="terminal" className="sidebar-link-icon" />
+                <div className="sidebar-label-icon-div">
+                    <p className="navitem-label">Audit Console (AI)</p>
+                    <p className="application-signal">{lastId}</p>
+                </div>
+            </NavItem>
 
-        <NavItem to={lastId && `/loan-dossier/${lastId}`}>
-            <img src="/icons/cheque.png" alt="cheque" className="sidebar-link-icon"/>
-            Loan Dossier
-        </NavItem>
+            <hr className="subtle-diving-line" />
 
-        <NavItem to={lastId && `/audit-console/${lastId}`}>
-            <img src="/icons/terminal.png" alt="terminal" className="sidebar-link-icon"/>
-            Audit Console
-        </NavItem>  
+            {role === "underwriter" && (
+                <React.Fragment>
+                    <NavItem to={lastId && `/decision-action/${lastId}`}>
+                        <img src="/icons/gavel.png" alt="gavel" className="sidebar-link-icon" />
+                        <div className="sidebar-label-icon-div">
+                            <p className="navitem-label">Decision Action</p>
+                            <p className="application-signal">{lastId}</p>
+                        </div>
+                    </NavItem>
 
-        <hr className="subtle-diving-line"/>
+                    <NavItem to="/signup">
+                        <img src="/icons/disco-ball.png" alt="disco ball" className="sidebar-link-icon"/>
+                        <div className="sidebar-label-icon-div">
+                            <p className="navitem-label">Add Staff Member</p>
+                        </div>
+                    </NavItem>
 
-        <NavItem to={lastId && `/decision-action/${lastId}`}>
-            <img src="/icons/gavel.png" alt="gavel" className="sidebar-link-icon"/>
-            Decision Action
-        </NavItem>
+                    <hr className="sidebar-diving-line" />
+                </React.Fragment>
+            )}
 
-        <NavItem to="/signup">
-            <img src="/icons/disco-ball.png" alt="disco ball" className="sidebar-link-icon"/>
-            Add Staff Member
-        </NavItem>
-
-        <hr className="sidebar-diving-line"/>
-
-        <LogoutButton />
-    </nav>
+            <LogoutButton />
+        </nav>
     );
 }
