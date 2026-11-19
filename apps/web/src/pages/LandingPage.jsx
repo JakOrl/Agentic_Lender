@@ -3,7 +3,7 @@ import AgentCarousel from "../components/agentCarousel";
 import Footer from "../components/footer";
 
 export default function LandingPage() {
-    const scroll_down = "< click to login // scroll for more >"
+    const scroll_down = "< click or scroll >"
     const navigate = useNavigate();
     return (
         <div >
@@ -23,9 +23,11 @@ export default function LandingPage() {
                     <div className="scrolling-row-sticky">
                         <div className="grid grid-cols-1">
                             <div className="tagline-div cursor-pointer" onClick={() => navigate(`/login`)}>
-                                <div>
-                                    <p className="tagline-main">LENDING MADE {" "}
+                                <div className="tagline-swap">
+                                    <p className="tagline-main tagline-swap-out">LENDING MADE {" "}
                                     <span className="tagline-keyword">AGENTIC</span></p>
+                                    <p className="tagline-main tagline-swap-in">CLICK TO {" "}
+                                    <span className="tagline-keyword">LOGIN</span></p>
                                 </div>
                                 <div className="tagline-marquee">
                                     <marquee behavior="alternate" direction="left">{scroll_down}</marquee>

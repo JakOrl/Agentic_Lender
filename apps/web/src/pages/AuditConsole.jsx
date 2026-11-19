@@ -85,7 +85,9 @@ export default function AuditConsole() {
 
       <div className="grid grid-cols-2 gap-4 items-center">
 
-        <div className="blue-card-shadow light:black-card-shadow p-3 h-90 bg-accentGray">
+        <div className="blue-card-shadow p-3 h-90 bg-accentGray
+          light:black-card-shadow light:bg-mainBlueFaded"
+        >
           <div className="audit-console-frame">
             <img
               src="/gifs/agent-4.gif"
@@ -100,21 +102,23 @@ export default function AuditConsole() {
         <div className="white-card-shadow light:black-card-shadow p-3">
           <table>
             <thead>
-              <tr>
-                <th>underwriting strategist</th>
+              <tr className="audit-th">
+                <th colSpan={2}>underwriting strategist</th>
               </tr>
             </thead>
 
             <tbody>
               <tr>
-                <td colSpan={1} className="invisibleRow"></td>
+                <td colSpan={2} className="invisibleRow"></td>
               </tr>
 
-              <tr>
-                <td>recommendation: {label(strategist?.recommendation)}</td>
+              <tr className="dossierRow">
+                <td>recommendation</td>
+                <td>{label(strategist?.recommendation)}</td>
               </tr>
-              <tr>
-                <td>notes: {strategist?.notes || NOT_VALUED}</td>
+              <tr className="dossierRow">
+                <td>notes</td>
+                <td>{strategist?.notes || NOT_VALUED}</td>
               </tr>
             </tbody>
           </table>
@@ -126,27 +130,31 @@ export default function AuditConsole() {
         <div className="white-card-shadow light:black-card-shadow p-3">
           <table>
             <thead>
-              <tr>
-                <th>valuation agent</th>
+              <tr className="audit-th">
+                <th colSpan={2}>valuation agent</th>
               </tr>
             </thead>
 
             <tbody>
               <tr>
-                <td colSpan={1} className="invisibleRow"></td>
+                <td colSpan={2} className="invisibleRow"></td>
               </tr>
 
-              <tr>
-                <td>asking: {eur(property.askingPrice)}</td>
+              <tr className="dossierRow">
+                <td>asking</td>
+                <td>{eur(property.askingPrice)}</td>
               </tr>
-              <tr>
-                <td>model: {eur(valuation?.modelValue)}</td>
+              <tr className="dossierRow">
+                <td>model</td>
+                <td>{eur(valuation?.modelValue)}</td>
               </tr>
-              <tr>
-                <td>overvalued: {yesNo(valuation?.overvalued)}</td>
+              <tr className="dossierRow">
+                <td>overvalued</td>
+                <td>{yesNo(valuation?.overvalued)}</td>
               </tr>
-              <tr>
-                <td>ltv: {pct(valuation?.verifiedLtv)}</td>
+              <tr className="dossierRow">
+                <td>ltv</td>
+                <td>{pct(valuation?.verifiedLtv)}</td>
               </tr>
             </tbody>
           </table>
@@ -182,24 +190,27 @@ export default function AuditConsole() {
         <div className="white-card-shadow light:black-card-shadow p-3">
           <table>
             <thead>
-              <tr>
-                <th>affordability agent</th>
+              <tr className="audit-th">
+                <th colSpan={2}>affordability agent</th>
               </tr>
             </thead>
 
             <tbody>
               <tr>
-                <td colSpan={1} className="invisibleRow"></td>
+                <td colSpan={2} className="invisibleRow"></td>
               </tr>
 
-              <tr>
-                <td>surplus: {eur(affordability?.netDisposableSurplus)}</td>
+              <tr className="dossierRow">
+                <td>surplus</td>
+                <td>{eur(affordability?.netDisposableSurplus)}</td>
               </tr>
-              <tr>
-                <td>stressed repayment: {eur(affordability?.stressTestedRepayment)}</td>
+              <tr className="dossierRow">
+                <td>stressed repayment</td>
+                <td>{eur(affordability?.stressTestedRepayment)}</td>
               </tr>
-              <tr>
-                <td>within cap: {yesNo(affordability?.withinRegulatoryCap)}</td>
+              <tr className="dossierRow">
+                <td>within cap</td>
+                <td>{yesNo(affordability?.withinRegulatoryCap)}</td>
               </tr>
             </tbody>
           </table>
@@ -210,32 +221,33 @@ export default function AuditConsole() {
         <div className="white-card-shadow light:black-card-shadow p-3">
           <table>
             <thead>
-              <tr>
-                <th>market and macro researcher</th>
+              <tr className="audit-th">
+                <th colSpan={2}>market and macro researcher</th>
               </tr>
             </thead>
 
             <tbody>
               <tr>
-                <td colSpan={1} className="invisibleRow"></td>
+                <td colSpan={2} className="invisibleRow"></td>
               </tr>
 
-              <tr>
-                <td>
-                  base rate:{" "}
-                  {Number.isFinite(market?.centralBankBaseRate)
+              <tr className="dossierRow">
+                <td>base rate</td>
+                <td>{Number.isFinite(market?.centralBankBaseRate)
                     ? `${market.centralBankBaseRate}%`
-                    : NOT_VALUED}
-                </td>
+                    : NOT_VALUED}</td>
               </tr>
-              <tr>
-                <td>benchmark trend: {market?.mortgageBenchmarkTrend || NOT_VALUED}</td>
+              <tr className="dossierRow">
+                <td>benchmark trend</td>
+                <td>{market?.mortgageBenchmarkTrend || NOT_VALUED}</td>
               </tr>
             </tbody>
           </table>
         </div>
 
-        <div className="blue-card-shadow light:black-card-shadow p-3 h-90 bg-accentGray">
+        <div className="blue-card-shadow p-3 h-90 bg-accentGray
+          light:black-card-shadow light:bg-mainBlueFaded"
+        >
           <div className="audit-console-frame">
             <img
               src="/gifs/agent-3.gif"

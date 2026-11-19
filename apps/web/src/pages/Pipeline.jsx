@@ -8,6 +8,7 @@ export default function Pipeline() {
   const [applications, setApplications] = useState(null);
   const [reports, setReports] = useState({});
   const [error, setError] = useState("");
+  const arrow = ">>"
 
   useEffect(() => {
     async function load() {
@@ -48,14 +49,15 @@ export default function Pipeline() {
     <div className="data-page">
       <h1 className="data-h1">Origination Pipeline</h1>
 
-      <p className="description pb-4">Click on a loan application below</p>
+      <p className="description pb-4">Click an application below</p>
 
       {applications.length === 0 && <p>No applications yet.</p>}
 
       <div className="white-card-shadow light:black-card-shadow p-3 mb-4">
         <table>
           <thead>
-            <tr className="pipelineRow">
+            <tr className="pipeline-head-row">
+              <th></th>
               <th>application id</th>
               <th>requested amount</th>
               <th>ltv</th>
@@ -73,6 +75,7 @@ export default function Pipeline() {
                 onClick={() => navigate(`/loan-dossier/${app.applicationId}`)}
                 className="pipelineRow"
               >
+                <td>{arrow}</td>
                 <td>{app.applicationId}</td>
                 <td>{eur(app.requestedAmount)}</td>
                 <td>{pct(reports[app.applicationId]?.valuation?.verifiedLtv)}</td>

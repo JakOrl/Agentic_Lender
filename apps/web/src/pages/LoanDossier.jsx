@@ -123,23 +123,23 @@ export default function LoanDossier() {
                 </tr>
 
                 <tr className="dossierRow">
-                  <td>requested amount</td>
+                  <td>Requested Amount</td>
                   <td>{eur(application.requestedAmount)}</td>
                 </tr>
                 <tr className="dossierRow">
-                  <td>term</td>
+                  <td>Term</td>
                   <td>{application.termYears}</td>
                 </tr>
                 <tr className="dossierRow">
-                  <td>gross annual income</td>
+                  <td>Gross Annual Income</td>
                   <td>{eur(application.grossAnnualIncome)}</td>
                 </tr>
                 <tr className="dossierRow">
-                  <td>existing debt (month)</td>
+                  <td>Existing Debt (per month)</td>
                   <td>{eur(application.existingDebt)}</td>
                 </tr>
                 <tr className="dossierRow">
-                  <td>deposit</td>
+                  <td>Deposit</td>
                   <td>{eur(application.deposit)}</td>
                 </tr>
               </tbody>
@@ -161,19 +161,19 @@ export default function LoanDossier() {
                 </tr>
 
                 <tr className="dossierRow">
-                  <td>county</td>
+                  <td>County</td>
                   <td>{property.county}</td>
                 </tr>
                 <tr className="dossierRow">
-                  <td>type</td>
-                  <td>{property.propertyType}</td>
+                  <td>Type</td>
+                  <td className="capitalize">{property.propertyType}</td>
                 </tr>
                 <tr className="dossierRow">
-                  <td>bedrooms</td>
-                  <td>{property.bedrooms} beds</td>
+                  <td>Bedrooms</td>
+                  <td>{property.bedrooms} Beds</td>
                 </tr>
                 <tr className="dossierRow">
-                  <td>size </td>
+                  <td>Size </td>
                   <td>{property.sizeSqm} m²</td>
                 </tr>
                 <tr className="dossierRow">
@@ -201,23 +201,23 @@ export default function LoanDossier() {
               </tr>
 
               <tr className="dossierRow">
-                <td>asking price</td>
+                <td>Asking Price</td>
                 <td>{eur(property.askingPrice)}</td>
               </tr>
               <tr className="dossierRow">
-                <td>model value</td>
+                <td>Model Value</td>
                 <td>{eur(valuation?.estimatedValue)}</td>
               </tr>
               <tr className="dossierRow">
-                <td>confidence range</td>
+                <td>Confidence Range</td>
                 <td>{confidenceRange}</td>
               </tr>
               <tr className="dossierRow">
-                <td>verified ltv</td>
+                <td>Verified LTV</td>
                 <td>{pct(report?.valuation?.verifiedLtv)}</td>
               </tr>
               <tr className="dossierRow">
-                <td>overvalued?</td>
+                <td>Overvalued?</td>
                 <td>{yesNo(report?.valuation?.overvalued)}</td>
               </tr>
             </tbody>
@@ -237,15 +237,15 @@ export default function LoanDossier() {
             <table>
               <tbody>
                 <tr className="dossierRow">
-                  <td>base APR</td>
+                  <td>Base APR</td>
                   <td>{aprFmt(aprSource.baseApr)}</td>
                 </tr>
                 <tr className="dossierRow">
-                  <td>green discount</td>
+                  <td>Green Discount</td>
                   <td>{((aprSource.discountBasisPoints ?? 0) / 100).toFixed(2)}%</td>
                 </tr>
                 <tr className="dossierRow">
-                  <td>final APR</td>
+                  <td>Final APR</td>
                   <td>{aprFmt(finalApr)}</td>
                 </tr>
               </tbody>

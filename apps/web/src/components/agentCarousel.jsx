@@ -68,7 +68,7 @@ export default function AgentCarousel() {
                                 <p className="agent-heading-before">{card.beforeHeading}</p>
                                 <p className="agent-heading">{card.heading}</p>
                             </div>
-                            <p className="agent-description">{card.description}</p>
+                            <p className="description">{card.description}</p>
                         </div>
                     </div>
                 ))}

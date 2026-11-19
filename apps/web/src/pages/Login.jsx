@@ -50,7 +50,7 @@ export default function Login() {
           <div className="login-left">
             <h1>Login</h1>
 
-            <form className="landing_inputs" id="login-form" onSubmit={handleSubmit}>
+            <form className="landing_inputs mt-15" id="login-form" onSubmit={handleSubmit}>
               <div className="input-login">
                 <img src="/icons/email.png" alt="envelope" className="input_image"/>
                 <label htmlFor="login-email" className="input_label">Email</label>
@@ -76,17 +76,17 @@ export default function Login() {
                   required
                 />
               </div>
-
-              {error && <p role="alert" style={{ color: "crimson"}}>{error}</p>}
-              {message && <p>{message}</p>}
-
-              <div className="mt-6">
-                <button type="submit" className="action-button-login" disabled={loading}>
-                  {loading ? "Logging in..." : "Login"}
-                </button>
-              </div>
             </form>
-          
+
+            {error && <p role="alert" style={{ color: "crimson"}}>{error}</p>}
+            {message && <p>{message}</p>}
+
+            <div>
+              <button type="submit" form="login-form" className="action-button-login" disabled={loading}>
+                {loading ? "Logging in..." : "Login"}
+              </button>
+            </div>
+
             <div className="navbar-2-items"> 
               <a href="#" className="navbar-item" onClick={handleForgot}>
                 Forgot Password?

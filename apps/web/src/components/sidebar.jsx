@@ -39,7 +39,11 @@ function LogoutButton() {
     };
 
     return (
-        <button type="button" onClick={handleLogout} className="sidebar-link text-left my-blue-text-shadow">
+        <button 
+            type="button" 
+            onClick={handleLogout} 
+            className="sidebar-link mt-auto text-left my-blue-text-shadow"
+        >
             <img src="/icons/turn-on.png" alt="log out" className="sidebar-link-icon" />
             <div className="sidebar-label-icon-div">
                 <p className="navitem-label">Log Out</p>
@@ -162,8 +166,6 @@ export default function Sidebar() {
                             <p className="navitem-label">Add Staff Member</p>
                         </div>
                     </NavItem>
-
-                    <hr className="sidebar-diving-line" />
                 </React.Fragment>
             )}
 

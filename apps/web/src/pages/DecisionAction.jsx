@@ -113,7 +113,7 @@ export default function DecisionAction() {
       </div>
 
       {!canDecide && !result && (
-        <p role="note" className="text-xl text-red-500 pb-4">
+        <p role="note" className="text-xl text-red-500 my-6">
           {application.status === "AI_Deliberated"
             ? ""
             : "This application can't be approved right now. It must be AI Deliberated, and this one is " +
@@ -203,9 +203,11 @@ export default function DecisionAction() {
         </form>
       )}
 
-      <button className="progressButton" onClick={() => navigate(`/loan-dossier/${applicationId}`)}>
-        Go to dossier to mint
-      </button>
+      {application.status === "Underwriter_Approved" && (
+        <button className="progressButton" onClick={() => navigate(`/loan-dossier/${applicationId}`)}>
+          Go to dossier to mint
+        </button>
+      )}
     </div>
   );
 }
