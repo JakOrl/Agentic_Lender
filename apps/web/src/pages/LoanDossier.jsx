@@ -70,8 +70,8 @@ export default function LoanDossier() {
     }
   }
 
-  if (error) return <p role="alert">{error}</p>;
-  if (!application || !property) return <p>Loading...</p>;
+  if (error) return <div className="data-page"><p role="alert">{error}</p></div>;
+  if (!application || !property) return <div className="data-page"><p>Loading...</p></div>;
 
   const isSynthetic = valuation?.aiRun?.mode === "synthetic_fixture";
 
@@ -307,7 +307,7 @@ export default function LoanDossier() {
 
       <button
         className="progressButton"
-        onClick={() => navigate(`/audit-console/${application.applicationId}`)}
+        onClick={() => navigate(`/audit-console/${application.applicationId}`, { viewTransition: true })}
       >
         See Audit/Deliberation
       </button>

@@ -66,7 +66,7 @@ export default function Signup() {
 
             <form className="landing_inputs" id="signup-form" onSubmit={handleSubmit}>
               <div className="input-signup">
-                <img src="/icons/user.png" alt="person" className="input_image"/>
+                <img src="/icons/profile.svg" alt="person" className="input_image"/>
                 <label htmlFor="signup-name" className="input_label">Name</label>
                 <input
                   id="signup-name"
@@ -79,7 +79,7 @@ export default function Signup() {
               </div>
 
               <div className="input-signup">
-                <img src="/icons/email.png" alt="envelope" className="input_image"/>
+                <img src="/icons/envelope.svg" alt="envelope" className="input_image"/>
                 <label htmlFor="signup-email" className="input_label">Email</label>
                 <input 
                   id="signup-email" 
@@ -92,7 +92,7 @@ export default function Signup() {
               </div>
 
               <div className="input-signup">
-                <img src="/icons/password.png" alt="padlock" className="input_image"/>
+                <img src="/icons/padlock.svg" alt="padlock" className="input_image"/>
                 <label htmlFor="signup-password" className="input_label">Password</label>
                 <input 
                   id="signup-password"
@@ -105,7 +105,7 @@ export default function Signup() {
               </div>
 
               <div className="input-signup">
-                <img src="/icons/password.png" alt="padlock" className="input_image"/>
+                <img src="/icons/padlock.svg" alt="padlock" className="input_image"/>
                 <label htmlFor="repeat-signup-password" className="input_label">Repeat</label>
                 <input 
                   id="repeat-signup-password"

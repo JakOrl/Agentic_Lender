@@ -52,7 +52,7 @@ export default function Login() {
 
             <form className="landing_inputs mt-15" id="login-form" onSubmit={handleSubmit}>
               <div className="input-login">
-                <img src="/icons/email.png" alt="envelope" className="input_image"/>
+                <img src="/icons/envelope.svg" alt="envelope" className="input_image"/>
                 <label htmlFor="login-email" className="input_label">Email</label>
                 <input 
                   id="login-email"
@@ -65,7 +65,7 @@ export default function Login() {
               </div>
 
               <div className="input-login">
-                <img src="/icons/password.png" alt="padlock" className="input_image"/>
+                <img src="/icons/padlock.svg" alt="padlock" className="input_image"/>
                 <label htmlFor="login-password" className="input_label">Password</label>
                 <input 
                   id="login-password"

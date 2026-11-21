@@ -100,8 +100,8 @@ export default function AuditConsole() {
     };
   }, []);
 
-  if (error) return <p role="alert">{error}</p>;
-  if (!application || !property) return <p>Loading...</p>;
+  if (error) return <div className="data-page"><p role="alert">{error}</p></div>;
+  if (!application || !property) return <div className="data-page"><p>Loading...</p></div>;
 
   const strategist = report?.underwritingStrategist;
   const valuation = report?.valuation;
@@ -294,7 +294,7 @@ export default function AuditConsole() {
       {role === "underwriter" && (
         <button
           className="progressButton"
-          onClick={() => navigate(`/decision-action/${applicationId}`)}
+          onClick={() => navigate(`/decision-action/${applicationId}`, { viewTransition: true })}
         >
           See Final Approval
         </button>

@@ -9,6 +9,7 @@ function NavItem({ to, children }) {
     return to ? (
         <NavLink
             to={to}
+            viewTransition
             className={({ isActive }) =>
                 `sidebar-link ${isActive ? "sidebar-link-active" : ""}`
             }
@@ -44,7 +45,7 @@ function LogoutButton() {
             onClick={handleLogout} 
             className="sidebar-link mt-auto text-left my-blue-text-shadow"
         >
-            <img src="/icons/turn-on.png" alt="log out" className="sidebar-link-icon" />
+            <img src="/icons/turn-on.svg" alt="log out" className="sidebar-link-icon" />
             <div className="sidebar-label-icon-div">
                 <p className="navitem-label">Log Out</p>
             </div>
@@ -109,13 +110,13 @@ export default function Sidebar() {
     return (
         <nav className="sidebar-background">
             <Link to="/landing-page" className="sidebar-logo-title-div">
-                <img src="/icons/house-logo.png" alt="envelope" className="sidebar-logo" />
+                <div className="logo ml-1" role="img" aria-label="house" />
                 <p className="sidebar-title">Agentic Lender</p>
             </Link>
 
             <div className="sidebar-image-div">
                 <img
-                    src="/icons/default-avatar-profile-icon.png"
+                    src="/icons/profile.svg"
                     alt="default avatar"
                     className="sidebar-image"
                 />
@@ -124,7 +125,7 @@ export default function Sidebar() {
             <p className="text-center mt-2 mb-8 my-blue-text-shadow">{accountName}</p>
 
             <NavItem to="/pipeline">
-                <img src="/icons/valve.png" alt="valve" className="sidebar-link-icon" />
+                <img src="/icons/pipe.svg" alt="valve" className="sidebar-link-icon" />
                 <div className="sidebar-label-icon-div">
                     <p className="navitem-label">Pipeline</p>
                     { lastId === null && (
@@ -137,7 +138,7 @@ export default function Sidebar() {
             </NavItem>
 
             <NavItem to={lastId && `/loan-dossier/${lastId}`}>
-                <img src="/icons/cheque.png" alt="cheque" className="sidebar-link-icon" />
+                <img src="/icons/cheque.svg" alt="cheque" className="sidebar-link-icon" />
                 <div className="sidebar-label-icon-div">
                     <p className="navitem-label">Loan Dossier</p>
                     <p className="application-signal">{lastId}</p>
@@ -145,7 +146,7 @@ export default function Sidebar() {
             </NavItem>
 
             <NavItem to={lastId && `/audit-console/${lastId}`}>
-                <img src="/icons/terminal.png" alt="terminal" className="sidebar-link-icon" />
+                <img src="/icons/terminal.svg" alt="terminal" className="sidebar-link-icon" />
                 <div className="sidebar-label-icon-div">
                     <p className="navitem-label">Audit Console (AI)</p>
                     <p className="application-signal">{lastId}</p>
@@ -157,7 +158,7 @@ export default function Sidebar() {
             {role === "underwriter" && (
                 <React.Fragment>
                     <NavItem to={lastId && `/decision-action/${lastId}`}>
-                        <img src="/icons/gavel.png" alt="gavel" className="sidebar-link-icon" />
+                        <img src="/icons/gavel.svg" alt="gavel" className="sidebar-link-icon" />
                         <div className="sidebar-label-icon-div">
                             <p className="navitem-label">Decision Action</p>
                             <p className="application-signal">{lastId}</p>
@@ -165,7 +166,7 @@ export default function Sidebar() {
                     </NavItem>
 
                     <NavItem to="/signup">
-                        <img src="/icons/disco-ball.png" alt="disco ball" className="sidebar-link-icon"/>
+                        <img src="/icons/disco-ball.svg" alt="disco ball" className="sidebar-link-icon"/>
                         <div className="sidebar-label-icon-div">
                             <p className="navitem-label">Add Staff Member</p>
                         </div>

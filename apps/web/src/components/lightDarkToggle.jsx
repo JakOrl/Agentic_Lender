@@ -31,7 +31,7 @@ export default function LightDarkToggle() {
                     onChange={() => setTheme("light")}
                 />
                 <label htmlFor="light" className="light-dark-toggle-button">
-                    <img src="/icons/sun.png" alt="sun" className="w-6 invert light:invert-0" />
+                    <img src="/icons/sun.svg" alt="sun" className="w-6 invert light:invert-0" />
                 </label>
 
                 <input 
@@ -44,7 +44,7 @@ export default function LightDarkToggle() {
                     onChange={() => setTheme("dark")}
                 />
                 <label htmlFor="dark" className="light-dark-toggle-button">
-                    <img src="/icons/moon.png" alt="sun" className="w-6 invert light:invert-0" />
+                    <img src="/icons/moon.svg" alt="sun" className="w-6 invert light:invert-0" />
                 </label>
             </div>
         </div>

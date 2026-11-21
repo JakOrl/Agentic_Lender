@@ -42,8 +42,8 @@ export default function Pipeline() {
     load();
   }, [navigate]);
 
-  if (error) return <p role="alert">{error}</p>;
-  if (!applications) return <p>Loading...</p>;
+  if (error) return <div className="data-page"><p role="alert">{error}</p></div>;
+  if (!applications) return <div className="data-page"><p>Loading...</p></div>;
 
   return (
     <div className="data-page">
@@ -72,7 +72,7 @@ export default function Pipeline() {
             {applications.map((app) => (
               <tr
                 key={app.applicationId}
-                onClick={() => navigate(`/loan-dossier/${app.applicationId}`)}
+                onClick={() => navigate(`/loan-dossier/${app.applicationId}`, { viewTransition: true })}
                 className="pipelineRow"
               >
                 <td>{arrow}</td>

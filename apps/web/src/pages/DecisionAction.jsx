@@ -77,8 +77,8 @@ export default function DecisionAction() {
     }
   }
 
-  if (error) return <p role="alert">{error}</p>;
-  if (!application || !property) return <p>Loading...</p>;
+  if (error) return <div className="data-page"><p role="alert">{error}</p></div>;
+  if (!application || !property) return <div className="data-page"><p>Loading...</p></div>;
 
   const canDecide = application.status === "AI_Deliberated" && !result;
   const greenEligible = report?.underwritingStrategist?.greenMortgageEligibleProvisional === true;
@@ -204,7 +204,7 @@ export default function DecisionAction() {
       )}
 
       {application.status === "Underwriter_Approved" && (
-        <button className="progressButton" onClick={() => navigate(`/loan-dossier/${applicationId}`)}>
+        <button className="progressButton" onClick={() => navigate(`/loan-dossier/${applicationId}`, { viewTransition: true })}>
           Go to dossier to mint
         </button>
       )}
