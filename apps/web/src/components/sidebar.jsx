@@ -9,7 +9,6 @@ function NavItem({ to, children }) {
     return to ? (
         <NavLink
             to={to}
-            viewTransition
             className={({ isActive }) =>
                 `sidebar-link ${isActive ? "sidebar-link-active" : ""}`
             }

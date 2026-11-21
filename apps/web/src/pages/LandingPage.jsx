@@ -1,10 +1,30 @@
 import { Link, useNavigate } from "react-router-dom";
 import AgentCarousel from "../components/agentCarousel";
 import Footer from "../components/footer";
+import { onAuthStateChanged } from "firebase/auth";
+import { auth } from "../firebase";
+import { useEffect, useState } from "react";
 
 export default function LandingPage() {
     const scroll_down = "< click or scroll >"
     const navigate = useNavigate();
+    const [accountName, setAccountName] = useState("");
+
+    useEffect(() => {    
+            const stopListening = onAuthStateChanged(auth, async (user) => {
+                if (!user) {
+                    setAccountName("");
+                    return;
+                }
+    
+                setAccountName(user.displayName || user.email);
+            });
+    
+            return () => {
+                stopListening();
+            };
+        }, []);
+
     return (
         <div >
             
@@ -39,23 +59,32 @@ export default function LandingPage() {
             </div>
 
             <div className="scrolling-row-absolute">
-                <div className="logo-title-div">
-                    <div className="logo-shadow">
-                        <div className="logo" role="img" aria-label="house" />
+                <div className="middle-for-row-absolute">
+                    <div className="logo-title-div">
+                        <div className="logo-shadow">
+                            <div className="logo" role="img" aria-label="house" />
+                        </div>
+                        <a href="#landing-page-section-1" className="title">AGENTIC LENDER</a>
                     </div>
-                    <a href="#landing-page-section-1" className="title">AGENTIC LENDER</a>
+
+                    <div className="navbar">
+                        <a href="#landing-page-about-section" className="navbar-item">About</a>
+                        <a href="#landing-page-features-section" className="navbar-item">Features</a>
+                        <a href="#landing-page-agents-section" className="navbar-item">Agents</a>
+                    </div>
+
+                    <div className="action-button-div">
+                        <Link to="/login" className="action-button-login">Login</Link>
+                        <Link to="/pipeline" className="action-button-signup">Pipeline</Link>
+                    </div>
                 </div>
 
-                <div className="navbar">
-                    <a href="#landing-page-about-section" className="navbar-item">About</a>
-                    <a href="#landing-page-features-section" className="navbar-item">Features</a>
-                    <a href="#landing-page-agents-section" className="navbar-item">Agents</a>
-                </div>
-
-                <div className="action-button-div">
-                    <Link to="/login" className="action-button-login">Login</Link>
-                    <Link to="/pipeline" className="action-button-signup">Pipeline</Link>
-                </div>
+                {accountName !== "" && (
+                    <div className="right-for-row-absolute">
+                        <p className="text-center my-blue-text-shadow">{accountName}</p>
+                        <img src="/icons/profile.svg" alt="person" className="input_image"/>
+                    </div>
+                )}
             </div>
 
             <div className="section-1-transition">

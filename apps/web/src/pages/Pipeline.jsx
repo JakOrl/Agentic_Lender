@@ -72,7 +72,7 @@ export default function Pipeline() {
             {applications.map((app) => (
               <tr
                 key={app.applicationId}
-                onClick={() => navigate(`/loan-dossier/${app.applicationId}`, { viewTransition: true })}
+                onClick={() => navigate(`/loan-dossier/${app.applicationId}`)}
                 className="pipelineRow"
               >
                 <td>{arrow}</td>

@@ -63,6 +63,12 @@
   animation-range: entry 150% cover 12%, exit 0% exit 100%;
 }
 
+.right-for-row-absolute {
+  animation: opac-animation linear backwards;
+  animation-timeline: view(), view();
+  animation-range: entry 150% cover 18%, exit 0% exit 100%;
+}
+
 @theme {
   --font-my-mono : 'my-mono', ui-monospace, monospace;
   --color-mainBlue: #657E8D;
@@ -83,12 +89,6 @@
 }
 
 @layer components {
-  /*
-    SIZING NOTE: the root font size is 17.1px (was 19px), which is exactly 90%.
-    Every rem/em-based value (all Tailwind spacing like p-10, w-65, h-16, gap-6,
-    plus the em values in the carousel) scales down with it automatically.
-    The hardcoded px font sizes below were each multiplied by 0.9.
-  */
   :root {
     @apply text-white text-[17.1px] my-blue-text-shadow accent-white light:text-offBlack light:accent-offBlack;
   }
@@ -232,8 +232,19 @@
     @apply sticky top-2 flex items-end justify-center mt-18;
   }
 
+
+
   .scrolling-row-absolute {
-    @apply sticky top-2 z-20 flex items-stretch gap-3 h-16 mx-2 -mt-18 justify-center;
+    @apply sticky top-2 z-20 mx-2 -mt-18;
+  }
+
+  .middle-for-row-absolute {
+    @apply flex items-stretch gap-3 justify-center h-16;
+  }
+
+  .right-for-row-absolute {
+    @apply absolute right-0 top-0 h-16 flex flex-row items-center gap-5 pl-6 pr-3.5
+      white-card-shadow bg-offBlack light:black-card-shadow light:bg-white;
   }
 
   .navbar-item {
@@ -266,7 +277,7 @@
 
   .logo {
     @apply size-10 mr-2 bg-mainBlue
-      mask-[url('/icons/house-logo.png')] mask-no-repeat mask-contain mask-center cursor-crosshair;
+      mask-[url('/icons/house-logo.svg')] mask-no-repeat mask-contain mask-center cursor-crosshair;
   }
 
   .logo-shadow {
@@ -390,7 +401,10 @@
   .login-right,
   .login-left,
   .agent-card {
-    @apply grid grid-cols-1 gap-4 p-10 white-card-shadow light:black-card-shadow
+    @apply grid grid-cols-1 gap-4 p-10 white-card-shadow light:black-card-shadow;
+    animation-duration: 0.7s;
+    animation-name: opac-animation;
+    animation-timing-function: ease-out;
   }
 
   .feature-card,
@@ -644,7 +658,7 @@
   }
 
   .sidebar-image {
-    @apply size-24 rounded-full object-cover my-gray-drop-shadow mt-1
+    @apply size-24 object-cover my-gray-drop-shadow mt-1 invert light:invert-0
   }
 
   .sidebar-diving-line {
@@ -760,5 +774,57 @@
 
   .data-page {
     @apply w-full pr-18 pl-80;
+    animation-duration: 0.5s;
+    animation-name: show;
+    animation-timing-function: ease-in-out;
+  }
+
+  .data-h1, h1 {
+    animation-duration: 1.5s;
+    animation-name: opac-animation;
+    animation-timing-function: ease-in-out;
+  }
+
+  table, opac-animation, h2, .description, p, input, button, .radio-div {
+    animation-duration: 0.9s;
+    animation-name: opac-animation;
+    animation-timing-function: ease-out;
+  }
+
+  label, .sidebar-image, .logo, img, .input_image {
+    animation-duration: 0.7s;
+    animation-name: opac-animation;
+    animation-timing-function: ease-out;
+  }
+
+  td, textarea {
+    animation-duration: 1.1s;
+    animation-name: opac-animation;
+    animation-timing-function: ease-out;
+  }
+
+}
+
+
+@keyframes show {
+  0% {
+    opacity: 0%;
+    translate: 0 100vw;
+  }
+  100% {
+    opacity: 100%;
+    translate: 0 0;
+  }
+}
+
+@keyframes opac-animation {
+  0% {
+    opacity: 0%;
+  }
+  70% {
+    opacity: 0%;
+  }
+  100% {
+    opacity: 100%;
   }
 }

@@ -136,7 +136,7 @@ export default function DecisionAction() {
       ) : (
         <form className="white-card-shadow light:black-card-shadow p-3 mb-4" onSubmit={handleSubmit}>
           <h2>Decision</h2>
-          <div className="radio-div mb-4">
+          <div className="radio-div mb-4 opac-animation">
             <input
               type="radio"
               id="approve"
@@ -204,7 +204,7 @@ export default function DecisionAction() {
       )}
 
       {application.status === "Underwriter_Approved" && (
-        <button className="progressButton" onClick={() => navigate(`/loan-dossier/${applicationId}`, { viewTransition: true })}>
+        <button className="progressButton" onClick={() => navigate(`/loan-dossier/${applicationId}`)}>
           Go to dossier to mint
         </button>
       )}

@@ -307,7 +307,7 @@ export default function LoanDossier() {
 
       <button
         className="progressButton"
-        onClick={() => navigate(`/audit-console/${application.applicationId}`, { viewTransition: true })}
+        onClick={() => navigate(`/audit-console/${application.applicationId}`)}
       >
         See Audit/Deliberation
       </button>

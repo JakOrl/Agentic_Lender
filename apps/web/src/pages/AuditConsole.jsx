@@ -13,16 +13,16 @@ const IMG_BASE = "absolute -translate-x-1/2 -translate-y-1/2 max-w-none";
 
 const AGENT_FRAMES = {
   1: { src: "/frames/agent-1", 
-        imgClass: "left-1/2 top-1/2 w-[80%] [clip-path:inset(13%_12%_11%_12%)]", 
+        imgClass: "left-1/2 top-1/2 w-[80%] [clip-path:inset(13%_12%_11%_12%)] opac-animation", 
         frameCount: 56},
   2: { src: "/frames/agent-2", 
-        imgClass: "left-1/2 top-[calc(50%+4px)] w-[90%] [clip-path:inset(16%_20%_17%_20%)]", 
+        imgClass: "left-1/2 top-[calc(50%+4px)] w-[90%] [clip-path:inset(16%_20%_17%_20%)] opac-animation", 
         frameCount: 67},
   3: { src: "/frames/agent-3", 
-        imgClass: "left-[calc(50%-10px)] top-[calc(50%+12px)] w-[130%] [clip-path:inset(12%_22%_15%_31%)]", 
+        imgClass: "left-[calc(50%-10px)] top-[calc(50%+12px)] w-[130%] [clip-path:inset(12%_22%_15%_31%)] opac-animation", 
         frameCount: 75},
   4: { src: "/frames/agent-4", 
-        imgClass: "left-1/2 top-[calc(50%+6px)] w-[70%] [clip-path:inset(7%_6%_9%_6%)]", 
+        imgClass: "left-1/2 top-[calc(50%+6px)] w-[70%] [clip-path:inset(7%_6%_9%_6%)] opac-animation", 
         frameCount: 23},
 };
 
@@ -294,7 +294,7 @@ export default function AuditConsole() {
       {role === "underwriter" && (
         <button
           className="progressButton"
-          onClick={() => navigate(`/decision-action/${applicationId}`, { viewTransition: true })}
+          onClick={() => navigate(`/decision-action/${applicationId}`)}
         >
           See Final Approval
         </button>
