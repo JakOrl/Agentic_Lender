@@ -92,6 +92,10 @@ export default function Sidebar() {
     }, []);
 
     useEffect(() => {
+        if (pathname === "/login") {
+            setLastId(null);
+            return;
+        }
         const m = pathname.match(
             /^\/(?:loan-dossier|audit-console|decision-action)\/([^/]+)/
         );

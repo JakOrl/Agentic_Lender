@@ -56,7 +56,7 @@ export default function Signup() {
         <div className="login-floating-div">
           <div className="login-left">
             <div className="signup-gif">
-                <img src="/gifs/rain-shelter.gif" alt="" aria-hidden="true"
+                <img src="/gifs/rain-shelter.webp" alt="" aria-hidden="true"
                     className="absolute inset-0 w-full h-full object-cover object-center pointer-events-none" />
             </div>
           </div>

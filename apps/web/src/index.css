@@ -170,7 +170,7 @@
 
   .audit-console-frame {
     @apply relative w-full h-full overflow-hidden bg-black
-      white-card-shadow light:black-card-shadow;
+      white-card-shadow light:black-card-shadow cursor-crosshair;
   }
 
   .audit-console-gif {

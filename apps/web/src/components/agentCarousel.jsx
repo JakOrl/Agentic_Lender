@@ -1,5 +1,7 @@
+
 import { useState } from "react";
 import { ChevronLeft, ChevronRight } from "react-feather";
+import CanvasFrame from "./canvasFrame";
 
 const AGENT_CARDS = [
     {
@@ -7,67 +9,80 @@ const AGENT_CARDS = [
         heading: "Affordability Agent",
         description: "Checks whether the borrower can comfortably repay the loan, even if interest rates rise or their budget tightens.",
         gifClass: "agent-gif-1",
-        gifSrc: "/gifs/agent-1.gif",
-        imgClass: "left-1/2 top-1/2 w-[82%]",
+        frameSrc: "/frames/agent-1",
+        frameCount: 56,
+        imgClass: "left-1/2 top-1/2 w-[90%] [clip-path:inset(13%_12%_11%_12%)]",
     },
     {
         beforeHeading: "AGENT 2:",
         heading: "Valuation Agent",
         description: "Checks whether the property is worth what the seller is asking, and works out the true loan-to-value ratio.",
         gifClass: "agent-gif-2",
-        gifSrc: "/gifs/agent-2.gif",
-        imgClass: "left-1/2 top-[calc(50%+4px)] w-[90%]",
+        frameSrc: "/frames/agent-2",
+        frameCount: 67,
+        imgClass: "left-1/2 top-[calc(50%+4px)] w-[95%] [clip-path:inset(16%_20%_17%_20%)]",
     },
     {
         beforeHeading: "AGENT 3:",
         heading: "Market & Macro Researcher",
         description: "Looks up the latest central bank rate and mortgage market trends, so the decision reflects current conditions.",
         gifClass: "agent-gif-3",
-        gifSrc: "/gifs/agent-3.gif",
-        imgClass: "left-1/2 top-[calc(50%+12px)] w-[130%]",
+        frameSrc: "/frames/agent-3",
+        frameCount: 75,
+        imgClass: "left-[calc(50%-14px)] top-[calc(50%+12px)] w-[140%] [clip-path:inset(12%_22%_15%_31%)]",
     },
     {
         beforeHeading: "AGENT 4:",
         heading: "Underwriting Strategist",
         description: "Weighs the other agents’ findings, decides to approve, approve with conditions or decline, and writes to explain why.",
         gifClass: "agent-gif-4",
-        gifSrc: "/gifs/agent-4.gif",
-        imgClass: "left-1/2 top-[calc(50%+6px)] w-[71%]",
+        frameSrc: "/frames/agent-4",
+        frameCount: 23,
+        imgClass: "left-1/2 top-[calc(50%+6px)] w-[76%] [clip-path:inset(7%_6%_9%_6%)]",
     },
 ];
 
 const IMG_BASE =
-    "absolute -translate-x-1/2 -translate-y-1/2 max-w-none pointer-events-none";
+    "absolute -translate-x-1/2 -translate-y-1/2 max-w-none";
 
 export default function AgentCarousel() {
     const [current, setCurrent] = useState(0);
-    const prev = () => setCurrent((c) => (c === 0 ? AGENT_CARDS.length - 1 : c - 1));
-    const next = () => setCurrent((c) => (c === AGENT_CARDS.length - 1 ? 0 : c + 1));
+
+    const prev = () =>
+        setCurrent((c) => (c === 0 ? AGENT_CARDS.length - 1 : c - 1));
+
+    const next = () =>
+        setCurrent((c) => (c === AGENT_CARDS.length - 1 ? 0 : c + 1));
 
     return (
         <div id="landing-page-agents-section" className="landing-page-agents-section">
             <div
                 className="agent-carousel"
-                style={{ transform: `translateX(calc(50% - 20em - ${current} * (40em + 1.5rem)))` }}
+                style={{
+                    transform: `translateX(calc(50% - 20em - ${current} * (40em + 1.5rem)))`,
+                }}
             >
                 {AGENT_CARDS.map((card, i) => (
                     <div key={card.heading} className="agent-card">
                         <div className="div-black-background">
                             <div className={card.gifClass}>
-                                <img
-                                    src={card.gifSrc}
-                                    alt=""
-                                    aria-hidden="true"
-                                    loading={i === 0 ? "eager" : "lazy"}
+                                <CanvasFrame
+                                    src={card.frameSrc}
+                                    frameCount={card.frameCount}
+                                    fps={25}
                                     className={`${IMG_BASE} ${card.imgClass}`}
                                 />
                             </div>
                         </div>
+
                         <div>
                             <div className="agent-heading-div">
-                                <p className="agent-heading-before">{card.beforeHeading}</p>
+                                <p className="agent-heading-before">
+                                    {card.beforeHeading}
+                                </p>
                                 <p className="agent-heading">{card.heading}</p>
                             </div>
+
                             <p className="description">{card.description}</p>
                         </div>
                     </div>
@@ -78,6 +93,7 @@ export default function AgentCarousel() {
                 <button onClick={prev} aria-label="Previous agent" className="carousel-button">
                     <ChevronLeft />
                 </button>
+
                 <button onClick={next} aria-label="Next agent" className="carousel-button">
                     <ChevronRight />
                 </button>

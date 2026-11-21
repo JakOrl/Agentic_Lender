@@ -10,12 +10,12 @@ export default function LandingPage() {
             
             <div id="landing-page-section-1" className="landing-page-section-1">
                 <img 
-                    src="/gifs/outerspace.gif"
+                    src="/gifs/outerspace.webp"
                     alt="" aria-hidden="true"
                     className="absolute inset-0 -z-10 w-full h-full object-cover object-bottom pointer-events-none light:hidden"
                 />
                 <img
-                    src="/gifs/distant-city.gif"
+                    src="/gifs/distant-city.webp"
                     alt="" aria-hidden="true" loading="lazy"
                     className="hidden light:block absolute inset-0 -z-10 w-full h-full object-cover object-bottom pointer-events-none"
                 />
@@ -60,12 +60,12 @@ export default function LandingPage() {
 
             <div className="section-1-transition">
                 <img
-                    src="/gifs/outerspace.gif"
+                    src="/gifs/outerspace.webp"
                     alt="" aria-hidden="true" loading="lazy"
                     className="absolute inset-x-0 top-0 h-screen w-full -z-20 object-cover object-bottom scale-y-[-1] pointer-events-none light:hidden"
                 />
                 <img
-                    src="/gifs/distant-city.gif"
+                    src="/gifs/distant-city.webp"
                     alt="" aria-hidden="true" loading="lazy"
                     className="hidden light:block absolute inset-x-0 top-0 h-screen w-full -z-20 object-cover object-bottom scale-y-[-1] pointer-events-none"
                 />
@@ -106,7 +106,7 @@ export default function LandingPage() {
                     <div className="about-right">
                         <div className="about-right-gif">
                             <img
-                                src="/gifs/swaying-clouds.gif"
+                                src="/gifs/swaying-clouds.webp"
                                 alt="" aria-hidden="true" loading="lazy"
                                 className="absolute inset-0 w-full h-full object-cover pointer-events-none"
                             />
@@ -121,7 +121,7 @@ export default function LandingPage() {
                     <div className="features-left">
                         <div className="features-left-gif">
                             <img
-                                src="/gifs/village-model.gif"
+                                src="/gifs/village-model.webp"
                                 alt=""
                                 aria-hidden="true"
                                 loading="lazy"

@@ -5,8 +5,40 @@ import { NOT_VALUED, eur, pct, yesNo, label } from "../format";
 import { handleLoadError } from "../functions/handleLoadError";
 import { auth } from "../firebase";
 import { onAuthStateChanged } from "firebase/auth";
+import CanvasFrame from "../components/canvasFrame";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
+
+const IMG_BASE = "absolute -translate-x-1/2 -translate-y-1/2 max-w-none";
+
+const AGENT_FRAMES = {
+  1: { src: "/frames/agent-1", 
+        imgClass: "left-1/2 top-1/2 w-[80%] [clip-path:inset(13%_12%_11%_12%)]", 
+        frameCount: 56},
+  2: { src: "/frames/agent-2", 
+        imgClass: "left-1/2 top-[calc(50%+4px)] w-[90%] [clip-path:inset(16%_20%_17%_20%)]", 
+        frameCount: 67},
+  3: { src: "/frames/agent-3", 
+        imgClass: "left-[calc(50%-10px)] top-[calc(50%+12px)] w-[130%] [clip-path:inset(12%_22%_15%_31%)]", 
+        frameCount: 75},
+  4: { src: "/frames/agent-4", 
+        imgClass: "left-1/2 top-[calc(50%+6px)] w-[70%] [clip-path:inset(7%_6%_9%_6%)]", 
+        frameCount: 23},
+};
+
+function AgentFrame({ agent }) {
+  const { src, imgClass, frameCount } = AGENT_FRAMES[agent];
+  return (
+    <div className="audit-console-frame">
+      <CanvasFrame
+        src={src}
+        frameCount={frameCount}
+        fps={25}
+        className={`${IMG_BASE} ${imgClass}`}
+      />
+    </div>
+  );
+}
 
 export default function AuditConsole() {
   const { applicationId } = useParams();
@@ -40,33 +72,33 @@ export default function AuditConsole() {
   }, [applicationId, navigate]);
 
   useEffect(() => {
-          let cancelled = false;
-  
-          const stopListening = onAuthStateChanged(auth, async (user) => {
-              if (!user) {
-                  setRole("");
-                  return;
-              }
-    
-              try {
-                  const idToken = await user.getIdToken();
-                  const res = await fetch(`${API_URL}/me`, {
-                      headers: { Authorization: `Bearer ${idToken}` },
-                  });
-                  if (!res.ok) throw new Error(`GET /me failed with ${res.status}`);
-                  const data = await res.json();
-                  if (!cancelled) setRole(data.role || "");
-              } catch (err) {
-                  console.error("Failed to load role", err);
-                  if (!cancelled) setRole("");
-              }
-          });
-  
-          return () => {
-              cancelled = true;
-              stopListening();
-          };
-      }, []);
+    let cancelled = false;
+
+    const stopListening = onAuthStateChanged(auth, async (user) => {
+      if (!user) {
+        setRole("");
+        return;
+      }
+
+      try {
+        const idToken = await user.getIdToken();
+        const res = await fetch(`${API_URL}/me`, {
+          headers: { Authorization: `Bearer ${idToken}` },
+        });
+        if (!res.ok) throw new Error(`GET /me failed with ${res.status}`);
+        const data = await res.json();
+        if (!cancelled) setRole(data.role || "");
+      } catch (err) {
+        console.error("Failed to load role", err);
+        if (!cancelled) setRole("");
+      }
+    });
+
+    return () => {
+      cancelled = true;
+      stopListening();
+    };
+  }, []);
 
   if (error) return <p role="alert">{error}</p>;
   if (!application || !property) return <p>Loading...</p>;
@@ -83,20 +115,13 @@ export default function AuditConsole() {
       <p className="description">Borrower: {application.borrowerId}</p>
       <p className="description pb-4">Status: {application.status}</p>
 
+      {/* Underwriting strategist */}
       <div className="grid grid-cols-2 gap-4 items-center">
-
-        <div className="blue-card-shadow p-3 h-90 bg-accentGray
+        <div
+          className="blue-card-shadow p-3 h-90 bg-accentGray
           light:black-card-shadow light:bg-mainBlueFaded"
         >
-          <div className="audit-console-frame">
-            <img
-              src="/gifs/agent-4.gif"
-              alt=""
-              aria-hidden="true"
-              loading="lazy"
-              className="audit-console-gif w-[70%]"
-            />
-          </div>
+          <AgentFrame agent={4} />
         </div>
 
         <div className="white-card-shadow light:black-card-shadow p-3">
@@ -123,9 +148,9 @@ export default function AuditConsole() {
             </tbody>
           </table>
         </div>
-        
       </div>
 
+      {/* Valuation agent */}
       <div className="grid grid-cols-2 gap-4 items-center">
         <div className="white-card-shadow light:black-card-shadow p-3">
           <table>
@@ -161,30 +186,14 @@ export default function AuditConsole() {
         </div>
 
         <div className="white-card-shadow light:black-card-shadow p-3 h-90">
-          <div className="audit-console-frame">
-            <img
-              src="/gifs/agent-2.gif"
-              alt=""
-              aria-hidden="true"
-              loading="lazy"
-              className="audit-console-gif w-[90%]"
-            />
-          </div>
+          <AgentFrame agent={2} />
         </div>
       </div>
 
+      {/* Affordability agent */}
       <div className="grid grid-cols-2 gap-4 items-center">
-
         <div className="white-card-shadow light:black-card-shadow p-3 h-90">
-          <div className="audit-console-frame">
-            <img
-              src="/gifs/agent-1.gif"
-              alt=""
-              aria-hidden="true"
-              loading="lazy"
-              className="audit-console-gif w-[80%]"
-            />
-          </div>          
+          <AgentFrame agent={1}/>
         </div>
 
         <div className="white-card-shadow light:black-card-shadow p-3">
@@ -217,6 +226,7 @@ export default function AuditConsole() {
         </div>
       </div>
 
+      {/* Market and macro researcher */}
       <div className="grid grid-cols-2 gap-4 items-center mb-12">
         <div className="white-card-shadow light:black-card-shadow p-3">
           <table>
@@ -233,9 +243,11 @@ export default function AuditConsole() {
 
               <tr className="dossierRow">
                 <td>base rate</td>
-                <td>{Number.isFinite(market?.centralBankBaseRate)
+                <td>
+                  {Number.isFinite(market?.centralBankBaseRate)
                     ? `${market.centralBankBaseRate}%`
-                    : NOT_VALUED}</td>
+                    : NOT_VALUED}
+                </td>
               </tr>
               <tr className="dossierRow">
                 <td>benchmark trend</td>
@@ -245,34 +257,30 @@ export default function AuditConsole() {
           </table>
         </div>
 
-        <div className="blue-card-shadow p-3 h-90 bg-accentGray
+        <div
+          className="blue-card-shadow p-3 h-90 bg-accentGray
           light:black-card-shadow light:bg-mainBlueFaded"
         >
-          <div className="audit-console-frame">
-            <img
-              src="/gifs/agent-3.gif"
-              alt=""
-              aria-hidden="true"
-              loading="lazy"
-              className="audit-console-gif w-[130%] top-[calc(50%+6px)]"
-            />
-          </div>
+          <AgentFrame agent={3} />
         </div>
       </div>
 
       <div className="white-card-shadow light:black-card-shadow p-3 mb-4">
-        <h2>Commitee Decision (AI Recommendation)</h2>
+        <h2>Committee Decision (AI Recommendation)</h2>
         {decision ? (
           <div>
-            <p><strong>{label(decision.decision)}</strong></p>
+            <p>
+              <strong>{label(decision.decision)}</strong>
+            </p>
             <p>{decision.reasoningSummary || NOT_VALUED}</p>
-            {Array.isArray(decision.conditions) && decision.conditions.length > 0 && (
-              <ul>
-                {decision.conditions.map((c, i) => (
-                  <li key={i}>{c.description}</li>
-                ))}
-              </ul>
-            )}
+            {Array.isArray(decision.conditions) &&
+              decision.conditions.length > 0 && (
+                <ul>
+                  {decision.conditions.map((c, i) => (
+                    <li key={i}>{c.description}</li>
+                  ))}
+                </ul>
+              )}
           </div>
         ) : (
           <p>{NOT_VALUED}</p>

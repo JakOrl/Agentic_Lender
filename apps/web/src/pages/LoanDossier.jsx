@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { apiGet, apiPost, getOrNull } from "../api";
 import { NOT_VALUED, eur, pct, yesNo, label } from "../format";
 import { handleLoadError } from "../functions/handleLoadError";
-import CountyMap from "../components/CountyMap";
+import CountyMap from "../components/countyMap";
 
 const REASONS = {
   applied: "Green Mortgage discount applied.",
