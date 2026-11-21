@@ -57,6 +57,10 @@
 /* SCROLL ANIMATION                */
 /* =============================== */
 
+html {
+  scroll-behavior: smooth;
+}
+
 .scrolling-row-absolute {
   animation: appear linear backwards;
   animation-timeline: view(), view();
