@@ -473,6 +473,35 @@ Access: the owner borrower, the assigned broker, or any underwriter.
 
 **Errors:** `401` no or bad token. `403` not allowed to see this application. `404` application not found, or not minted yet.
 
+### `GET /applications/:id/audit/verify`
+COR-07. Checks a minted loan against its blockchain hash. Core rebuilds the audit payload from what Firestore holds now, hashes it, and compares it with the AuditRecord saved at mint and the hash stored on the loan note on-chain.
+
+Access: the owner borrower, the assigned broker, or any underwriter.
+
+- `recordMatch`: the recomputed hash equals the AuditRecord hash, so the saved decision hasn't changed.
+- `chainMatch`: the AuditRecord hash equals the on-chain hash, so the AuditRecord itself hasn't been edited.
+- `match`: both are true.
+- `changedFields`: the top-level parts of the audit payload that differ from what was minted.
+
+**Response `200`**
+```json
+{
+  "applicationId": "app_456",
+  "match": false,
+  "recordMatch": false,
+  "chainMatch": true,
+  "recomputedHash": "3c1a...",
+  "recordHash": "9f86d0...",
+  "chainHash": "9f86d0...",
+  "changedFields": ["finalApr"],
+  "blockchainTxId": "0x7756...1a48",
+  "checkedAt": "2026-11-23T14:00:00.000Z"
+}
+```
+A mismatch is still `200`. `chainHash` is `null` if the note isn't on the chain, for example after the Hardhat node was restarted.
+
+**Errors:** `401` no or bad token. `403` not allowed to see this application. `404` application not found, or not minted yet. `502` the ledger is not running or not configured.
+
 ---
 
 ## Messages (MOB-06, WEB-09)
@@ -551,4 +580,4 @@ Any signed-in user sends a support request or feedback. It is stored only. There
 - Number fields must be finite. A value like `1e400`, which JSON reads as Infinity, gets `400`.
 - If Core can't reach its database while checking who is calling, it returns `500`. It never carries on without a user.
 - `apr` on `LoanNote` is not yet in the mint request/response. Green Mortgage
-  discount logic lands in Sprint 2 (GRN-03 and GRN-04).
+  discount logic lands in Sprint 2 (GRN-03 and GRN-04).

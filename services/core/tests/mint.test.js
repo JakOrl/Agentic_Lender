@@ -19,6 +19,8 @@ const goodProperty = { county: 'Dublin', sizeSqm: 120, bedrooms: 4, propertyType
 const goodApplication = { requestedAmount: 400000, termYears: 35, grossAnnualIncome: 110000, existingDebt: 0, deposit: 80000 };
 
 const realMint = ledger.mintLoanNote;
+const realReadAuditHash = ledger.readAuditHash;
+const chainOverrides = new Map();
 let ledgerMode, ledgerCalls;
 let borrower, otherBorrower, underwriter, broker;
 let propertyId;
@@ -97,6 +99,16 @@ before(async () => {
             contractAddress: '0xcontract',
         };
     };
+    ledger.readAuditHash = async (applicationId) => {
+        if (ledgerMode === 'down') {
+            throw new Error('connect ECONNREFUSED 127.0.0.1:8545');
+        }
+        if (chainOverrides.has(applicationId)) {
+            return chainOverrides.get(applicationId);
+        }
+        const call = [...ledgerCalls].reverse().find((c) => c.applicationId === applicationId);
+        return call ? call.auditHash.slice(2) : null;
+    };
 
     borrower = await createUser('borrower');
     otherBorrower = await createUser('borrower');
@@ -107,6 +119,7 @@ before(async () => {
 
 after(async () => {
     ledger.mintLoanNote = realMint;
+    ledger.readAuditHash = realReadAuditHash;
     await db.terminate();
 });
 
@@ -241,4 +254,103 @@ test('loan note for an application not minted yet gets 404', async () => {
     const id = await approvedApplication();
     const res = await request(app).get(`/applications/${id}/loan-note`).set(auth(underwriter));
     assert.strictEqual(res.status, 404);
+});
+
+//====================================================
+// GRN-06: an approval with no discount mints at the base APR
+//====================================================
+test('an application with no green discount mints at the base APR', async () => {
+    const id = await approvedApplication({ discountBasisPoints: 0, finalApr: 4, greenDiscountReason: 'not_confirmed' });
+    const callsBefore = ledgerCalls.length;
+    const res = await mint(underwriter, id);
+    assert.strictEqual(res.status, 201);
+    assert.strictEqual(res.body.apr, 4);
+    assert.strictEqual(ledgerCalls[callsBefore].aprBasisPoints, 400);
+
+    const note = (await db.collection('loanNotes').doc(id).get()).data();
+    assert.strictEqual(note.discountBasisPoints, 0);
+    assert.strictEqual(note.greenDiscountReason, 'not_confirmed');
+});
+
+//====================================================
+// COR-07 tests: checking a minted loan against its blockchain hash
+//====================================================
+async function mintedApplication() {
+    const id = await approvedApplication();
+    ledgerMode = 'ok';
+    await mint(underwriter, id);
+    return id;
+}
+
+function verify(user, applicationId) {
+    return request(app).get(`/applications/${applicationId}/audit/verify`).set(auth(user));
+}
+
+test('an untouched minted application matches', async () => {
+    const id = await mintedApplication();
+    const res = await verify(underwriter, id);
+    assert.strictEqual(res.status, 200);
+    assert.strictEqual(res.body.match, true);
+    assert.strictEqual(res.body.recordMatch, true);
+    assert.strictEqual(res.body.chainMatch, true);
+    assert.strictEqual(res.body.recomputedHash, res.body.chainHash);
+    assert.deepStrictEqual(res.body.changedFields, []);
+});
+
+test('owner borrower can check their own loan', async () => {
+    const id = await mintedApplication();
+    const res = await verify(borrower, id);
+    assert.strictEqual(res.status, 200);
+    assert.strictEqual(res.body.match, true);
+});
+
+test('changing the APR in Firestore after minting is reported as a mismatch', async () => {
+    const id = await mintedApplication();
+    await db.collection('applications').doc(id).update({ finalApr: 3.5 });
+    const res = await verify(underwriter, id);
+    assert.strictEqual(res.status, 200);
+    assert.strictEqual(res.body.match, false);
+    assert.strictEqual(res.body.recordMatch, false);
+    assert.strictEqual(res.body.chainMatch, true);
+    assert.deepStrictEqual(res.body.changedFields, ['finalApr']);
+});
+
+test('changing the saved audit hash is caught by the blockchain', async () => {
+    const id = await mintedApplication();
+    await db.collection('auditRecords').doc(id).update({ sha256Hash: 'f'.repeat(64) });
+    const res = await verify(underwriter, id);
+    assert.strictEqual(res.body.match, false);
+    assert.strictEqual(res.body.recordMatch, false);
+    assert.strictEqual(res.body.chainMatch, false);
+});
+
+test('a note missing from the blockchain is reported as a mismatch', async () => {
+    const id = await mintedApplication();
+    chainOverrides.set(id, null);
+    const res = await verify(underwriter, id);
+    chainOverrides.delete(id);
+    assert.strictEqual(res.status, 200);
+    assert.strictEqual(res.body.match, false);
+    assert.strictEqual(res.body.chainMatch, false);
+    assert.strictEqual(res.body.chainHash, null);
+});
+
+test('ledger down while checking gets 502', async () => {
+    const id = await mintedApplication();
+    ledgerMode = 'down';
+    const res = await verify(underwriter, id);
+    ledgerMode = 'ok';
+    assert.strictEqual(res.status, 502);
+});
+
+test('checking an application not minted yet gets 404', async () => {
+    const id = await approvedApplication();
+    const res = await verify(underwriter, id);
+    assert.strictEqual(res.status, 404);
+});
+
+test('another borrower cannot check the loan, gets 403', async () => {
+    const id = await mintedApplication();
+    const res = await verify(otherBorrower, id);
+    assert.strictEqual(res.status, 403);
 });
