@@ -503,4 +503,96 @@ router.get('/:id/loan-note', authenticate, async (req, res, next) =>{
     }
 });
 
-module.exports = router;
+//====================================================
+// Messages between the borrower and their assigned broker (MOB-06, WEB-09).
+// The owner borrower and the assigned broker can read and send,
+// underwriters can only read, everyone else gets 403
+//====================================================
+const MAX_MESSAGE_LENGTH = 1000;
+
+function canSendMessage(application, user){
+    if (user.role === 'borrower'){
+        return application.borrowerId === user.uid;
+    }
+    if (user.role === 'broker'){
+        return application.brokerId === user.uid;
+    }
+    return false;
+}
+
+//====================================================
+// Returns the thread for an application, oldest first
+//====================================================
+router.get('/:id/messages', authenticate, async (req, res, next) =>{
+    try{
+        const appSnap = await db.collection('applications').doc(req.params.id).get();
+        if (!appSnap.exists){
+            return res.status(404).json({error: 'application not found'});
+        }
+        if (!canView(appSnap.data(), req.user)){
+            return res.status(403).json({error: 'Not allowed to view this application'});
+        }
+
+        const snap = await db.collection('messages').where('applicationId', '==', req.params.id).get();
+        const messages = snap.docs
+            .map((doc) => doc.data())
+            .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+
+        return res.json({messages});
+    } catch (err){
+        return next(err);
+    }
+});
+
+//====================================================
+// Sends a message on an application. Saves the message and marks
+// the application with who sent the last one, so the web pipeline
+// can show which borrowers are waiting on a reply
+//====================================================
+router.post('/:id/messages', authenticate, async (req, res, next) =>{
+    try{
+        const body = req.body || {};
+        const appRef = db.collection('applications').doc(req.params.id);
+        const appSnap = await appRef.get();
+        if (!appSnap.exists){
+            return res.status(404).json({error: 'application not found'});
+        }
+        const application = appSnap.data();
+        if (!canView(application, req.user)){
+            return res.status(403).json({error: 'Not allowed to view this application'});
+        }
+        if (!canSendMessage(application, req.user)){
+            return res.status(403).json({error: 'Only the borrower and the assigned broker can send messages'});
+        }
+        if (typeof body.text !== 'string' || body.text.trim() === ''){
+            return res.status(400).json({error: 'text is required'});
+        }
+        if (body.text.trim().length > MAX_MESSAGE_LENGTH){
+            return res.status(400).json({error: `text must be ${MAX_MESSAGE_LENGTH} characters or fewer`});
+        }
+
+        const ref = db.collection('messages').doc();
+        const message = {
+            messageId: ref.id,
+            applicationId: req.params.id,
+            senderId: req.user.uid,
+            senderRole: req.user.role,
+            text: body.text.trim(),
+            createdAt: new Date().toISOString(),
+        };
+
+        const batch = db.batch();
+        batch.set(ref, message);
+        batch.update(appRef, {
+            lastMessageAt: message.createdAt,
+            lastMessageRole: message.senderRole,
+        });
+        await batch.commit();
+
+        return res.status(201).json(message);
+    } catch (err){
+        return next(err);
+    }
+});
+
+module.exports = router;

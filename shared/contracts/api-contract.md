@@ -475,6 +475,72 @@ Access: the owner borrower, the assigned broker, or any underwriter.
 
 ---
 
+## Messages (MOB-06, WEB-09)
+
+Messages between a borrower and their assigned broker, kept per application.
+
+| Role | Read | Send |
+|---|---|---|
+| Borrower who owns the application | Yes | Yes |
+| Assigned broker | Yes | Yes |
+| Any underwriter | Yes | No |
+| Anyone else | No | No |
+
+### `GET /applications/:id/messages`
+Returns the thread, oldest first. An application with no messages returns an empty list.
+
+**Response `200`**
+```json
+{
+  "messages": [
+    {
+      "messageId": "msg_1",
+      "applicationId": "app_456",
+      "senderId": "user_789",
+      "senderRole": "borrower",
+      "text": "Hi, any update on my valuation?",
+      "createdAt": "2026-11-23T10:00:00.000Z"
+    }
+  ]
+}
+```
+
+**Errors:** `401` no or bad token. `403` not allowed to see this application. `404` application not found.
+
+### `POST /applications/:id/messages`
+Sends a message. Core trims the text and also sets `lastMessageAt` and `lastMessageRole` on the application. Web uses `lastMessageRole === "borrower"` to mark applications waiting on a broker reply.
+
+**Request**
+```json
+{ "text": "Hi, any update on my valuation?" }
+```
+
+**Response `201`:** the saved message, in the same shape as one item from `GET`.
+
+**Errors:** `400` text missing, empty or over 1000 characters. `401` no or bad token. `403` not allowed to see this application, or an underwriter trying to send. `404` application not found.
+
+---
+
+## Feedback (MOB-08)
+
+### `POST /feedback`
+Any signed-in user sends a support request or feedback. It is stored only. There is no route to read it back in Sprint 3.
+
+**Request**
+```json
+{ "category": "support", "message": "I can't see my valuation." }
+```
+`category` is `support` or `feedback`. `message` is 1 to 1000 characters after trimming.
+
+**Response `201`**
+```json
+{ "feedbackId": "fb_1", "createdAt": "2026-11-23T10:00:00.000Z" }
+```
+
+**Errors:** `400` bad category, or message missing, empty or too long. `401` no or bad token.
+
+---
+
 ## Notes for implementers
 - All timestamps are ISO 8601 UTC.
 - All money fields are EUR, plain numbers (no currency formatting).
@@ -485,4 +551,4 @@ Access: the owner borrower, the assigned broker, or any underwriter.
 - Number fields must be finite. A value like `1e400`, which JSON reads as Infinity, gets `400`.
 - If Core can't reach its database while checking who is calling, it returns `500`. It never carries on without a user.
 - `apr` on `LoanNote` is not yet in the mint request/response. Green Mortgage
-  discount logic lands in Sprint 2 (GRN-03 and GRN-04).
+  discount logic lands in Sprint 2 (GRN-03 and GRN-04).
