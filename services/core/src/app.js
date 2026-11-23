@@ -36,10 +36,12 @@ app.get('/me', authenticate, (req, res) =>{
 // validates and authorises based on uid, please view
 // documentation
 // Create account end point for Underwriters and brokers
+// Support and feedback from any signed in user
 //=======================================================
 app.use('/properties', require('./routes/properties'));
 app.use('/applications', require('./routes/application'));
 app.use('/users', require('./routes/users'));
+app.use('/feedback', require('./routes/feedback'));
 //========================================================
 // Error Handler
 // Turns unexpected errors into a json 500 instead of html

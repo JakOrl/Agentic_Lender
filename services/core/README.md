@@ -13,7 +13,8 @@ Owner: Jakub
 | `src/firebase.js` | Connects Core to Firebase Auth and Firestore. Uses the local emulators when the emulator settings in `.env` are set. |
 | `src/middleware/auth.js` | `authenticate` checks the login token, finds the user's role (creating new users as `borrower`) and attaches them to the request. `requireRole` limits a route to certain roles. |
 | `src/routes/properties.js` | `POST /properties` and `GET /properties/:id`. |
-| `src/routes/applications.js` | `POST /applications` and `GET /applications/:id`. |
+| `src/routes/application.js` | Every `/applications` route: create, list and read applications, the AI result routes, the underwriter decision, stress test, mint, loan note and messages. |
+| `src/routes/feedback.js` | `POST /feedback`. Saves support requests and feedback from any signed-in user. |
 | `src/assignBroker.js` | Picks the next broker by round robin, using the `meta/brokerAssignment` counter. |
 | `src/greenDiscount.js` | GRN-04. Works out the base APR, the Green Mortgage discount, the final APR and the reason, when an underwriter approves. |
 | `src/aiEngine.js` | Shared helpers for the AI Engine. Builds the property and loan figures sent to the AI, with no identity data, for both the valuation and the stress test. |
@@ -32,6 +33,8 @@ Owner: Jakub
 | `tests/applications.test.js` | Tests for COR-02. Seeds borrowers, brokers and an underwriter, then tests every property and application route. |
 | `src/routes/users.js` | `POST /users`. Lets an underwriter create broker and underwriter accounts |
 | `tests/users.test.js` | Tests for staff account creation |
+| `tests/messages.test.js` | Tests for the messages routes (MOB-06, WEB-09). |
+| `tests/feedback.test.js` | Tests for the feedback route (MOB-08). |
 
 ## Setup
 
@@ -75,6 +78,9 @@ Start the emulators, then run `npm run seed`. Run it again after every emulator 
 | `POST /applications/:id/mint` | Underwriter | COR-06. Mints an `Underwriter_Approved` application on the blockchain, saves the LoanNote and AuditRecord, and moves it to `Funded`. Once per application |
 | `GET /applications/:id/loan-note` | Any logged-in user | The minted loan note, with the final APR. Owner borrower, assigned broker or any underwriter. 404 until minted |
 | `POST /users` | Underwriter | Creates a broker or underwriter account with a temporary password. Borrowers still sign up on Mobile |
+| `GET /applications/:id/messages` | Any logged-in user | The message thread for an application, oldest first. Owner borrower, assigned broker or any underwriter |
+| `POST /applications/:id/messages` | Borrower, assigned broker | Sends a message. Underwriters can read but not send. Also marks the application with who sent last |
+| `POST /feedback` | Any logged-in user | Saves a support request or feedback. Stored only |
 
 The full planned API is in `shared/contracts/api-contract.md`.
 
@@ -88,7 +94,7 @@ npm test
 ```
 
 Test files run one at a time (`--test-concurrency=1`), because `applications.test.js` and `valuation.test.js` both create brokers and would otherwise race on the round robin counter.
-Expect 163 passing tests. The contract has its own 8 tests in `blockchain` (`npm test` there).
+Expect 185 passing tests. The contract has its own 8 tests in `blockchain` (`npm test` there).
 
 
 ### `auth.test.js` (COR-01, 7 tests)
@@ -312,6 +318,40 @@ Replaces `ledger.mintLoanNote` with a fake, so Hardhat doesn't need to be runnin
 | Underwriter reads it | 200 |
 | Another borrower reads it | 403 |
 | Not minted yet | 404 |
+
+### `messages.test.js` (MOB-06 and WEB-09, 16 tests)
+
+Creates two borrowers, two brokers and an underwriter, and an application owned by the first borrower and assigned to the first broker.
+
+| Test | Expected |
+|---|---|
+| Borrower sends on their own application | 201, text trimmed, saved, application marked `lastMessageRole: borrower` |
+| Assigned broker replies | 201, application marked `lastMessageRole: broker` |
+| Underwriter sends | 403 |
+| Another borrower sends | 403 |
+| A broker who isn't assigned sends | 403 |
+| Empty text | 400 |
+| Missing text | 400 |
+| Text over 1000 characters | 400 |
+| Application doesn't exist (send) | 404 |
+| No token | 401 |
+| Borrower reads the thread | 200, both messages, oldest first |
+| Assigned broker reads | 200 |
+| Underwriter reads | 200 |
+| Another borrower reads | 403 |
+| A broker who isn't assigned reads | 403 |
+| Application doesn't exist (read) | 404 |
+
+### `feedback.test.js` (MOB-08, 6 tests)
+
+| Test | Expected |
+|---|---|
+| Borrower sends a support request | 201, saved with user, role, category and trimmed message |
+| Broker sends feedback | 201 |
+| Unknown category | 400 |
+| Empty message | 400 |
+| Message over 1000 characters | 400 |
+| No token | 401 |
 
 ### `audit.test.js` (COR-06, 6 tests)
 

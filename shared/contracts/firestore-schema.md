@@ -83,6 +83,8 @@ Applied → AI_Deliberated → Underwriter_Approved → Funded → Closed
 | `finalApr` | number | Set on approval. `baseApr` minus the discount, in percent, for example 3.75. Used when minting the loan note |
 | `greenDiscountReason` | string | Set on approval. `applied`, `ber_not_eligible`, `no_certificate` or `not_confirmed` |
 | `loanNoteId` | string | Set when minted. ref → `LoanNote` |
+| `lastMessageAt` | ISO 8601 string | Set when a message is sent. Missing if there are no messages |
+| `lastMessageRole` | string | `borrower` or `broker`, whoever sent the last message. `borrower` means the broker owes a reply |
 
 ### `ValuationResult`
 | Field | Type | Notes |
@@ -152,6 +154,30 @@ One grouped document per application (not one per agent) — holds all 4 agent o
 | `mintedBy` | string | ref → `User`. The underwriter who minted it |
 | `mintedAt` | timestamp | |
 | `status` | string | mirrors `LoanApplication.status` for `Funded`/`Closed` |
+
+### `Message`
+Collection `messages`. One document per message, between a borrower and their assigned broker.
+
+| Field | Type | Notes |
+|---|---|---|
+| `messageId` | string | |
+| `applicationId` | string | ref → `LoanApplication` |
+| `senderId` | string | ref → `User` |
+| `senderRole` | string | `borrower` or `broker`. Underwriters can read but not send |
+| `text` | string | 1 to 1000 characters, trimmed |
+| `createdAt` | ISO 8601 string | |
+
+### `Feedback`
+Collection `feedback`. Support requests and feedback from any signed-in user. Stored only.
+
+| Field | Type | Notes |
+|---|---|---|
+| `feedbackId` | string | |
+| `userId` | string | ref → `User` |
+| `role` | string | The sender's role when they sent it |
+| `category` | string | `support` or `feedback` |
+| `message` | string | 1 to 1000 characters, trimmed |
+| `createdAt` | ISO 8601 string | |
 
 ### `meta/brokerAssignment`
 Internal counter used by Core for round robin broker assignment. Not read by Mobile or Web.
