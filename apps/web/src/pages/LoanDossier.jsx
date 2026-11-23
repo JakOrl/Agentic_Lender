@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { apiGet, apiPost, getOrNull } from "../api";
 import { NOT_VALUED, eur, pct, yesNo, label } from "../format";
 import { handleLoadError } from "../functions/handleLoadError";
+import CountyMap from "../components/countyMap";
 
 const REASONS = {
   applied: "Green Mortgage discount applied.",
@@ -69,8 +70,8 @@ export default function LoanDossier() {
     }
   }
 
-  if (error) return <p role="alert">{error}</p>;
-  if (!application || !property) return <p>Loading...</p>;
+  if (error) return <div className="data-page"><p role="alert">{error}</p></div>;
+  if (!application || !property) return <div className="data-page"><p>Loading...</p></div>;
 
   const isSynthetic = valuation?.aiRun?.mode === "synthetic_fixture";
 
@@ -104,12 +105,92 @@ export default function LoanDossier() {
         </p>
       )}
 
-      <div className="grid grid-cols-2 gap-4 items-start white-card-shadow light:black-card-shadow p-3">
-        <div className="grid gap-14">
+      <div className="grid grid-cols-2 gap-4 items-start mb-10">
+        <div className="grid gap-8">
+
+          <div className="white-card-shadow light:black-card-shadow p-3">
+            <table>
+              <thead>
+                <tr className="dossierRow">
+                  <th>borrower & loan</th>
+                  <th>value</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                <tr>
+                  <td colSpan={2} className="invisibleRow"></td>
+                </tr>
+
+                <tr className="dossierRow">
+                  <td>Requested Amount</td>
+                  <td>{eur(application.requestedAmount)}</td>
+                </tr>
+                <tr className="dossierRow">
+                  <td>Term</td>
+                  <td>{application.termYears}</td>
+                </tr>
+                <tr className="dossierRow">
+                  <td>Gross Annual Income</td>
+                  <td>{eur(application.grossAnnualIncome)}</td>
+                </tr>
+                <tr className="dossierRow">
+                  <td>Existing Debt (per month)</td>
+                  <td>{eur(application.existingDebt)}</td>
+                </tr>
+                <tr className="dossierRow">
+                  <td>Deposit</td>
+                  <td>{eur(application.deposit)}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          
+          <div className="white-card-shadow light:black-card-shadow p-3">
+            <table>
+              <thead>
+                <tr className="dossierRow">
+                  <th>other</th>
+                  <th>value</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                <tr>
+                  <td colSpan={2} className="invisibleRow"></td>
+                </tr>
+
+                <tr className="dossierRow">
+                  <td>County</td>
+                  <td>{property.county}</td>
+                </tr>
+                <tr className="dossierRow">
+                  <td>Type</td>
+                  <td className="capitalize">{property.propertyType}</td>
+                </tr>
+                <tr className="dossierRow">
+                  <td>Bedrooms</td>
+                  <td>{property.bedrooms} Beds</td>
+                </tr>
+                <tr className="dossierRow">
+                  <td>Size </td>
+                  <td>{property.sizeSqm} m²</td>
+                </tr>
+                <tr className="dossierRow">
+                  <td>BER</td>
+                  <td>{property.berRating}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          
+        </div>
+
+        <div className="white-card-shadow light:black-card-shadow p-3">
           <table>
             <thead>
               <tr className="dossierRow">
-                <th>borrower & loan</th>
+                <th>property & valuation</th>
                 <th>value</th>
               </tr>
             </thead>
@@ -120,100 +201,33 @@ export default function LoanDossier() {
               </tr>
 
               <tr className="dossierRow">
-                <td>requested amount</td>
-                <td>{eur(application.requestedAmount)}</td>
+                <td>Asking Price</td>
+                <td>{eur(property.askingPrice)}</td>
               </tr>
               <tr className="dossierRow">
-                <td>term</td>
-                <td>{application.termYears}</td>
+                <td>Model Value</td>
+                <td>{eur(valuation?.estimatedValue)}</td>
               </tr>
               <tr className="dossierRow">
-                <td>gross annual income</td>
-                <td>{eur(application.grossAnnualIncome)}</td>
+                <td>Confidence Range</td>
+                <td>{confidenceRange}</td>
               </tr>
               <tr className="dossierRow">
-                <td>existing debt (month)</td>
-                <td>{eur(application.existingDebt)}</td>
+                <td>Verified LTV</td>
+                <td>{pct(report?.valuation?.verifiedLtv)}</td>
               </tr>
               <tr className="dossierRow">
-                <td>deposit</td>
-                <td>{eur(application.deposit)}</td>
-              </tr>
-            </tbody>
-          </table>
-
-          <table>
-            <thead>
-              <tr className="dossierRow">
-                <th>other</th>
-                <th>value</th>
-              </tr>
-            </thead>
-
-            <tbody>
-              <tr>
-                <td colSpan={2} className="invisibleRow"></td>
-              </tr>
-
-              <tr className="dossierRow">
-                <td>county</td>
-                <td>{property.county}</td>
-              </tr>
-              <tr className="dossierRow">
-                <td>type</td>
-                <td>{property.propertyType}</td>
-              </tr>
-              <tr className="dossierRow">
-                <td>bedrooms</td>
-                <td>{property.bedrooms} beds</td>
-              </tr>
-              <tr className="dossierRow">
-                <td>size </td>
-                <td>{property.sizeSqm} m²</td>
-              </tr>
-              <tr className="dossierRow">
-                <td>BER</td>
-                <td>{property.berRating}</td>
+                <td>Overvalued?</td>
+                <td>{yesNo(report?.valuation?.overvalued)}</td>
               </tr>
             </tbody>
           </table>
         </div>
+      </div>
 
-        <table>
-          <thead>
-            <tr className="dossierRow">
-              <th>property & valuation</th>
-              <th>value</th>
-            </tr>
-          </thead>
-
-          <tbody>
-            <tr>
-              <td colSpan={2} className="invisibleRow"></td>
-            </tr>
-
-            <tr className="dossierRow">
-              <td>asking price</td>
-              <td>{eur(property.askingPrice)}</td>
-            </tr>
-            <tr className="dossierRow">
-              <td>model value</td>
-              <td>{eur(valuation?.estimatedValue)}</td>
-            </tr>
-            <tr className="dossierRow">
-              <td>confidence range</td>
-              <td>{confidenceRange}</td>
-            </tr>
-            <tr className="dossierRow">
-              <td>verified ltv</td>
-              <td>{pct(report?.valuation?.verifiedLtv)}</td>
-            </tr>
-            <tr className="dossierRow">
-              <td>overvalued?</td>
-              <td>{yesNo(report?.valuation?.overvalued)}</td>
-            </tr>
-          </tbody>
-        </table>
+      <h2>See {property.county}</h2>
+      <div className="p-3 white-card-shadow light:black-card-shadow mb-10">
+        <CountyMap county={property.county}/>
       </div>
 
       <div className="white-card-shadow light:black-card-shadow p-3 my-4">
@@ -223,15 +237,15 @@ export default function LoanDossier() {
             <table>
               <tbody>
                 <tr className="dossierRow">
-                  <td>base APR</td>
+                  <td>Base APR</td>
                   <td>{aprFmt(aprSource.baseApr)}</td>
                 </tr>
                 <tr className="dossierRow">
-                  <td>green discount</td>
+                  <td>Green Discount</td>
                   <td>{((aprSource.discountBasisPoints ?? 0) / 100).toFixed(2)}%</td>
                 </tr>
                 <tr className="dossierRow">
-                  <td>final APR</td>
+                  <td>Final APR</td>
                   <td>{aprFmt(finalApr)}</td>
                 </tr>
               </tbody>

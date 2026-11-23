@@ -30,7 +30,7 @@ export default function Footer() {
             </div>
             <div className="flex justify-center">
                 <a href="https://github.com/JakOrl/Agentic_Lender">
-                    <img src="icons/github-logo.png" alt="github-logo" className="github-logo"/>
+                    <img src="icons/github-logo.svg" alt="github-logo" className="github-logo"/>
                 </a>
             </div>
         </footer>

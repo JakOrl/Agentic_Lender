@@ -77,8 +77,8 @@ export default function DecisionAction() {
     }
   }
 
-  if (error) return <p role="alert">{error}</p>;
-  if (!application || !property) return <p>Loading...</p>;
+  if (error) return <div className="data-page"><p role="alert">{error}</p></div>;
+  if (!application || !property) return <div className="data-page"><p>Loading...</p></div>;
 
   const canDecide = application.status === "AI_Deliberated" && !result;
   const greenEligible = report?.underwritingStrategist?.greenMortgageEligibleProvisional === true;
@@ -113,10 +113,10 @@ export default function DecisionAction() {
       </div>
 
       {!canDecide && !result && (
-        <p role="note" className="description pb-4">
+        <p role="note" className="text-xl text-red-500 my-6">
           {application.status === "AI_Deliberated"
             ? ""
-            : "This application can't be decided right now. It must be AI Deliberated, and this one is " +
+            : "This application can't be approved right now. It must be AI Deliberated, and this one is " +
               application.status + "."}
         </p>
       )}
@@ -136,7 +136,7 @@ export default function DecisionAction() {
       ) : (
         <form className="white-card-shadow light:black-card-shadow p-3 mb-4" onSubmit={handleSubmit}>
           <h2>Decision</h2>
-          <div className="radio-div mb-4">
+          <div className="radio-div mb-4 opac-animation">
             <input
               type="radio"
               id="approve"
@@ -203,9 +203,11 @@ export default function DecisionAction() {
         </form>
       )}
 
-      <button className="progressButton" onClick={() => navigate(`/loan-dossier/${applicationId}`)}>
-        Go to dossier to mint
-      </button>
+      {application.status === "Underwriter_Approved" && (
+        <button className="progressButton" onClick={() => navigate(`/loan-dossier/${applicationId}`)}>
+          Go to dossier to mint
+        </button>
+      )}
     </div>
   );
 }

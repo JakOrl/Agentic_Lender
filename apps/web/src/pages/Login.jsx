@@ -50,9 +50,9 @@ export default function Login() {
           <div className="login-left">
             <h1>Login</h1>
 
-            <form className="landing_inputs" id="login-form" onSubmit={handleSubmit}>
+            <form className="landing_inputs mt-15" id="login-form" onSubmit={handleSubmit}>
               <div className="input-login">
-                <img src="/icons/email.png" alt="envelope" className="input_image"/>
+                <img src="/icons/envelope.svg" alt="envelope" className="input_image"/>
                 <label htmlFor="login-email" className="input_label">Email</label>
                 <input 
                   id="login-email"
@@ -65,7 +65,7 @@ export default function Login() {
               </div>
 
               <div className="input-login">
-                <img src="/icons/password.png" alt="padlock" className="input_image"/>
+                <img src="/icons/padlock.svg" alt="padlock" className="input_image"/>
                 <label htmlFor="login-password" className="input_label">Password</label>
                 <input 
                   id="login-password"
@@ -76,17 +76,17 @@ export default function Login() {
                   required
                 />
               </div>
-
-              {error && <p role="alert" style={{ color: "crimson"}}>{error}</p>}
-              {message && <p>{message}</p>}
-
-              <div className="mt-6">
-                <button type="submit" className="action-button-login" disabled={loading}>
-                  {loading ? "Logging in..." : "Login"}
-                </button>
-              </div>
             </form>
-          
+
+            {error && <p role="alert" style={{ color: "crimson"}}>{error}</p>}
+            {message && <p>{message}</p>}
+
+            <div>
+              <button type="submit" form="login-form" className="action-button-login" disabled={loading}>
+                {loading ? "Logging in..." : "Login"}
+              </button>
+            </div>
+
             <div className="navbar-2-items"> 
               <a href="#" className="navbar-item" onClick={handleForgot}>
                 Forgot Password?
@@ -97,7 +97,10 @@ export default function Login() {
           </div>
 
           <div className="login-right">
-            <div className="login-gif"></div>
+            <div className="login-gif">
+                <img src="/gifs/treehouse.webp" alt="" aria-hidden="true"
+                    className="absolute inset-0 w-full h-full object-cover object-center pointer-events-none" />
+            </div>
           </div>
         </div>
       </div>

@@ -11,18 +11,33 @@
 @utility black-card-shadow {
   @apply shadow-[-0.5px_1px_5px] shadow-offBlack hover:shadow-mainBlue;
 }
+
 @utility my-blue-text-shadow {
-  @apply text-shadow-[-2px_2px_6px] text-shadow-mainBlueFaded;
+  @apply text-shadow-[-1px_1px_3px] text-shadow-mainBlueFaded;
 }
 @utility my-gray-text-shadow {
-  @apply text-shadow-[-2px_2px_6px] text-shadow-accentGray
+  @apply text-shadow-[-1px_1px_3px] text-shadow-accentGray
 }
 @utility my-black-text-shadow {
-  @apply text-shadow-[-2px_2px_6px] text-shadow-offBlack
+  @apply text-shadow-[-1px_1px_3px] text-shadow-offBlack
 }
+@utility my-white-text-shadow {
+  @apply text-shadow-[-1px_1px_5px] text-shadow-fadedWhite
+}
+
 @utility my-gray-drop-shadow {
   @apply drop-shadow-[-1.5px_0.5px_3px] drop-shadow-accentGray hover:drop-shadow-[-3px_1px_6px]
 }
+@utility my-blue-drop-shadow {
+  @apply drop-shadow-[-1.5px_0.5px_3px] drop-shadow-mainBlueFaded hover:drop-shadow-[-3px_1px_6px]
+}
+@utility my-white-drop-shadow {
+  @apply drop-shadow-[-1.5px_0.5px_3px] drop-shadow-fadedWhite hover:drop-shadow-[-3px_1px_6px]
+}
+@utility my-inset-shadow {
+  @apply inset-shadow-sm inset-shadow-offBlack light:inset-shadow-[#222121]
+}
+
 @utility link-effect {
   @apply hover:underline active:scale-95
 }
@@ -42,13 +57,24 @@
 /* SCROLL ANIMATION                */
 /* =============================== */
 
+html {
+  scroll-behavior: smooth;
+}
+
 .scrolling-row-absolute {
   animation: appear linear backwards;
   animation-timeline: view(), view();
-  animation-range: entry 0% cover 9%, exit 0% exit 100%;
+  animation-range: entry 150% cover 12%, exit 0% exit 100%;
+}
+
+.right-for-row-absolute {
+  animation: opac-animation linear backwards;
+  animation-timeline: view(), view();
+  animation-range: entry 150% cover 18%, exit 0% exit 100%;
 }
 
 @theme {
+  --font-my-mono : 'my-mono', ui-monospace, monospace;
   --color-mainBlue: #657E8D;
   --color-mainBlueFaded: #657e8dbb;
   --color-offBlack: #080808;
@@ -56,11 +82,19 @@
   --color-fadedAccentGray: #141516;
   --color-alternativeGray: #3b474e7d;
   --color-fadedWhite: #eeeff082;
+  --color-lightestGray: #b2b7b9;
+  --color-salmon: #ff7863
+}
+
+@font-face {
+  font-family: 'my-mono';
+  src: url('/fonts/RobotoMono-VariableFont_wght.ttf') format('truetype');
+  font-display: swap;
 }
 
 @layer components {
   :root {
-    @apply text-white text-[19px] my-blue-text-shadow accent-white light:text-offBlack light:accent-offBlack;
+    @apply text-white text-[17.1px] my-blue-text-shadow accent-white light:text-offBlack light:accent-offBlack;
   }
 
   body {
@@ -86,7 +120,7 @@
 
   .light-dark-toggle-button {
     @apply relative cursor-pointer pt-[0.5em] pb-[0.3em]  px-[1em] bg-alternativeGray 
-      blue-card-shadow inset-shadow-sm inset-shadow-offBlack 
+      blue-card-shadow my-inset-shadow 
       grid grid-cols-2 pl-2.5 items-center
   }
 
@@ -99,7 +133,7 @@
   }
 
   .footer-header {
-    @apply text-[50px] my-gray-text-shadow cursor-default text-center
+    @apply text-[45px] my-gray-text-shadow cursor-default text-center
       
   }
 
@@ -121,6 +155,31 @@
 
   .github-logo {
     @apply w-15 mt-3 my-gray-drop-shadow active:scale-95
+  }
+
+  /* =============================== */
+  /* GIFS                            */
+  /* =============================== */
+
+  .about-right-gif,
+  .agent-gif-1,
+  .agent-gif-2,
+  .agent-gif-3,
+  .agent-gif-4,
+  .login-gif,
+  .signup-gif {
+    @apply relative overflow-hidden h-full cursor-crosshair
+      white-card-shadow light:black-card-shadow;
+  }
+
+  .audit-console-frame {
+    @apply relative w-full h-full overflow-hidden bg-black
+      white-card-shadow light:black-card-shadow cursor-crosshair;
+  }
+
+  .audit-console-gif {
+    @apply absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2
+      max-w-none pointer-events-none;
   }
 
   /* =============================== */
@@ -177,8 +236,19 @@
     @apply sticky top-2 flex items-end justify-center mt-18;
   }
 
+
+
   .scrolling-row-absolute {
-    @apply sticky top-2 z-20 flex items-stretch gap-3 h-16 mx-2 -mt-18 justify-center;
+    @apply sticky top-2 z-20 mx-2 -mt-18;
+  }
+
+  .middle-for-row-absolute {
+    @apply flex items-stretch gap-3 justify-center h-16;
+  }
+
+  .right-for-row-absolute {
+    @apply absolute right-0 top-0 h-16 flex flex-row items-center gap-5 pl-6 pr-3.5
+      white-card-shadow bg-offBlack light:black-card-shadow light:bg-white;
   }
 
   .navbar-item {
@@ -211,7 +281,7 @@
 
   .logo {
     @apply size-10 mr-2 bg-mainBlue
-      mask-[url('/icons/house-logo.png')] mask-no-repeat mask-contain mask-center cursor-crosshair;
+      mask-[url('/icons/house-logo.svg')] mask-no-repeat mask-contain mask-center cursor-crosshair;
   }
 
   .logo-shadow {
@@ -238,7 +308,7 @@
   }
 
   .tagline-div {
-    @apply grid grid-cols-1 bg-offBlack white-card-shadow 
+    @apply grid grid-cols-1 bg-offBlack white-card-shadow overflow-hidden
       w-full max-w-275 min-w-0
       light:bg-white light:black-card-shadow;
   }
@@ -248,20 +318,43 @@
   }
 
   .tagline-marquee marquee {
-    @apply w-full text-[13px] text-fadedWhite
-      my-blue-text-shadow light:text-black;
+    @apply w-full text-[16px] text-fadedWhite
+      my-blue-text-shadow light:text-black bg-offBlack light:bg-white;
   }
 
   .tagline-main {
-    @apply text-[74px] ml-3.5 my-0 my-blue-text-shadow
+    @apply text-[67px] ml-3.5 -mb-3 my-blue-text-shadow
+      transition-transform duration-300 ease-out;
   }
 
   .tagline-keyword {
-    @apply text-[74px] mr-3.5 text-mainBlue my-blue-text-shadow;
+    @apply inline-block transition-transform duration-300 ease-out
+      text-[67px] mr-3.5 text-mainBlue my-blue-text-shadow;
+  }
+
+  .tagline-swap {
+    @apply relative overflow-hidden mb-3;
+  }
+
+  .tagline-swap-out {
+    @apply transition-transform duration-300 ease-out;
+  }
+
+  .tagline-swap-in {
+    @apply absolute inset-x-0 top-0 whitespace-nowrap text-center
+      translate-y-full transition-transform duration-300 ease-out;
+  }
+
+  .tagline-div:hover .tagline-swap-out{
+    @apply -translate-y-full;
+  }
+
+  .tagline-div:hover .tagline-swap-in{
+    @apply translate-y-0;
   }
 
   .tagline-features {
-    @apply text-[50px] ml-3.5 cursor-text my-blue-text-shadow;
+    @apply text-[45px] ml-3.5 cursor-text my-blue-text-shadow;
   }
 
   .description-action-button-div {
@@ -269,7 +362,13 @@
   }
 
   .description {
-    @apply text-[15px] text-fadedWhite my-blue-text-shadow text-left light:text-offBlack;
+    @apply text-[18px] text-fadedWhite my-blue-text-shadow text-left light:text-offBlack;
+  }
+
+  .tagline-div:hover .tagline-marquee marquee,
+  .feature-card:hover .description,
+  .agent-card:hover .description {
+    @apply text-white light:text-offBlack
   }
 
   .landing-page-about-section,
@@ -287,6 +386,10 @@
     white-card-shadow light:black-card-shadow;
   }
 
+  .about-left:hover .description {
+    @apply text-white light:text-offBlack
+  }
+
   .point-description-div {
     @apply my-3 flex
   }
@@ -296,38 +399,54 @@
       shadow-[-1px_1px_4px] shadow-mainBlue
   }
 
-  .about-right-gif {
-    @apply bg-[url('/gifs/swaying-clouds.gif')] bg-no-repeat bg-cover h-full cursor-crosshair 
-      white-card-shadow light:black-card-shadow
-  }
-
   .about-right,
   .features-right,
   .features-left,
   .login-right,
   .login-left,
   .agent-card {
-    @apply grid grid-cols-1 gap-4 p-10 white-card-shadow light:black-card-shadow
+    @apply grid grid-cols-1 gap-4 p-10 white-card-shadow light:black-card-shadow;
+    animation-duration: 0.7s;
+    animation-name: opac-animation;
+    animation-timing-function: ease-out;
   }
 
   .feature-card,
   .input-signup,
-  .input-login,
-  .sidebar-link {
-    @apply flex flex-2 text-left gap-5  items-center p-6 bg-alternativeGray
-      inset-shadow-sm inset-shadow-offBlack hover:bg-mainBlueFaded
+  .input-login {
+    @apply flex flex-2 text-left gap-5 items-center p-6 bg-alternativeGray
+      my-inset-shadow hover:bg-mainBlueFaded
       white-card-shadow light:black-card-shadow
   }
 
+  .feature-card .description,
+  .feature-heading .description {
+    @apply light:my-white-text-shadow
+  }
+
+  .sidebar-link {
+    @apply bg-alternativeGray my-inset-shadow hover:bg-mainBlueFaded
+      white-card-shadow  grid grid-cols-[1fr_3fr] items-center 
+      light:my-white-text-shadow light:black-card-shadow light:bg-lightestGray
+  }
+
+  .sidebar-label-icon-div {
+    @apply grid grid-cols-1
+  }
+
+  .application-signal {
+    @apply text-fadedWhite hover:no-underline text-[15px] light:text-offBlack light:my-blue-drop-shadow
+  }
+
   .feature-index {
-    @apply text-[45px] font-bold bg-accentGray p-2 light:text-white 
-      my-black-text-shadow inset-shadow-sm inset-shadow-offBlack
+    @apply text-[40px] font-bold bg-accentGray p-2 light:text-white 
+      my-black-text-shadow my-inset-shadow
       white-card-shadow light:black-card-shadow
   }
 
   .features-left-gif {
-    @apply  bg-[url('/gifs/village-model.gif')] bg-no-repeat bg-cover h-full cursor-crosshair
-      bg-position-[0px_36px] white-card-shadow light:black-card-shadow
+    @apply relative overflow-hidden h-full cursor-crosshair
+      white-card-shadow light:black-card-shadow;
   }
 
   .landing-page-agents-section {  
@@ -362,28 +481,11 @@
     @apply h-full bg-black row-span-5
   }
 
-  .agent-gif-1 {
-    @apply  bg-[url('/gifs/agent-1.gif')] bg-no-repeat bg-center bg-size-[82%] h-full cursor-crosshair
-      white-card-shadow light:black-card-shadow
-  }
-  .agent-gif-2 {
-    @apply  bg-[url('/gifs/agent-2.gif')] bg-no-repeat bg-position-[50%_calc(50%+4px)] bg-size-[90%] h-full cursor-crosshair
-      white-card-shadow light:black-card-shadow
-  }
-  .agent-gif-3 {
-    @apply  bg-[url('/gifs/agent-3.gif')] bg-no-repeat bg-position-[50%_calc(50%+12px)] bg-size-[130%] h-full cursor-crosshair 
-      white-card-shadow light:black-card-shadow
-  }
-  .agent-gif-4 {
-    @apply  bg-[url('/gifs/agent-4.gif')] bg-no-repeat bg-position-[50%_calc(50%+6px)] bg-size-[71%] h-full cursor-crosshair
-      white-card-shadow light:black-card-shadow
-  }
-
   .agent-heading-before {
-    @apply font-bold text-[30px] text-accentGray pr-3.5 my-gray-text-shadow light:my-blue-text-shadow
+    @apply font-bold text-[27px] text-accentGray pr-3.5 my-gray-text-shadow light:my-blue-text-shadow
   }
   .agent-heading {
-    @apply font-bold text-[30px] my-blue-text-shadow
+    @apply font-bold text-[27px] my-blue-text-shadow
   }
   .agent-heading-div {
     @apply flex justify-center 
@@ -394,14 +496,14 @@
   /* =============================== */
 
   h1 {
-    @apply text-[70px] mb-2 my-blue-text-shadow;
+    @apply text-[63px] mb-2 my-blue-text-shadow;
   }
   .data-h1 {
-    @apply text-[62px] mb-4 pt-4 pb-1
+    @apply text-[63px] mb-4 pt-4 pb-1
   }
 
   h2 {
-    @apply text-[30px] mb-2;
+    @apply text-[27px] mb-2;
   }
 
   /* =============================== */
@@ -409,14 +511,18 @@
   /* =============================== */
 
   table {
-    @apply border-collapse w-full relative isolate overflow-hidden cursor-pointer;
+    @apply border-collapse w-full relative isolate overflow-hidden;
+  }
+
+  table:hover .audit-th th {
+    @apply bg-[#202427] light:bg-salmon
   }
 
   tr {
     @apply grid blue-card-shadow
   }
-  tr:hover td:not(.invisibleRow) {
-    @apply bg-mainBlueFaded underline underline-offset-2 text-white;
+  tr:not(.pipelineRow):hover td:not(.invisibleRow) {
+    @apply bg-mainBlueFaded light:bg-mainBlue text-white my-gray-text-shadow;
   }
   tr:active td:not(.invisibleRow) {
     @apply bg-accentGray;
@@ -424,22 +530,33 @@
 
   td:not(.invisibleRow), th {
     @apply relative border-fadedWhite border-t border-l pr-2 pl-2 pt-1.5 pb-1.5 
-      bg-fadedAccentGray inset-shadow-sm inset-shadow-offBlack my-gray-text-shadow
-        font-mono text-[19px] 
-        light:bg-alternativeGray light:my-blue-text-shadow;
+      bg-fadedAccentGray my-inset-shadow my-gray-text-shadow text-[17px] 
+        light:bg-salmon light:my-white-text-shadow;
   }
+
   td:not(.invisibleRow):last-of-type, th:last-of-type {
     @apply border-r;
   }
-  td:hover::after,
-  th:hover::after {
+
+  td:hover::after {
     @apply content-[''] absolute left-0 top-[-5000px] h-[10000px] w-full
       bg-mainBlueFaded opacity-20 z-10 pointer-events-none;
   }
 
-  .light td:hover::after,
-  th:hover::after {
-    @apply bg-accentGray
+  .light td:hover::after {
+    @apply opacity-0
+  }
+
+  .light .pipelineRow td:hover::after {
+    @apply opacity-20
+  }
+
+  .audit-th th {
+    @apply relative z-20;
+  }
+
+  .audit-th th:hover::after {
+    @apply opacity-0
   }
 
   tr:last-of-type td, th {
@@ -451,7 +568,7 @@
   }
 
   th {
-    @apply border-white hover:bg-accentGray active:text-offBlack;
+    @apply border-white active:text-offBlack hover:text-white tracking-wide;
   }
 
   .invisibleRow {
@@ -459,8 +576,27 @@
   }
 
   .pipelineRow {
-    @apply grid-cols-4
+    @apply grid-cols-[0.2fr_1fr_1fr_1fr_1fr] cursor-pointer
+    hover:text-teal-400 light:hover:text-blue-700
   }
+
+  .pipeline-head-row {
+    @apply grid-cols-[0.2fr_1fr_1fr_1fr_1fr] 
+  }
+
+  .pipeline-head-row th {
+    @apply light:bg-lightestGray
+  }
+
+  .pipelineRow:hover td {
+    @apply my-white-text-shadow
+  }
+  
+  .pipelineRow td {
+    @apply flex items-center hover:py-3.5 font-my-mono justify-center 
+      light:bg-lightestGray
+  }
+
   .dossierRow {
     @apply grid-cols-2
   }
@@ -470,28 +606,45 @@
   /* =============================== */
 
   .sidebar-logo-title-div {
-    @apply grid grid-cols-[auto_1fr] m-4 mt-10 items-end gap-3 link-effect;
+    @apply grid grid-cols-[1fr_3fr] mb-10 py-4.5 items-end link-effect w-full
+      white-card-shadow light:black-card-shadow pl-2;
   }
 
   .sidebar-logo {
-    @apply cursor-pointer invert light:invert-0 w-10 m-0 p-0 my-gray-drop-shadow ;
+    @apply cursor-pointer invert light:invert-0 w-10 my-gray-drop-shadow justify-self-center;
   }
 
   .sidebar-title {
-    @apply cursor-pointer text-[20px] m-0 p-0 text-shadow-lg;
+    @apply cursor-pointer text-[24px] my-blue-text-shadow -mb-1.5;
   }
 
   .sidebar-link {
-    @apply link-effect hover:bg-alternativeGray py-3.5 w-full items-center p-5 cursor-pointer
-      light:text-white
+    @apply hover:bg-alternativeGray py-3.5 w-full items-center p-5 cursor-pointer my-inset-shadow
+  }
+
+  .sidebar-link:hover .navitem-label {
+    @apply underline
   }
 
   .sidebar-link-icon {
-    @apply w-6 invert my-gray-drop-shadow
+    @apply w-7 invert my-gray-drop-shadow light:invert-0 light:my-white-drop-shadow
   }
 
   .sidebar-link-active {
-    @apply underline bg-accentGray hover:bg-accentGray light:bg-mainBlue light:hover:bg-mainBlue
+    @apply bg-accentGray hover:bg-accentGray light:bg-mainBlue light:hover:bg-mainBlue
+  }
+
+  .sidebar-link-active .sidebar-link-icon {
+    @apply invert light:my-gray-drop-shadow
+  }
+
+  .sidebar-link-active .navitem-label,
+  .sidebar-link-active .application-signal {
+    @apply text-white  light:my-gray-text-shadow
+  }
+
+  .sidebar-link-active .navitem-label {
+    @apply underline text-white  light:my-gray-text-shadow
   }
 
   .sidebar-link-disabled {
@@ -500,7 +653,8 @@
   }
 
   .sidebar-background {
-    @apply h-full w-1/6 fixed left-0 bg-alternativeGray
+    @apply h-full w-65 fixed left-0 bg-offBlack light:bg-white p-3 white-card-shadow light:black-card-shadow
+      flex flex-col
   }
 
   .sidebar-image-div {
@@ -508,7 +662,7 @@
   }
 
   .sidebar-image {
-    @apply size-24 rounded-full object-cover my-gray-drop-shadow mt-1
+    @apply size-24 object-cover my-gray-drop-shadow mt-1 invert light:invert-0
   }
 
   .sidebar-diving-line {
@@ -571,18 +725,9 @@
     @apply flex gap-2.5 justify-center white-card-shadow light:black-card-shadow
   }
 
-  .login-gif {
-    @apply  bg-[url('/gifs/treehouse.gif')] bg-no-repeat bg-cover h-full cursor-crosshair bg-center
-      white-card-shadow light:black-card-shadow
-  }
-  .signup-gif {
-    @apply  bg-[url('/gifs/rain-shelter.gif')] bg-no-repeat bg-cover h-full cursor-crosshair bg-center
-      white-card-shadow light:black-card-shadow
-  }
-
   textarea {
     @apply bg-alternativeGray p-3 w-full
-      blue-card-shadow inset-shadow-sm inset-shadow-offBlack
+      blue-card-shadow my-inset-shadow
   }
   /* =============================== */
   /* RADIO                           */
@@ -593,7 +738,7 @@
   }
   .radio_text {
     @apply relative cursor-pointer py-[0.5em] px-[1em] bg-alternativeGray 
-      blue-card-shadow inset-shadow-sm inset-shadow-offBlack 
+      blue-card-shadow my-inset-shadow
   }
   .radio-div {
     @apply grid grid-cols-2 mt-4 
@@ -632,7 +777,58 @@
   /* =============================== */
 
   .data-page {
-    @apply w-full pr-4;
-      padding-left: calc(100vw / 6 + 1rem); 
+    @apply w-full pr-18 pl-80;
+    animation-duration: 0.5s;
+    animation-name: show;
+    animation-timing-function: ease-in-out;
+  }
+
+  .data-h1, h1 {
+    animation-duration: 1.5s;
+    animation-name: opac-animation;
+    animation-timing-function: ease-in-out;
+  }
+
+  table, opac-animation, h2, .description, p, input, button, .radio-div {
+    animation-duration: 0.9s;
+    animation-name: opac-animation;
+    animation-timing-function: ease-out;
+  }
+
+  label, .sidebar-image, .logo, img, .input_image {
+    animation-duration: 0.7s;
+    animation-name: opac-animation;
+    animation-timing-function: ease-out;
+  }
+
+  td, textarea {
+    animation-duration: 1.1s;
+    animation-name: opac-animation;
+    animation-timing-function: ease-out;
+  }
+
+}
+
+
+@keyframes show {
+  0% {
+    opacity: 0%;
+    translate: 0 100vw;
+  }
+  100% {
+    opacity: 100%;
+    translate: 0 0;
+  }
+}
+
+@keyframes opac-animation {
+  0% {
+    opacity: 0%;
+  }
+  70% {
+    opacity: 0%;
+  }
+  100% {
+    opacity: 100%;
   }
 }

@@ -1,20 +1,53 @@
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import AgentCarousel from "../components/agentCarousel";
 import Footer from "../components/footer";
+import { onAuthStateChanged } from "firebase/auth";
+import { auth } from "../firebase";
+import { useEffect, useState } from "react";
 
 export default function LandingPage() {
-    const scroll_down = "< scroll down >"
+    const scroll_down = "< click or scroll >"
+    const navigate = useNavigate();
+    const [accountName, setAccountName] = useState("");
+
+    useEffect(() => {    
+            const stopListening = onAuthStateChanged(auth, async (user) => {
+                if (!user) {
+                    setAccountName("");
+                    return;
+                }
+    
+                setAccountName(user.displayName || user.email);
+            });
+    
+            return () => {
+                stopListening();
+            };
+        }, []);
+
     return (
         <div >
             
             <div id="landing-page-section-1" className="landing-page-section-1">
+                <img 
+                    src="/gifs/outerspace.webp"
+                    alt="" aria-hidden="true"
+                    className="absolute inset-0 -z-10 w-full h-full object-cover object-bottom pointer-events-none light:hidden"
+                />
+                <img
+                    src="/gifs/distant-city.webp"
+                    alt="" aria-hidden="true" loading="lazy"
+                    className="hidden light:block absolute inset-0 -z-10 w-full h-full object-cover object-bottom pointer-events-none"
+                />
                 <div className="scrolling-path">
                     <div className="scrolling-row-sticky">
                         <div className="grid grid-cols-1">
-                            <div className="tagline-div">
-                                <div>
-                                    <p className="tagline-main">LENDING MADE {" "}
+                            <div className="tagline-div cursor-pointer" onClick={() => navigate(`/login`)}>
+                                <div className="tagline-swap">
+                                    <p className="tagline-main tagline-swap-out">LENDING MADE {" "}
                                     <span className="tagline-keyword">AGENTIC</span></p>
+                                    <p className="tagline-main tagline-swap-in">CLICK TO {" "}
+                                    <span className="tagline-keyword">LOGIN</span></p>
                                 </div>
                                 <div className="tagline-marquee">
                                     <marquee behavior="alternate" direction="left">{scroll_down}</marquee>
@@ -26,26 +59,46 @@ export default function LandingPage() {
             </div>
 
             <div className="scrolling-row-absolute">
-                <div className="logo-title-div">
-                    <div className="logo-shadow">
-                        <div className="logo" role="img" aria-label="house" />
+                <div className="middle-for-row-absolute">
+                    <div className="logo-title-div">
+                        <div className="logo-shadow">
+                            <div className="logo" role="img" aria-label="house" />
+                        </div>
+                        <a href="#landing-page-section-1" className="title">AGENTIC LENDER</a>
                     </div>
-                    <a href="#landing-page-section-1" className="title">AGENTIC LENDER</a>
+
+                    <div className="navbar">
+                        <a href="#landing-page-about-section" className="navbar-item">About</a>
+                        <a href="#landing-page-features-section" className="navbar-item">Features</a>
+                        <a href="#landing-page-agents-section" className="navbar-item">Agents</a>
+                    </div>
+
+                    <div className="action-button-div">
+                        <Link to="/login" className="action-button-login">Login</Link>
+                        <Link to="/pipeline" className="action-button-signup">Pipeline</Link>
+                    </div>
                 </div>
 
-                <div className="navbar">
-                    <a href="#landing-page-about-section" className="navbar-item">About</a>
-                    <a href="#landing-page-features-section" className="navbar-item">Features</a>
-                    <a href="#landing-page-agents-section" className="navbar-item">Agents</a>
-                </div>
-
-                <div className="action-button-div">
-                    <Link to="/login" className="action-button-login">Login</Link>
-                    <Link to="/pipeline" className="action-button-signup">Pipeline</Link>
-                </div>
+                {accountName !== "" && (
+                    <div className="right-for-row-absolute">
+                        <p className="text-center my-blue-text-shadow">{accountName}</p>
+                        <img src="/icons/profile.svg" alt="person" className="input_image"/>
+                    </div>
+                )}
             </div>
 
-            <div className="section-1-transition"></div>
+            <div className="section-1-transition">
+                <img
+                    src="/gifs/outerspace.webp"
+                    alt="" aria-hidden="true" loading="lazy"
+                    className="absolute inset-x-0 top-0 h-screen w-full -z-20 object-cover object-bottom scale-y-[-1] pointer-events-none light:hidden"
+                />
+                <img
+                    src="/gifs/distant-city.webp"
+                    alt="" aria-hidden="true" loading="lazy"
+                    className="hidden light:block absolute inset-x-0 top-0 h-screen w-full -z-20 object-cover object-bottom scale-y-[-1] pointer-events-none"
+                />
+            </div>
 
             <div className="long-scrolling-path">
                 <div id="landing-page-about-section" className="landing-page-about-section">
@@ -80,7 +133,13 @@ export default function LandingPage() {
                         </div>
                     </div>
                     <div className="about-right">
-                        <div className="about-right-gif"></div>
+                        <div className="about-right-gif">
+                            <img
+                                src="/gifs/swaying-clouds.webp"
+                                alt="" aria-hidden="true" loading="lazy"
+                                className="absolute inset-0 w-full h-full object-cover pointer-events-none"
+                            />
+                        </div>
                     </div>
                 </div>
             </div>
@@ -90,7 +149,14 @@ export default function LandingPage() {
                 <div id="landing-page-features-section" className="landing-page-features-section">
                     <div className="features-left">
                         <div className="features-left-gif">
-                            <div className="tagline-div">
+                            <img
+                                src="/gifs/village-model.webp"
+                                alt=""
+                                aria-hidden="true"
+                                loading="lazy"
+                                className="absolute inset-0 w-full h-full object-cover object-[0px_36px] pointer-events-none"
+                            />
+                            <div className="tagline-div relative">
                                 <p className="tagline-features">FEATURES</p>
                             </div>
                         </div>
