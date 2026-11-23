@@ -121,4 +121,24 @@ async function mintLoanNote({applicationId, principalCents, aprBasisPoints, term
     }
 }
 
-module.exports = {mintLoanNote, applicationKeyFor};
+//==================================================================
+// COR-07: reads the audit hash stored on-chain for an application.
+// Returns it as 64 hex characters without 0x, the same format Core
+// saves in Firestore. Returns null if the application has no note.
+//==================================================================
+async function readAuditHash(applicationId){
+    const {provider, contract} = connect();
+    try{
+        const hash = await withTimeout(contract.auditHashOf(applicationKeyFor(applicationId)), LEDGER_TIMEOUT_MS);
+        return hash.slice(2);
+    } catch (err){
+        if (revertName(contract, err) === 'NoteNotFound'){
+            return null;
+        }
+        throw err;
+    } finally{
+        provider.destroy();
+    }
+}
+
+module.exports = {mintLoanNote, readAuditHash, applicationKeyFor};

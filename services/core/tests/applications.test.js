@@ -459,3 +459,14 @@ test('declining stores no APR', async () => {
     const saved = (await db.collection('applications').doc(id).get()).data();
     assert.strictEqual(saved.finalApr, undefined);
 });
+
+test('approving the same application again gets 409 and keeps the first APR', async () => {
+    const id = await greenApplication({ berRating: 'A2', berCertificateRef: 'BER102345678', eligible: true });
+    await decide(underwriter, id, { decision: 'Underwriter_Approved', greenProofConfirmed: true });
+    const res = await decide(underwriter, id, { decision: 'Underwriter_Approved', greenProofConfirmed: false });
+    assert.strictEqual(res.status, 409);
+    const saved = (await db.collection('applications').doc(id).get()).data();
+    assert.strictEqual(saved.finalApr, 3.75);
+    assert.strictEqual(saved.discountBasisPoints, 25);
+    assert.strictEqual(saved.greenDiscountReason, 'applied');
+});

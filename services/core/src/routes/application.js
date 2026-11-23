@@ -12,7 +12,7 @@ const {STATUSES, assertTransition}= require('../status');
 const {calculateGreenDiscount} = require('../greenDiscount');
 const {AI_SCHEMA_VERSION, isPlainObject, buildAiPayload} = require('../aiEngine');
 const ledger = require('../ledger');
-const {buildAuditPayload, sha256Hex} = require('../audit');
+const {buildAuditPayload, sha256Hex, canonicalJson} = require('../audit');
 const DECISIONS = ['Underwriter_Approved', 'Declined']
 const MAX_SCENARIO_APR = 25;
 
@@ -504,6 +504,72 @@ router.get('/:id/loan-note', authenticate, async (req, res, next) =>{
 });
 
 //====================================================
+// COR-07: checks a minted loan against its blockchain hash.
+// Rebuilds the audit payload from what Firestore holds now, hashes it,
+// and compares it with the AuditRecord saved at mint and the hash on the
+// loan note on-chain. match is only true when all three agree.
+// changedFields lists the parts of the payload that differ from what was minted
+//====================================================
+router.get('/:id/audit/verify', authenticate, async (req, res, next) =>{
+    try{
+        const applicationId = req.params.id;
+        const appSnap = await db.collection('applications').doc(applicationId).get();
+        if (!appSnap.exists){
+            return res.status(404).json({error: 'application not found'});
+        }
+        const application = appSnap.data();
+        if (!canView(application, req.user)){
+            return res.status(403).json({error: 'Not allowed to view this application'});
+        }
+
+        const auditSnap = await db.collection('auditRecords').doc(applicationId).get();
+        if (!auditSnap.exists){
+            return res.status(404).json({error: 'application has not been minted yet'});
+        }
+        const auditRecord = auditSnap.data();
+
+        const payload = buildAuditPayload({
+            applicationId,
+            application,
+            valuation: await findResult('valuations', applicationId),
+            decision: await findResult('committeeDecisions', applicationId),
+        });
+        const recomputedHash = sha256Hex(payload);
+
+        let chainHash;
+        try{
+            chainHash = await ledger.readAuditHash(applicationId);
+        } catch (err){
+            console.error('Ledger read failed:', err.message);
+            return res.status(502).json({error: 'The ledger could not be reached to check the audit hash'});
+        }
+
+        const minted = auditRecord.hashedPayload || {};
+        const changedFields = Object.keys({...minted, ...payload})
+            .filter((key) => canonicalJson(minted[key] ?? null) !== canonicalJson(payload[key] ?? null))
+            .sort();
+        const recordMatch = recomputedHash === auditRecord.sha256Hash;
+        const chainMatch = chainHash !== null && chainHash === auditRecord.sha256Hash;
+
+        return res.json({
+            applicationId,
+            match: recordMatch && chainMatch,
+            recordMatch,
+            chainMatch,
+            recomputedHash,
+            recordHash: auditRecord.sha256Hash,
+            chainHash,
+            changedFields,
+            blockchainTxId: auditRecord.blockchainTxId,
+            checkedAt: new Date().toISOString(),
+        });
+    } catch (err){
+        return next(err);
+    }
+});
+
+
+//====================================================
 // Messages between the borrower and their assigned broker (MOB-06, WEB-09).
 // The owner borrower and the assigned broker can read and send,
 // underwriters can only read, everyone else gets 403
@@ -595,4 +661,4 @@ router.post('/:id/messages', authenticate, async (req, res, next) =>{
     }
 });
 
-module.exports = router;
+module.exports = router;
