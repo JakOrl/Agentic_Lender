@@ -4,6 +4,10 @@ import { apiGet, apiPost, getOrNull } from "../api";
 import { NOT_VALUED, eur, pct, yesNo, label } from "../format";
 import { handleLoadError } from "../functions/handleLoadError";
 import CountyMap from "../components/countyMap";
+import { auth } from "../firebase";
+import { onAuthStateChanged } from "firebase/auth";
+
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
 const REASONS = {
   applied: "Green Mortgage discount applied.",
@@ -27,6 +31,7 @@ export default function LoanDossier() {
   const [minting, setMinting] = useState(false);
   const [mintResult, setMintResult] = useState(null);
   const [mintError, setMintError] = useState("");
+  const [role, setRole] = useState("");
 
   useEffect(() => {
     async function load() {
@@ -50,6 +55,35 @@ export default function LoanDossier() {
     }
     load();
   }, [applicationId, navigate]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const stopListening = onAuthStateChanged(auth, async (user) => {
+      if (!user) {
+        setRole("");
+        return;
+      }
+
+      try {
+        const idToken = await user.getIdToken();
+        const res = await fetch(`${API_URL}/me`, {
+          headers: { Authorization: `Bearer ${idToken}` },
+        });
+        if (!res.ok) throw new Error(`GET /me failed with ${res.status}`);
+        const data = await res.json();
+        if (!cancelled) setRole(data.role || "");
+      } catch (err) {
+        console.error("Failed to load role", err);
+        if (!cancelled) setRole("");
+      }
+    });
+
+    return () => {
+      cancelled = true;
+      stopListening();
+    };
+  }, []);
 
   async function handleMint() {
     setMintError("");
@@ -286,7 +320,8 @@ export default function LoanDossier() {
         )}
       </div>
 
-      {application.status === "Underwriter_Approved" && (
+
+      {role === "underwriter" && application.status === "Underwriter_Approved" && (
         <div className="my-4">
           <button className="progressButton" onClick={handleMint} disabled={minting}>
             {minting ? "Minting..." : "Mint loan note"}
@@ -294,9 +329,9 @@ export default function LoanDossier() {
         </div>
       )}
 
-      {mintError && <p role="alert">{mintError}</p>}
+      {role === "underwriter" && mintError && <p role="alert">{mintError}</p>}
 
-      {mintResult && (
+      {role === "underwriter" && mintResult && (
         <div className="white-card-shadow light:black-card-shadow p-3 my-4">
           <h2>Loan note minted</h2>
           <p className="description">Status: {mintResult.status}</p>
