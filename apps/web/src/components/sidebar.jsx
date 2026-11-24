@@ -173,6 +173,18 @@ export default function Sidebar() {
                 </React.Fragment>
             )}
 
+            {role === "broker" && (
+                <React.Fragment>
+                    <NavItem to={lastId && `/message-borrower/${lastId}`}>
+                        <img src="/icons/message.svg" alt="gavel" className="sidebar-link-icon" />
+                        <div className="sidebar-label-icon-div">
+                            <p className="navitem-label">Message Borrower</p>
+                            <p className="application-signal">{lastId}</p>
+                        </div>
+                    </NavItem>
+                </React.Fragment>
+            )}
+
             <LogoutButton />
         </nav>
     );

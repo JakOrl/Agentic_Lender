@@ -7,11 +7,14 @@ import LoanDossier from "./pages/LoanDossier";
 import AuditConsole from "./pages/AuditConsole";
 import DecisionAction from "./pages/DecisionAction";
 import LandingPage from "./pages/LandingPage";
+import MessageBorrower from "./pages/MessageBorrower";
+
 import { onAuthStateChanged } from "firebase/auth";
 import { auth } from "./firebase";
 import ScrollToTop from "./functions/ScrollToTop";
 import Sidebar from "./components/sidebar";
 import RequireUnderwriter from "./functions/requireUnderwriter";
+import RequireBroker from "./functions/requireBroker";
 import LightDarkToggle from "./components/lightDarkToggle";
 
 
@@ -40,6 +43,7 @@ function App() {
           <Route path="/loan-dossier/:applicationId" element={<RequireAuth><LoanDossier /></RequireAuth>} />
           <Route path="/audit-console/:applicationId" element={<RequireAuth><AuditConsole /></RequireAuth>} />
           <Route path="/decision-action/:applicationId" element={<RequireUnderwriter><DecisionAction /></RequireUnderwriter>} />
+          <Route path="/message-borrower/:applicationId" element={<RequireBroker><MessageBorrower/></RequireBroker>} />
           <Route path="*" element={<Navigate to="/landing-page" replace />} />
         </Routes>
       </main>
