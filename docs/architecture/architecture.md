@@ -1,7 +1,7 @@
 # AL Architecture Overview
 
 **Owner:** Jakub
-**Status:** Sprint 0 (prototype phase). Ports shown are local development defaults.
+**Status:** Sprint 3 (release candidate). Ports shown are local development defaults.
 
 AL-Core is the hub. Mobile and Web only ever talk to Core. Core talks to
 Firebase, the AI Engine, and the blockchain. Nothing else connects directly.
@@ -26,7 +26,7 @@ flowchart LR
         AI["AL-AI Engine<br/>Flask :5001"]
     end
 
-    Core -->|POST /valuate| AI
+    Core -->|POST /valuate, /stress-test| AI
 
     subgraph Firebase["Firebase (local emulators)"]
         Auth["Authentication :9099"]
@@ -40,7 +40,7 @@ flowchart LR
         Contract["LoanNote contract"]
     end
 
-    Core -->|mint note + audit hash| Contract
+    Core -->|mint note, read audit hash| Contract
 ```
 
 ## 2. End-to-end journey
@@ -73,6 +73,11 @@ sequenceDiagram
     M->>C: GET application
     C-->>M: Updated status
     M-->>B: Shows Funded
+    W->>C: GET /audit/verify
+    C->>C: Rehash the saved decision
+    C->>L: auditHashOf(...)
+    L-->>C: Stored hash
+    C-->>W: match or changed fields
 ```
 
 ## Local ports at a glance
