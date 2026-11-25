@@ -19,7 +19,7 @@ export default function LightDarkToggle() {
     }, [theme]);
 
     return (
-        <div className="light-dark-toggle">
+        <div className="light-dark-toggle print:hidden">
             <div className="radio-div">
                 <input 
                     type="radio" 
@@ -31,7 +31,7 @@ export default function LightDarkToggle() {
                     onChange={() => setTheme("light")}
                 />
                 <label htmlFor="light" className="light-dark-toggle-button">
-                    <img src="/icons/sun.svg" alt="sun" className="w-6 invert light:invert-0" />
+                    <img src="/icons/sun.svg" alt="sun" className="ldtb-image" />
                 </label>
 
                 <input 
@@ -44,7 +44,7 @@ export default function LightDarkToggle() {
                     onChange={() => setTheme("dark")}
                 />
                 <label htmlFor="dark" className="light-dark-toggle-button">
-                    <img src="/icons/moon.svg" alt="sun" className="w-6 invert light:invert-0" />
+                    <img src="/icons/moon.svg" alt="sun" className="ldtb-image" />
                 </label>
             </div>
         </div>

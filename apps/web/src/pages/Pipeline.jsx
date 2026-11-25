@@ -1,7 +1,9 @@
 import { useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { apiGet, getOrNull } from "../api";
-import { NOT_VALUED, pct, eur } from "../format";
+import { pct, eur } from "../format";
+import { signOut } from "firebase/auth";
+import { auth } from "../firebase"; 
 
 export default function Pipeline() {
   const navigate = useNavigate();
@@ -33,6 +35,9 @@ export default function Pipeline() {
         setApplications(data.applications);
       } catch (err) {
         if (err.status === 401 || err.message === "Not signed in") {
+          if (err.status === 401) {
+            await signOut(auth);
+          }
           navigate("/login");
         } else {
           setError(err.message);

@@ -8,6 +8,7 @@ import AuditConsole from "./pages/AuditConsole";
 import DecisionAction from "./pages/DecisionAction";
 import LandingPage from "./pages/LandingPage";
 import MessageBorrower from "./pages/MessageBorrower";
+import ExportSummary from "./pages/ExportSummary";
 
 import { onAuthStateChanged } from "firebase/auth";
 import { auth } from "./firebase";
@@ -44,6 +45,7 @@ function App() {
           <Route path="/audit-console/:applicationId" element={<RequireAuth><AuditConsole /></RequireAuth>} />
           <Route path="/decision-action/:applicationId" element={<RequireUnderwriter><DecisionAction /></RequireUnderwriter>} />
           <Route path="/message-borrower/:applicationId" element={<RequireBroker><MessageBorrower/></RequireBroker>} />
+          <Route path="/export-summary/:applicationId" element={<RequireAuth><ExportSummary /></RequireAuth>} />
           <Route path="*" element={<Navigate to="/landing-page" replace />} />
         </Routes>
       </main>

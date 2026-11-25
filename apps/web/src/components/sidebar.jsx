@@ -69,19 +69,27 @@ export default function Sidebar() {
                 return;
             }
 
-            setAccountName(user.displayName || user.email);
-
             try {
                 const idToken = await user.getIdToken();
                 const res = await fetch(`${API_URL}/me`, {
                     headers: { Authorization: `Bearer ${idToken}` },
                 });
+                if (res.status === 401) {
+                    await signOut(auth); 
+                    return;
+                }
                 if (!res.ok) throw new Error(`GET /me failed with ${res.status}`);
                 const data = await res.json();
-                if (!cancelled) setRole(data.role || "");
+                if (!cancelled) {
+                    setAccountName(user.displayName || user.email);
+                    setRole(data.role || "");
+                }
             } catch (err) {
                 console.error("Failed to load role", err);
-                if (!cancelled) setRole("");
+                if (!cancelled) {
+                    setAccountName("");
+                    setRole("");
+                }
             }
         });
 
@@ -97,17 +105,22 @@ export default function Sidebar() {
             return;
         }
         const m = pathname.match(
-            /^\/(?:loan-dossier|audit-console|decision-action)\/([^/]+)/
+            /^\/(?:loan-dossier|audit-console|decision-action|message-borrower|export-summary)\/([^/]+)/
         );
         if (m) setLastId(m[1]);
     }, [pathname]);
 
-    if ( pathname === "/login" || pathname === "/signup" || pathname === "/landing-page") {
+    if (
+        pathname === "/login" ||
+        pathname === "/signup" ||
+        pathname === "/landing-page" ||
+        pathname.startsWith("/export-summary/")
+    ) {
         return null;
     }
 
     return (
-        <nav className="sidebar-background">
+        <nav className="sidebar-background print:hidden">
             <Link to="/landing-page" className="sidebar-logo-title-div">
                 <div className="logo ml-1" role="img" aria-label="house" />
                 <p className="sidebar-title">Agentic Lender</p>
@@ -121,7 +134,7 @@ export default function Sidebar() {
                 />
             </div>
 
-            <p className="text-center mt-2 mb-8 my-blue-text-shadow">{accountName}</p>
+            <p className="sidebar-account-name">{accountName}</p>
 
             <NavItem to="/pipeline">
                 <img src="/icons/pipe.svg" alt="valve" className="sidebar-link-icon" />
@@ -155,34 +168,50 @@ export default function Sidebar() {
             <hr className="subtle-diving-line" />
 
             {role === "underwriter" && (
-                <React.Fragment>
-                    <NavItem to={lastId && `/decision-action/${lastId}`}>
-                        <img src="/icons/gavel.svg" alt="gavel" className="sidebar-link-icon" />
-                        <div className="sidebar-label-icon-div">
-                            <p className="navitem-label">Decision Action</p>
-                            <p className="application-signal">{lastId}</p>
-                        </div>
-                    </NavItem>
-
-                    <NavItem to="/signup">
-                        <img src="/icons/disco-ball.svg" alt="disco ball" className="sidebar-link-icon"/>
-                        <div className="sidebar-label-icon-div">
-                            <p className="navitem-label">Add Staff Member</p>
-                        </div>
-                    </NavItem>
-                </React.Fragment>
+                <NavItem to={lastId && `/decision-action/${lastId}`}>
+                    <img src="/icons/gavel.svg" alt="gavel" className="sidebar-link-icon" />
+                    <div className="sidebar-label-icon-div">
+                        <p className="navitem-label">Decision Action</p>
+                        <p className="application-signal">{lastId}</p>
+                    </div>
+                </NavItem>
             )}
 
             {role === "broker" && (
-                <React.Fragment>
-                    <NavItem to={lastId && `/message-borrower/${lastId}`}>
-                        <img src="/icons/message.svg" alt="gavel" className="sidebar-link-icon" />
-                        <div className="sidebar-label-icon-div">
-                            <p className="navitem-label">Message Borrower</p>
-                            <p className="application-signal">{lastId}</p>
-                        </div>
-                    </NavItem>
-                </React.Fragment>
+                <NavItem to={lastId && `/message-borrower/${lastId}`}>
+                    <img src="/icons/message.svg" alt="gavel" className="sidebar-link-icon" />
+                    <div className="sidebar-label-icon-div">
+                        <p className="navitem-label">Message Borrower</p>
+                        <p className="application-signal">{lastId}</p>
+                    </div>
+                </NavItem>
+            )}
+
+            {(lastId || role === "underwriter") && (
+                <div className="alternative-link-div">
+                    <div className="alternative-paragraph-point" />
+
+                    <div>
+                        {lastId && (
+                            <Link
+                                to={`/export-summary/${lastId}`}
+                                className="hover:underline"
+                            >
+                                <p className="mt-2.5 mb-2 description">Export The Case Summary</p>
+                            </Link>
+                        )}
+
+                        {role === "underwriter" && (
+                            <Link
+                                to="/signup"
+                                className="hover:underline"
+                            >
+                                <p className="mb-2.5 description">Add A Staff Member</p>
+                            </Link>
+                        )}
+
+                    </div>
+                </div>
             )}
 
             <LogoutButton />
