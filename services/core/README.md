@@ -35,6 +35,7 @@ Owner: Jakub
 | `tests/users.test.js` | Tests for staff account creation |
 | `tests/messages.test.js` | Tests for the messages routes (MOB-06, WEB-09). |
 | `tests/feedback.test.js` | Tests for the feedback route (MOB-08). |
+| `tests/rules.test.js` | Checks the Firestore rules block apps from reading or writing directly. |
 
 ## Setup
 
@@ -95,7 +96,7 @@ npm test
 ```
 
 Test files run one at a time (`--test-concurrency=1`), because `applications.test.js` and `valuation.test.js` both create brokers and would otherwise race on the round robin counter.
-Expect 195 passing tests. The contract has its own 8 tests in `blockchain` (`npm test` there).
+Expect 199 passing tests. The contract has its own 8 tests in `blockchain` (`npm test` there).
 
 
 ### `auth.test.js` (COR-01, 7 tests)
@@ -363,6 +364,17 @@ Creates two borrowers, two brokers and an underwriter, and an application owned 
 | Empty message | 400 |
 | Message over 1000 characters | 400 |
 | No token | 401 |
+
+### `rules.test.js` (security, 4 tests)
+
+Calls the Firestore emulator's REST API directly, the way an app would, without the Admin SDK. Needs the emulators started from `firebase/` so `firestore.rules` is loaded.
+
+| Test | Expected |
+|---|---|
+| No login reads | 403 |
+| Logged-in user lists applications | 403 |
+| Logged-in user reads their own user record | 403 |
+| Logged-in user writes an application | 403 |
 
 ### `audit.test.js` (COR-06, 6 tests)
 
