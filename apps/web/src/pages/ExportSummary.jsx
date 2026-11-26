@@ -2,7 +2,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
 import { apiGet, getOrNull } from "../services/api";
 import { handleLoadError } from "../utils/handleLoadError";
-import { NOT_VALUED, eur, pct, yesNo, label } from "../utils/format";
+import { NOT_VALUED, eur, pct, yesNo, label, apr, date } from "../utils/format";
 
 const REASONS = {
     applied: "Green Mortgage discount applied.",
@@ -170,8 +170,8 @@ export default function ExportSummary() {
 
     return (
         <div className="export-page">
-        <div className="print:hidden grid grid-cols-2 gap-2 mb-6">
-            <button className="action-button-login" onClick={() => window.print()}>
+        <div className="print:hidden mb-6">
+            <button className="action-button-login mr-3" onClick={() => window.print()}>
                 Print / Save as PDF
             </button>
             <button className="action-button-signup" onClick={() => navigate(-1)}>
@@ -305,8 +305,8 @@ export default function ExportSummary() {
             </>
         )}
 
-        <div className="print:hidden grid grid-cols-2 gap-2 mt-10 mb-6">
-            <button className="action-button-login" onClick={() => window.print()}>
+        <div className="print:hidden my-6">
+            <button className="action-button-login mr-3" onClick={() => window.print()}>
                 Print / Save as PDF
             </button>
             <button className="action-button-signup" onClick={() => navigate(-1)}>

@@ -196,15 +196,21 @@ export default function DecisionAction() {
           {submitError && <p role="alert">{submitError}</p>}
 
           <div>
-            <button type="submit" className="action-button-login" disabled={!canDecide || submitting}>
+            <button type="submit" className="action-button-login mr-2" disabled={!canDecide || submitting}>
               {submitting ? "Submitting..." : "Submit Decision"}
+            </button>
+            <button
+              className="action-button-signup"
+              onClick={() => navigate(`/audit-console/${applicationId}`)}
+            >
+                Back to Audit Console
             </button>
           </div>
         </form>
       )}
 
       {application.status === "Underwriter_Approved" && (
-        <button className="progressButton" onClick={() => navigate(`/loan-dossier/${applicationId}`)}>
+        <button className="action-button-login" onClick={() => navigate(`/loan-dossier/${applicationId}`)}>
           Go to dossier to mint
         </button>
       )}

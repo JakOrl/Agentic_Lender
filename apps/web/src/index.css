@@ -150,6 +150,16 @@ html {
   .export-page {
     @apply bg-white p-8 max-w-3xl mx-auto white-card-shadow light:black-card-shadow mt-10
   }
+  /* =============================== */
+  /* Lifecycle                       */
+  /* =============================== */
+
+  .lifecycle-list-div {
+    @apply flex items-center w-fit white-card-shadow light:black-card-shadow p-3
+  }
+  .lifecycle-item-div:hover .lifecycle-item-arrow {
+    @apply opacity-50
+  }
 
   /* =============================== */
   /* FOOTER                          */
@@ -324,7 +334,7 @@ html {
     @apply bg-mainBlue cursor-pointer active:bg-accentGray
       py-2 px-6 text-center white-card-shadow light:black-card-shadow
       my-black-text-shadow hover:text-shadow-fadedWhite
-      light:text-white light:my-black-text-shadow;
+      light:text-white light:my-black-text-shadow mt-3;
   }
 
   .action-button-signup {
@@ -389,7 +399,7 @@ html {
   }
 
   .description {
-    @apply text-[18px] text-fadedWhite my-blue-text-shadow text-left light:text-offBlack;
+    @apply text-[18px] text-fadedWhite my-black-text-shadow light:my-blue-text-shadow text-left light:text-offBlack;
   }
 
   .tagline-div:hover .tagline-marquee marquee,
@@ -547,11 +557,11 @@ html {
     @apply text-[63px] mb-2 my-blue-text-shadow;
   }
   .data-h1 {
-    @apply text-[63px] mb-4 pt-4 pb-1
+    @apply text-[63px] mb-4 pt-4 pb-1 -ml-0.5
   }
 
   h2 {
-    @apply text-[27px] mb-2;
+    @apply text-[29px] mb-2;
   }
 
   /* =============================== */
@@ -624,12 +634,12 @@ html {
   }
 
   .pipelineRow {
-    @apply grid-cols-[0.2fr_1fr_1fr_1fr_1fr] cursor-pointer
+    @apply grid-cols-[0.2fr_1fr_1fr_1fr_1fr_1fr] cursor-pointer
     hover:text-teal-400 light:hover:text-blue-700
   }
 
   .pipeline-head-row {
-    @apply grid-cols-[0.2fr_1fr_1fr_1fr_1fr] 
+    @apply grid-cols-[0.2fr_1fr_1fr_1fr_1fr_1fr] 
   }
 
   .pipeline-head-row th {

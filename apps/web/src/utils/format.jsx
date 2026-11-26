@@ -25,3 +25,8 @@ export const date = (v) =>
         timeStyle: "short",
       })
     : NOT_VALUED;
+
+export const textList = (v) =>
+  Array.isArray(v)
+    ? v.map((x) => (typeof x === "string" ? x : x?.description ?? x?.message ?? JSON.stringify(x)))
+    : [];
