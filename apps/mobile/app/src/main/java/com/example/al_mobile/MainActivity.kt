@@ -37,6 +37,8 @@ import com.example.al_mobile.ui.PropertyCheckerScreen
 import com.example.al_mobile.ui.ValuationStatusScreen
 import com.example.al_mobile.ui.theme.ALMobileTheme
 import com.google.firebase.auth.FirebaseAuth
+import com.example.al_mobile.ui.FeedbackScreen
+import com.example.al_mobile.ui.MessagesScreen
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -149,9 +151,20 @@ class MainActivity : ComponentActivity() {
                                 onApplicationClick = { applicationId ->
                                     currentApplicationId = applicationId
                                     navController.navigate("valuation_status")
+                                },
+                                onFeedbackClick = { navController.navigate("feedback") },
+                                onMessagesClick = { applicationId ->
+                                    currentApplicationId = applicationId
+                                    navController.navigate("messages")
                                 }
                             ) else LaunchedEffect(Unit) { redirectToLogin() }
                         }
+
+                        composable("messages") {
+                            if (isLoggedIn) MessagesScreen(applicationId = currentApplicationId)
+                            else LaunchedEffect(Unit) { redirectToLogin() }
+                        }
+
                         composable("property_checker") {
                             if (isLoggedIn) PropertyCheckerScreen(
                                 navController = navController,
@@ -178,6 +191,9 @@ class MainActivity : ComponentActivity() {
                                 onAddPropertyClicked = { navController.navigate("property_checker") },
                                 onViewValuationClicked = { navController.navigate("valuation_status") }
                             ) else LaunchedEffect(Unit) { redirectToLogin() }
+                        }
+                        composable("feedback") {
+                            if (isLoggedIn) FeedbackScreen() else LaunchedEffect(Unit) { redirectToLogin() }
                         }
                     }
                 }

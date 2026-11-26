@@ -59,7 +59,9 @@ private val demoApplications = ApplicationListUiState.Loaded(
 
 @Composable
 fun ApplicationTimelineScreen(
-    onApplicationClick: (String) -> Unit = {}
+    onApplicationClick: (String) -> Unit = {},
+    onFeedbackClick: () -> Unit = {},
+    onMessagesClick: (String) -> Unit = {}
 ) {
     var state by remember { mutableStateOf<ApplicationListUiState>(ApplicationListUiState.Loading) }
     val apiService = remember { ApiService.create() }
@@ -114,7 +116,14 @@ fun ApplicationTimelineScreen(
             .fillMaxSize()
             .padding(24.dp)
     ) {
-        Text("My applications", style = MaterialTheme.typography.titleLarge)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("My applications", style = MaterialTheme.typography.titleLarge)
+            TextButton(onClick = onFeedbackClick) { Text("Support") }
+        }
         Spacer(modifier = Modifier.height(16.dp))
 
         when (val currentState = state) {
@@ -126,7 +135,7 @@ fun ApplicationTimelineScreen(
                 } else {
                     LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         items(currentState.applications) { application ->
-                            ApplicationCard(application, onApplicationClick)
+                            ApplicationCard(application, onApplicationClick, onMessagesClick)
                         }
                     }
                 }
@@ -136,7 +145,11 @@ fun ApplicationTimelineScreen(
 }
 
 @Composable
-private fun ApplicationCard(application: ApplicationSummary, onClick: (String) -> Unit) {
+private fun ApplicationCard(
+    application: ApplicationSummary,
+    onClick: (String) -> Unit,
+    onMessagesClick: (String) -> Unit
+) {
     Card(
         colors = CardDefaults.cardColors(containerColor = LightGreyCard, contentColor = Color.Black),
         shape = RoundedCornerShape(16.dp),
@@ -165,6 +178,7 @@ private fun ApplicationCard(application: ApplicationSummary, onClick: (String) -
                 }
             }
             Text("Applied on ${formatDate(application.createdAt)}", fontSize = 14.sp)
+            TextButton(onClick = { onMessagesClick(application.applicationId) }) { Text("Messages") }
 
             if (application.status == "Underwriter_Approved" || application.status == "Funded") {
                 HorizontalDivider()
