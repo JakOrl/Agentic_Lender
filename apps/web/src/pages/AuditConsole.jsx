@@ -3,11 +3,8 @@ import { useEffect, useState } from "react";
 import { apiGet, getOrNull } from "../api";
 import { NOT_VALUED, eur, pct, yesNo, label } from "../format";
 import { handleLoadError } from "../functions/handleLoadError";
-import { auth } from "../firebase";
-import { onAuthStateChanged } from "firebase/auth";
 import CanvasFrame from "../components/canvasFrame";
-
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
+import useRole from "../functions/useRole";
 
 const IMG_BASE = "absolute -translate-x-1/2 -translate-y-1/2 max-w-none";
 
@@ -43,12 +40,13 @@ function AgentFrame({ agent }) {
 export default function AuditConsole() {
   const { applicationId } = useParams();
   const navigate = useNavigate();
+  const { role } = useRole();
+
   const [application, setApplication] = useState(null);
   const [property, setProperty] = useState(null);
   const [report, setReport] = useState(null);
   const [decision, setDecision] = useState(null);
   const [error, setError] = useState("");
-  const [role, setRole] = useState("");
 
   useEffect(() => {
     async function load() {
@@ -70,35 +68,6 @@ export default function AuditConsole() {
     }
     load();
   }, [applicationId, navigate]);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    const stopListening = onAuthStateChanged(auth, async (user) => {
-      if (!user) {
-        setRole("");
-        return;
-      }
-
-      try {
-        const idToken = await user.getIdToken();
-        const res = await fetch(`${API_URL}/me`, {
-          headers: { Authorization: `Bearer ${idToken}` },
-        });
-        if (!res.ok) throw new Error(`GET /me failed with ${res.status}`);
-        const data = await res.json();
-        if (!cancelled) setRole(data.role || "");
-      } catch (err) {
-        console.error("Failed to load role", err);
-        if (!cancelled) setRole("");
-      }
-    });
-
-    return () => {
-      cancelled = true;
-      stopListening();
-    };
-  }, []);
 
   if (error) return <div className="data-page"><p role="alert">{error}</p></div>;
   if (!application || !property) return <div className="data-page"><p>Loading...</p></div>;
