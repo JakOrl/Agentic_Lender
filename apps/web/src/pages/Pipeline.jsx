@@ -1,9 +1,9 @@
 import { useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
-import { apiGet, getOrNull } from "../api";
-import { pct, eur } from "../format";
+import { apiGet, getOrNull } from "../services/api";
+import { auth } from "../services/firebase"; 
+import { pct, eur } from "../utils/format";
 import { signOut } from "firebase/auth";
-import { auth } from "../firebase"; 
 
 export default function Pipeline() {
   const navigate = useNavigate();

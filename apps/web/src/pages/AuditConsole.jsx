@@ -1,10 +1,10 @@
 import { useParams, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
-import { apiGet, getOrNull } from "../api";
-import { NOT_VALUED, eur, pct, yesNo, label } from "../format";
-import { handleLoadError } from "../functions/handleLoadError";
+import { apiGet, getOrNull } from "../services/api";
+import { NOT_VALUED, eur, pct, yesNo, label } from "../utils/format";
+import { handleLoadError } from "../utils/handleLoadError";
 import CanvasFrame from "../components/canvasFrame";
-import useRole from "../functions/useRole";
+import useRole from "../utils/useRole";
 
 const IMG_BASE = "absolute -translate-x-1/2 -translate-y-1/2 max-w-none";
 

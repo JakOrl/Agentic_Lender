@@ -1,15 +1,15 @@
 import { useEffect, useState } from "react";
 import { Navigate } from "react-router-dom";
-import { apiGet } from "../api";
+import { apiGet } from "../services/api";
 
-export default function RequireUnderwriter({ children }) {
+export default function RequireBroker({ children }) {
     const [state, setState] = useState("loading");
 
     useEffect(() => {
         async function check() {
             try {
                 const me = await apiGet("/me");
-                setState(me.role === "underwriter" ? "allowed" : "forbidden");
+                setState(me.role === "broker" ? "allowed" : "forbidden");
             } catch (err) {
                 if (err.status === 401 || err.message === "Not signed in") {
                     setState("signed-out");

@@ -1,8 +1,8 @@
 import { useParams, useNavigate } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
-import { apiGet, getOrNull } from "../api";
-import { NOT_VALUED, eur, pct, yesNo, label } from "../format";
-import { handleLoadError } from "../functions/handleLoadError";
+import { apiGet, getOrNull } from "../services/api";
+import { handleLoadError } from "../utils/handleLoadError";
+import { NOT_VALUED, eur, pct, yesNo, label } from "../utils/format";
 
 const REASONS = {
     applied: "Green Mortgage discount applied.",
@@ -10,10 +10,6 @@ const REASONS = {
     no_certificate: "No discount: no BER certificate reference is on file.",
     not_confirmed: "No discount: the underwriter did not confirm the BER certificate.",
 };
-
-const apr = (v) => (Number.isFinite(v) ? `${v.toFixed(2)}%` : NOT_VALUED);
-const date = (v) =>
-    v ? new Date(v).toLocaleString([], { dateStyle: "short", timeStyle: "short" }) : NOT_VALUED;
 
 function flags(items) {
     if (!Array.isArray(items)) return NOT_VALUED;

@@ -11,11 +11,11 @@ import MessageBorrower from "./pages/MessageBorrower";
 import ExportSummary from "./pages/ExportSummary";
 
 import { onAuthStateChanged } from "firebase/auth";
-import { auth } from "./firebase";
-import ScrollToTop from "./functions/ScrollToTop";
+import { auth } from "./services/firebase";
+import ScrollToTop from "./utils/ScrollToTop";
 import Sidebar from "./components/sidebar";
-import RequireUnderwriter from "./functions/requireUnderwriter";
-import RequireBroker from "./functions/requireBroker";
+import RequireUnderwriter from "./utils/requireUnderwriter";
+import RequireBroker from "./utils/requireBroker";
 import LightDarkToggle from "./components/lightDarkToggle";
 
 

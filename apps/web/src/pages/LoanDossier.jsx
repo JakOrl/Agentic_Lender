@@ -1,10 +1,10 @@
 import { useParams, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
-import { apiGet, apiPost, getOrNull } from "../api";
-import { NOT_VALUED, eur, pct, yesNo, label } from "../format";
-import { handleLoadError } from "../functions/handleLoadError";
+import { apiGet, apiPost, getOrNull } from "../services/api";
+import { NOT_VALUED, eur, pct, yesNo, label, apr, discountApr } from "../utils/format";
+import { handleLoadError } from "../utils/handleLoadError";
 import CountyMap from "../components/countyMap";
-import useRole from "../functions/useRole";
+import useRole from "../utils/useRole";
 
 const REASONS = {
   applied: "Green Mortgage discount applied.",
@@ -12,8 +12,6 @@ const REASONS = {
   no_certificate: "No discount: no BER certificate reference is on file.",
   not_confirmed: "No discount: the underwriter did not confirm the BER certificate.",
 };
-
-const aprFmt = (v) => (Number.isFinite(v) ? `${v.toFixed(2)}%` : NOT_VALUED);
 
 export default function LoanDossier() {
   const { applicationId } = useParams();
@@ -242,15 +240,15 @@ export default function LoanDossier() {
               <tbody>
                 <tr className="dossierRow">
                   <td>Base APR</td>
-                  <td>{aprFmt(aprSource.baseApr)}</td>
+                  <td>{apr(aprSource.baseApr)}</td>
                 </tr>
                 <tr className="dossierRow">
                   <td>Green Discount</td>
-                  <td>{((aprSource.discountBasisPoints ?? 0) / 100).toFixed(2)}%</td>
+                  <td>{discountApr(aprSource.discountBasisPoints)}</td>
                 </tr>
                 <tr className="dossierRow">
                   <td>Final APR</td>
-                  <td>{aprFmt(finalApr)}</td>
+                  <td>{apr(finalApr)}</td>
                 </tr>
               </tbody>
             </table>

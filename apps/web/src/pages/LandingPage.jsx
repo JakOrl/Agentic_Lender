@@ -2,7 +2,7 @@ import { Link, useNavigate } from "react-router-dom";
 import AgentCarousel from "../components/agentCarousel";
 import Footer from "../components/footer";
 import { onAuthStateChanged } from "firebase/auth";
-import { auth } from "../firebase";
+import { auth } from "../services/firebase";
 import { useEffect, useState } from "react";
 
 export default function LandingPage() {
