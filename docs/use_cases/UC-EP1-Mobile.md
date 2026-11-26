@@ -4,14 +4,14 @@
 |---|---|
 | **Feature** | EP1 Mobile Borrower Journey |
 | **Owner** | Luka Puskaric |
-| **Stories covered** | MOB-01, MOB-02, MOB-03, MOB-04, MOB-05, GRN-02, GRN-05 |
+| **Stories covered** | MOB-01, MOB-02, MOB-03, MOB-04, MOB-05, MOB-06, MOB-08, GRN-02, GRN-05 |
 | **Primary actor** | Borrower |
 | **Other actors** | Firebase Auth (system), AL-Core (system), AI Engine (system, through Core) |
-| **Wireframes** | `docs/wireframes/mobile/`: login screen, property checker, application form, valuation status, application timeline |
+| **Wireframes** | `docs/wireframes/mobile/`: login screen, property checker, application form, valuation status, application timeline, message thread, support and feedback |
 
 ## Goal
 
-A borrower creates an account, enters their property and loan details, sends the application for AI valuation, reads the valuation and recommendation, and tracks their applications.
+A borrower creates an account, enters their property and loan details, sends the application for AI valuation, reads the valuation and recommendation, tracks their applications, messages their assigned broker, and sends support requests or feedback.
 
 ## Preconditions
 
@@ -35,7 +35,9 @@ The borrower opens the app.
 9. The borrower taps View valuation. The app reads the saved valuation and decision from Core and shows the estimated value and range, the AI recommendation with its reasoning, any conditions, and the note "A human underwriter makes the final decision." **(MOB-04)**
 10. The borrower opens My applications. The app lists their applications from Core, newest first, each with the amount, the status and the date. Tapping one opens its valuation. **(MOB-05)**
 11. For an application that is `Underwriter_Approved` or `Funded`, the card shows the base APR, the green discount and the final APR from Core, or says that no green discount applied. **(GRN-05)**
-12. The borrower logs out. The app signs out of Firebase, clears the saved property and application, and returns to the login screen. **(MOB-01)**
+12. From My applications the borrower taps Messages on an application. The app loads the thread from Core, oldest first, with the borrower's messages on the right and the broker's on the left. The borrower types a message and sends it, and the thread reloads. Refresh loads new replies. **(MOB-06)**
+13. From My applications the borrower taps Support, chooses Support request or Feedback, types a message and sends it. Core stores it and the app shows "Message sent". **(MOB-08)**
+14. The borrower logs out. The app signs out of Firebase, clears the saved property and application, and returns to the login screen. **(MOB-01)**
 
 ## Alternative flows
 
@@ -53,9 +55,15 @@ The borrower opens the app.
 | 9 | No application has been chosen in this session | The app shows "Submit an application first" |
 | 10 | The borrower has no applications | The app shows "You have no applications yet" |
 | 11 | The application has no green discount | The card says "No green discount applied" |
+| 12 | No application has been chosen | The app shows "Choose an application in My applications first." |
+| 12 | The thread has no messages | The app shows "No messages yet. Send the first one below." |
+| 12 | Loading the thread fails | The app shows the error with a Try again button |
+| 12, 13 | The text is empty, only spaces, or over 1000 characters | The app shows a message and sends nothing |
+| 12, 13 | Core returns 400, 403 or 404 | The app shows Core's own error message |
+| 12, 13 | Core isn't running | The app shows "Could not reach the server" |
 | 4, 6, 8, 9, 10 | Core isn't running | The app shows "Could not reach the server" |
 | 4, 6, 8, 9, 10 | A request takes longer than the limit (45 seconds to read, 60 for the whole call) | The app says the server took too long, and to check My applications before trying again |
-| 12 | The borrower presses Back after logging out | The app doesn't return to a signed-in screen |
+| 14 | The borrower presses Back after logging out | The app doesn't return to a signed-in screen |
 
 ## Postconditions
 
@@ -72,21 +80,27 @@ The borrower opens the app.
 - Each user sees only their own applications. Logging out clears the saved ids.
 - The app never writes the login token, request bodies or response bodies to the log.
 - A retry only values an application that is still `Applied`, so one application is never valued twice.
+- Messages and feedback are 1 to 1000 characters after trimming, the same limit Core enforces.
+- Only the borrower who owns the application and the assigned broker can send messages. The thread reloads when it opens and when Refresh is tapped, with no live updates.
+- Feedback is stored by Core only. The app never reads it back.
 
-## Sprint 2 status
+## Status
 
-- Steps 1 to 10 and 12 work against Core running locally, including the retry in step 9. The AI Engine ran in fixture mode, so every value shown is a synthetic example and not a real model estimate.
+- Steps 1 to 10 and 14 work against Core running locally, including the retry in step 9. The AI Engine ran in fixture mode, so every value shown is a synthetic example and not a real model estimate.
 - Step 11 works. For `Underwriter_Approved` and `Funded` applications the app reads `baseApr`, `discountBasisPoints`, `finalApr` and `greenDiscountReason` from `GET /applications/{id}` and shows them. It was checked with those fields entered by hand in the Firestore emulator, because no real underwriter approval was run through the app. The screenshots for TC-MOB-21 and 22 are marked as manual test data.
 - The certificate number is sent as `berCertificateRef` and Core stores it. An empty certificate is stored as `null`. This was checked in the Firestore emulator (TC-MOB-18 and 20).
-- Run on the emulator with screenshots: TC-MOB-06, 08, 09, 10, 11, 12, 13, 14, 18, 19, 20, 21, 22, 23, 24 and 25. Not yet run: TC-MOB-15, 16 and 17. TC-MOB-01 to 05 and 07 are from Sprint 1 and were not re-run for this status.
+- Run on the emulator with screenshots: TC-MOB-06, 08, 09, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33 and 35. Not yet run: TC-MOB-34. TC-MOB-01 to 05 and 07 are from Sprint 1 and were not re-run for this status.
 - Not tested against the real AI model, and the app does not use the role from `/me` yet, so a staff login can open the borrower screens.
+
+- Messages (MOB-06) and support (MOB-08) work against Core. Sending, the empty text and 1000 character checks, and the feedback confirmation were checked on the emulator. Victor's broker panel on the web portal (WEB-09) is merged but has not been tested together with the app yet, so the broker reply (TC-MOB-34) has not been checked. It needs the app and the web portal running against the same Core on the same PC.
 
 ## Automated tests
 
-16 unit tests run from Android Studio with no emulator:
+22 unit tests run from Android Studio with no emulator:
 
 - `ApplicationInputValidationTest` (12 tests) checks the application form rules: blank, zero, negative, text and NaN values, amounts with commas, and the term limits of 1 and 40 years.
 - `ApiErrorsTest` (4 tests) checks the messages for a timeout, an unreachable server, Core's own error text and a bare status code.
+- `MessageValidationTest` (6 tests) checks the message text rule shared by the thread and the feedback form: normal text, empty, only spaces, exactly 1000 characters, 1001 characters, and spaces around a 1000 character text.
 
 ## Test cases
 
@@ -117,3 +131,13 @@ The borrower opens the app.
 | TC-MOB-23 | MOB-01 | Tap Log out, then press Back | The login screen is shown. The app doesn't return to a signed-in screen, and the Apply tab says to add a property first after logging in again |
 | TC-MOB-24 | MOB-04 | Stop the AI Engine, submit a valid application, open View valuation, start the AI Engine, then tap Request valuation | The same application is valued and the screen shows the value, recommendation and conditions. My applications lists one application for it, now `AI_Deliberated`, and no second application is created |
 | TC-MOB-25 | MOB-03 | Filter Logcat on `OkHttp`, then save a property and submit an application | Only the method, URL, status code and size are logged. No request or response bodies, and no `Authorization` or `Bearer` text appear |
+| TC-MOB-26 | MOB-08 | Open My applications, tap Support, choose Support request, type `I can't see my valuation.` and press Send | "Message sent" is shown. A new document in the `feedback` collection has the user's `userId`, `role: "borrower"`, `category: "support"` and the message |
+| TC-MOB-27 | MOB-08 | Choose Feedback, type a message and press Send | "Message sent" is shown and the stored `category` is `feedback` |
+| TC-MOB-28 | MOB-08 | Press Send with the message empty, or with only spaces | "Message can't be empty" is shown and nothing is sent |
+| TC-MOB-29 | MOB-08 | Stop Core, type a message and press Send | "Could not reach the server" is shown and no confirmation appears |
+| TC-MOB-30 | MOB-06 | Tap Messages on an application that has no messages | "No messages yet. Send the first one below." is shown |
+| TC-MOB-31 | MOB-06 | Tap Messages on an application, type `hello` and press Send | The message appears on the right as "You" with its time, after the thread reloads from Core |
+| TC-MOB-32 | MOB-06 | Press Send with the message empty | "Message can't be empty" is shown and nothing is sent |
+| TC-MOB-33 | MOB-06 | Type more than 1000 characters and press Send | "Message must be 1000 characters or fewer" is shown and nothing is sent |
+| TC-MOB-34 | MOB-06 | After the broker has replied (in the web portal, or with a `messages` document that has `senderRole: "broker"`), tap Refresh | The reply appears on the left as "Broker", after the borrower's messages, oldest first |
+| TC-MOB-35 | MOB-06 | Stop Core, then open Messages or press Send | "Could not reach the server" is shown. When loading fails there is a Try again button |
