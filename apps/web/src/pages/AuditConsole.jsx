@@ -1,69 +1,53 @@
 import { useParams, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
-import { apiGet, getOrNull } from "../api";
-import { NOT_VALUED, eur, pct, yesNo, label } from "../format";
-import { handleLoadError } from "../functions/handleLoadError";
-import { auth } from "../firebase";
-import { onAuthStateChanged } from "firebase/auth";
-import CanvasFrame from "../components/canvasFrame";
+import { apiGet, getOrNull } from "../services/api";
 
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
+import { NOT_VALUED, yesNo, label, date, textList } from "../utils/format";
+import { handleLoadError } from "../utils/handleLoadError";
+import useRole from "../utils/useRole";
+import {
+  AGENTS,
+  agentView,
+  summariseCommittee,
+  summariseConsensus,
+  summariseGeneration,
+  summariseMarket,
+  summariseRun,
+  summariseTrail,
+  ms,
+  num,
+} from "../utils/auditLogic";
 
-const IMG_BASE = "absolute -translate-x-1/2 -translate-y-1/2 max-w-none";
-
-const AGENT_FRAMES = {
-  1: { src: "/frames/agent-1", 
-        imgClass: "left-1/2 top-1/2 w-[80%] [clip-path:inset(13%_12%_11%_12%)] opac-animation", 
-        frameCount: 56},
-  2: { src: "/frames/agent-2", 
-        imgClass: "left-1/2 top-[calc(50%+4px)] w-[90%] [clip-path:inset(16%_20%_17%_20%)] opac-animation", 
-        frameCount: 67},
-  3: { src: "/frames/agent-3", 
-        imgClass: "left-[calc(50%-10px)] top-[calc(50%+12px)] w-[130%] [clip-path:inset(12%_22%_15%_31%)] opac-animation", 
-        frameCount: 75},
-  4: { src: "/frames/agent-4", 
-        imgClass: "left-1/2 top-[calc(50%+6px)] w-[70%] [clip-path:inset(7%_6%_9%_6%)] opac-animation", 
-        frameCount: 23},
-};
-
-function AgentFrame({ agent }) {
-  const { src, imgClass, frameCount } = AGENT_FRAMES[agent];
-  return (
-    <div className="audit-console-frame">
-      <CanvasFrame
-        src={src}
-        frameCount={frameCount}
-        fps={25}
-        className={`${IMG_BASE} ${imgClass}`}
-      />
-    </div>
-  );
-}
+import { Card, Row } from "../components/table";
+import { AgentPanel, ListRow, RawOutput, ReasoningRows } from "../components/agentPanel";
 
 export default function AuditConsole() {
   const { applicationId } = useParams();
   const navigate = useNavigate();
+  const { role } = useRole();
+
   const [application, setApplication] = useState(null);
-  const [property, setProperty] = useState(null);
+  const [valuation, setValuation] = useState(null);
   const [report, setReport] = useState(null);
   const [decision, setDecision] = useState(null);
+  const [loanNote, setLoanNote] = useState(null);
   const [error, setError] = useState("");
-  const [role, setRole] = useState("");
 
   useEffect(() => {
     async function load() {
       try {
         const app = await apiGet(`/applications/${applicationId}`);
-        const prop = await apiGet(`/properties/${app.propertyId}`);
-        const [rep, dec] = await Promise.all([
+        const [val, rep, dec, note] = await Promise.all([
+          getOrNull(`/applications/${applicationId}/valuation`),
           getOrNull(`/applications/${applicationId}/agent-report`),
           getOrNull(`/applications/${applicationId}/decision`),
+          getOrNull(`/applications/${applicationId}/loan-note`),
         ]);
-
         setApplication(app);
-        setProperty(prop);
+        setValuation(val);
         setReport(rep);
         setDecision(dec);
+        setLoanNote(note);
       } catch (err) {
         handleLoadError(err, navigate, setError);
       }
@@ -71,234 +55,276 @@ export default function AuditConsole() {
     load();
   }, [applicationId, navigate]);
 
-  useEffect(() => {
-    let cancelled = false;
-
-    const stopListening = onAuthStateChanged(auth, async (user) => {
-      if (!user) {
-        setRole("");
-        return;
-      }
-
-      try {
-        const idToken = await user.getIdToken();
-        const res = await fetch(`${API_URL}/me`, {
-          headers: { Authorization: `Bearer ${idToken}` },
-        });
-        if (!res.ok) throw new Error(`GET /me failed with ${res.status}`);
-        const data = await res.json();
-        if (!cancelled) setRole(data.role || "");
-      } catch (err) {
-        console.error("Failed to load role", err);
-        if (!cancelled) setRole("");
-      }
-    });
-
-    return () => {
-      cancelled = true;
-      stopListening();
-    };
-  }, []);
-
   if (error) return <div className="data-page"><p role="alert">{error}</p></div>;
-  if (!application || !property) return <div className="data-page"><p>Loading...</p></div>;
+  if (!application) return <div className="data-page"><p>Loading...</p></div>;
 
-  const strategist = report?.underwritingStrategist;
-  const valuation = report?.valuation;
-  const affordability = report?.affordability;
-  const market = report?.marketResearcher;
+  const run = summariseRun({ valuation });
+  const trail = summariseTrail({ application, valuation, report, decision, loanNote });
+  const consensus = summariseConsensus({ report, decision });
+  const memo = summariseCommittee({ report, decision });
+  const market = summariseMarket(report);
+  const gen = summariseGeneration(report);
+  const views = Object.fromEntries(AGENTS.map((a) => [a.key, agentView(report?.[a.key])]));
+
+  const hasExtended = memo.hasMemo || gen.present;
+  const valuationLimitations = textList(valuation?.limitations ?? report?.valuation?.limitations);
+  const canDecide = role === "underwriter" && application.status === "AI_Deliberated";
 
   return (
     <div className="data-page">
       <h1 className="data-h1">Audit Console: {application.applicationId}</h1>
+      <p className="description">Status: {label(application.status)}</p>
 
-      <p className="description">Borrower: {application.borrowerId}</p>
-      <p className="description pb-4">Status: {application.status}</p>
-
-      {/* Underwriting strategist */}
-      <div className="grid grid-cols-2 gap-4 items-center">
-        <div
-          className="blue-card-shadow p-3 h-90 bg-accentGray
-          light:black-card-shadow light:bg-mainBlueFaded"
-        >
-          <AgentFrame agent={4} />
-        </div>
-
-        <div className="white-card-shadow light:black-card-shadow p-3">
-          <table>
-            <thead>
-              <tr className="audit-th">
-                <th colSpan={2}>underwriting strategist</th>
-              </tr>
-            </thead>
-
-            <tbody>
-              <tr>
-                <td colSpan={2} className="invisibleRow"></td>
-              </tr>
-
-              <tr className="dossierRow">
-                <td>recommendation</td>
-                <td>{label(strategist?.recommendation)}</td>
-              </tr>
-              <tr className="dossierRow">
-                <td>notes</td>
-                <td>{strategist?.notes || NOT_VALUED}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {/* Valuation agent */}
-      <div className="grid grid-cols-2 gap-4 items-center">
-        <div className="white-card-shadow light:black-card-shadow p-3">
-          <table>
-            <thead>
-              <tr className="audit-th">
-                <th colSpan={2}>valuation agent</th>
-              </tr>
-            </thead>
-
-            <tbody>
-              <tr>
-                <td colSpan={2} className="invisibleRow"></td>
-              </tr>
-
-              <tr className="dossierRow">
-                <td>asking</td>
-                <td>{eur(property.askingPrice)}</td>
-              </tr>
-              <tr className="dossierRow">
-                <td>model</td>
-                <td>{eur(valuation?.modelValue)}</td>
-              </tr>
-              <tr className="dossierRow">
-                <td>overvalued</td>
-                <td>{yesNo(valuation?.overvalued)}</td>
-              </tr>
-              <tr className="dossierRow">
-                <td>ltv</td>
-                <td>{pct(valuation?.verifiedLtv)}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <div className="white-card-shadow light:black-card-shadow p-3 h-90">
-          <AgentFrame agent={2} />
-        </div>
-      </div>
-
-      {/* Affordability agent */}
-      <div className="grid grid-cols-2 gap-4 items-center">
-        <div className="white-card-shadow light:black-card-shadow p-3 h-90">
-          <AgentFrame agent={1}/>
-        </div>
-
-        <div className="white-card-shadow light:black-card-shadow p-3">
-          <table>
-            <thead>
-              <tr className="audit-th">
-                <th colSpan={2}>affordability agent</th>
-              </tr>
-            </thead>
-
-            <tbody>
-              <tr>
-                <td colSpan={2} className="invisibleRow"></td>
-              </tr>
-
-              <tr className="dossierRow">
-                <td>surplus</td>
-                <td>{eur(affordability?.netDisposableSurplus)}</td>
-              </tr>
-              <tr className="dossierRow">
-                <td>stressed repayment</td>
-                <td>{eur(affordability?.stressTestedRepayment)}</td>
-              </tr>
-              <tr className="dossierRow">
-                <td>within cap</td>
-                <td>{yesNo(affordability?.withinRegulatoryCap)}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {/* Market and macro researcher */}
-      <div className="grid grid-cols-2 gap-4 items-center mb-12">
-        <div className="white-card-shadow light:black-card-shadow p-3">
-          <table>
-            <thead>
-              <tr className="audit-th">
-                <th colSpan={2}>market and macro researcher</th>
-              </tr>
-            </thead>
-
-            <tbody>
-              <tr>
-                <td colSpan={2} className="invisibleRow"></td>
-              </tr>
-
-              <tr className="dossierRow">
-                <td>base rate</td>
-                <td>
-                  {Number.isFinite(market?.centralBankBaseRate)
-                    ? `${market.centralBankBaseRate}%`
-                    : NOT_VALUED}
-                </td>
-              </tr>
-              <tr className="dossierRow">
-                <td>benchmark trend</td>
-                <td>{market?.mortgageBenchmarkTrend || NOT_VALUED}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <div
-          className="blue-card-shadow p-3 h-90 bg-accentGray
-          light:black-card-shadow light:bg-mainBlueFaded"
-        >
-          <AgentFrame agent={3} />
-        </div>
-      </div>
-
-      <div className="white-card-shadow light:black-card-shadow p-3 mb-4">
-        <h2>Committee Decision (AI Recommendation)</h2>
-        {decision ? (
-          <div>
-            <p>
-              <strong>{label(decision.decision)}</strong>
-            </p>
-            <p>{decision.reasoningSummary || NOT_VALUED}</p>
-            {Array.isArray(decision.conditions) &&
-              decision.conditions.length > 0 && (
-                <ul>
-                  {decision.conditions.map((c, i) => (
-                    <li key={i}>{c.description}</li>
-                  ))}
-                </ul>
-              )}
-          </div>
-        ) : (
-          <p>{NOT_VALUED}</p>
-        )}
-        <p className="description">
-          Requested {eur(application.requestedAmount)} against a verified LTV of{" "}
-          {pct(report?.valuation?.verifiedLtv)}.
+      {run.isSynthetic && (
+        <p role="note" className="description">
+          Example data: this report came from fixed synthetic results, not the trained model.
         </p>
+      )}
+      <p role="note" className="description pb-4">
+        The committee is advisory and every outcome requires human underwriting review.
+        {run.disclaimer ? ` ${run.disclaimer}.` : ""} Figures are in the Loan Dossier.
+      </p>
+
+      <h2>Decision trail</h2>
+      <div className="white-card-shadow light:black-card-shadow p-3 my-4">
+        <table>
+          <thead>
+            <tr className="audit-th">
+              <th>step</th>
+              <th>when</th>
+              <th>detail</th>
+            </tr>
+          </thead>
+          <tbody>
+            {trail.map((s) => (
+              <tr key={s.label} className={`dossierRow ${s.done ? "" : "opacity-50"}`}>
+                <td>{s.label}</td>
+                <td>{s.done ? date(s.at) : s.pendingText ?? "Pending"}</td>
+                <td>{s.detail ?? ""}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
 
-      {role === "underwriter" && (
-        <button
-          className="progressButton"
-          onClick={() => navigate(`/decision-action/${applicationId}`)}
-        >
-          See Final Approval
-        </button>
+      <h2>AI run</h2>
+      <div className="my-4">
+        <Card heading="how this result was produced">
+          <Row k="mode">{label(run.mode)}</Row>
+          <Row k="fallback reason">{run.fallbackReason ?? "None"}</Row>
+          <Row k="model version">{run.modelVersion ?? NOT_VALUED}</Row>
+          <Row k="workflow version">{run.workflowVersion ?? NOT_VALUED}</Row>
+          <Row k="response id">{run.responseId ?? NOT_VALUED}</Row>
+          <Row k="request id">{run.requestId ?? NOT_VALUED}</Row>
+          <Row k="run at">{date(run.createdAt)}</Row>
+        </Card>
+      </div>
+
+      {!report && !decision && (
+        <p className="description pb-4">
+          No AI committee has run for this application yet, so there is nothing to audit.
+        </p>
       )}
+
+      {(report || decision) && (
+        <>
+          <h2>Committee consensus</h2>
+          <div className="my-4">
+            <Card heading="final recommendation">
+              <Row k="decision">{label(consensus.final)}</Row>
+              <Row k="agents agreeing">
+                {consensus.votedCount === 0
+                  ? "No agent recommendations were saved"
+                  : `${consensus.agreeCount} of ${consensus.votedCount}${consensus.unanimous ? " (unanimous)" : ""}`}
+              </Row>
+              {consensus.votes.map((v) => (
+                <Row key={v.key} k={v.title}>
+                  {v.recommendation
+                    ? `${label(v.recommendation)}${v.matchesFinal === false ? " (differs)" : ""}`
+                    : "No recommendation saved"}
+                </Row>
+              ))}
+              <Row k="reasoning">{memo.reasoning || NOT_VALUED}</Row>
+              <ListRow k="conditions" items={memo.conditions} />
+              {memo.hasMemo && (
+                <>
+                  <Row k="calculated policy result">{label(memo.policy)}</Row>
+                  <Row k="final matches policy">
+                    {memo.policyMatches === null ? NOT_VALUED : yesNo(memo.policyMatches)}
+                  </Row>
+                  <ListRow k="agreement" items={memo.agreement} />
+                  <ListRow k="disagreements" items={memo.disagreements} />
+                  <ListRow k="role assessments" items={memo.roleAssessments} />
+                </>
+              )}
+              <Row k="decided by AI at">{date(decision?.createdAt)}</Row>
+            </Card>
+          </div>
+
+          <h2>Agent reasoning</h2>
+
+          <AgentPanel agent={4} title="underwriting strategist">
+            <ReasoningRows view={views.underwritingStrategist} />
+            <ListRow k="resolved conditions" items={views.underwritingStrategist.conditions} />
+            <Row k="notes">{views.underwritingStrategist.notes || NOT_VALUED}</Row>
+            <Row k="green mortgage policy">
+              {report?.underwritingStrategist?.greenMortgagePolicyNote || NOT_VALUED}
+            </Row>
+            <RawOutput section={report?.underwritingStrategist} />
+          </AgentPanel>
+
+          <AgentPanel agent={2} title="valuation agent" frameFirst>
+            <ReasoningRows view={views.valuation} />
+            <ListRow k="model limitations" items={valuationLimitations} />
+            <RawOutput section={report?.valuation} />
+          </AgentPanel>
+
+          <AgentPanel agent={1} title="affordability agent">
+            <ReasoningRows view={views.affordability} />
+            <RawOutput section={report?.affordability} />
+          </AgentPanel>
+
+          <AgentPanel agent={3} title="market and macro researcher" frameFirst>
+            <ReasoningRows view={views.marketResearcher} />
+            <Row k="ECB base rate">{market.baseRateText}</Row>
+            <Row k="evidence status">{label(market.evidenceStatus)}</Row>
+            <Row k="research status">{label(market.researchStatus)}</Row>
+            <Row k="effective / retrieved">
+              {market.effectiveDate ?? NOT_VALUED} / {market.retrievedDate ?? NOT_VALUED}
+            </Row>
+            <Row k="evidence age">{market.ageText}</Row>
+            <Row k="source">
+              {market.sourceUrl ? (
+                <a href={market.sourceUrl} target="_blank" rel="noreferrer">
+                  {market.sourceName ?? market.sourceUrl}
+                </a>
+              ) : (
+                market.sourceName ?? NOT_VALUED
+              )}
+            </Row>
+            <Row k="mortgage benchmark trend">{market.trendText}</Row>
+            {market.benchmark && (
+              <>
+                <Row k="CBI mortgage rate">
+                  {Number.isFinite(market.benchmark.rate) ? `${market.benchmark.rate.toFixed(2)}%` : NOT_VALUED}
+                </Row>
+                <Row k="monthly change">
+                  {Number.isFinite(market.benchmark.change)
+                    ? `${market.benchmark.change > 0 ? "+" : ""}${market.benchmark.change} bps`
+                    : NOT_VALUED}
+                </Row>
+                <Row k="benchmark available">{yesNo(market.benchmark.available)}</Row>
+              </>
+            )}
+            <Row k="used for pricing">{yesNo(market.usedForPricing)}</Row>
+            <RawOutput section={report?.marketResearcher} />
+          </AgentPanel>
+
+          <h2>Extended committee record</h2>
+          {!hasExtended && (
+            <p className="description pb-4">
+              The credit memo, evidence records and generation trail are not stored with this report.
+            </p>
+          )}
+
+          {memo.evidence.length > 0 && (
+            <div className="white-card-shadow light:black-card-shadow p-3 my-4">
+              <h3>Evidence</h3>
+              <table>
+                <thead>
+                  <tr className="audit-th">
+                    <th>id</th>
+                    <th>source</th>
+                    <th>effective</th>
+                    <th>retrieved</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {memo.evidence.map((e, i) => (
+                    <tr key={`${e.id}-${i}`} className="dossierRow">
+                      <td>{e.id}</td>
+                      <td>
+                        {e.url ? <a href={e.url} target="_blank" rel="noreferrer">{e.name}</a> : e.name}
+                        {e.detail && <span className="description"> ({e.detail})</span>}
+                      </td>
+                      <td>{e.effectiveDate ?? NOT_VALUED}</td>
+                      <td>{e.retrievedDate ?? NOT_VALUED}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {gen.present && (
+            <div className="white-card-shadow light:black-card-shadow p-3 my-4">
+              <h3>Generation trail</h3>
+              <table>
+                <tbody>
+                  <Row k="framework">{gen.framework ?? NOT_VALUED}</Row>
+                  <Row k="provider">{gen.provider ?? NOT_VALUED}</Row>
+                  <Row k="workflow version">{gen.workflowVersion ?? NOT_VALUED}</Row>
+                  <Row k="prompt version">{gen.promptVersion ?? NOT_VALUED}</Row>
+                  <Row k="status">{label(gen.status)}</Row>
+                  <Row k="total time">{ms(gen.totalMs)}</Row>
+                </tbody>
+              </table>
+              {gen.roles.length > 0 && (
+                <table className="mt-4">
+                  <thead>
+                    <tr className="audit-th">
+                      <th>role</th>
+                      <th>provider / model</th>
+                      <th>prompt</th>
+                      <th>attempts</th>
+                      <th>time</th>
+                      <th>tokens in / out</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {gen.roles.map((r, i) => (
+                      <tr key={`${r.name}-${i}`} className="dossierRow">
+                        <td>{label(r.name)}</td>
+                        <td>{r.provider ?? NOT_VALUED} / {r.model ?? NOT_VALUED}</td>
+                        <td>{r.promptVersion ?? NOT_VALUED}</td>
+                        <td>{num(r.attempts)}</td>
+                        <td>{ms(r.timeMs)}</td>
+                        <td>{num(r.tokensIn)} / {num(r.tokensOut)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          )}
+
+          {memo.limitations.length > 0 && (
+            <div className="white-card-shadow light:black-card-shadow p-3 my-4">
+              <h3>Limitations</h3>
+              <ul className="description list-disc pl-5">
+                {memo.limitations.map((t, i) => <li key={i}>{t}</li>)}
+              </ul>
+            </div>
+          )}
+        </>
+      )}
+
+      <div className="my-4">
+        <button
+          className="action-button-login mr-2"
+          onClick={() => navigate(`/loan-dossier/${applicationId}`)}
+        >
+          Back to Dossier
+        </button>
+        {canDecide && (
+          <button
+            className="action-button-signup"
+            onClick={() => navigate(`/decision-action/${applicationId}`)}
+          >
+            See Final Approval
+          </button>
+        )}
+      </div>
     </div>
   );
 }

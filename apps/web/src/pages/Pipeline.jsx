@@ -1,7 +1,9 @@
 import { useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
-import { apiGet, getOrNull } from "../api";
-import { NOT_VALUED, pct, eur } from "../format";
+import { apiGet, getOrNull } from "../services/api";
+import { auth } from "../services/firebase"; 
+import { pct, eur, date } from "../utils/format";
+import { signOut } from "firebase/auth";
 
 export default function Pipeline() {
   const navigate = useNavigate();
@@ -33,6 +35,9 @@ export default function Pipeline() {
         setApplications(data.applications);
       } catch (err) {
         if (err.status === 401 || err.message === "Not signed in") {
+          if (err.status === 401) {
+            await signOut(auth);
+          }
           navigate("/login");
         } else {
           setError(err.message);
@@ -60,8 +65,9 @@ export default function Pipeline() {
               <th></th>
               <th>application id</th>
               <th>requested amount</th>
-              <th>ltv</th>
               <th>status</th>
+              <th>ltv</th>
+              <th>created at</th>
             </tr>
           </thead>
           <tbody>
@@ -78,8 +84,9 @@ export default function Pipeline() {
                 <td>{arrow}</td>
                 <td>{app.applicationId}</td>
                 <td>{eur(app.requestedAmount)}</td>
-                <td>{pct(reports[app.applicationId]?.valuation?.verifiedLtv)}</td>
                 <td>{app.status}</td>
+                <td>{pct(reports[app.applicationId]?.valuation?.verifiedLtv)}</td>
+                <td>{date(app.createdAt)}</td>
               </tr>
             ))}
           </tbody>

@@ -1,13 +1,16 @@
 import { useParams, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
-import { apiGet, apiPost, getOrNull } from "../api";
-import { NOT_VALUED, eur, pct, yesNo, label } from "../format";
-import { handleLoadError } from "../functions/handleLoadError";
-import CountyMap from "../components/countyMap";
-import { auth } from "../firebase";
-import { onAuthStateChanged } from "firebase/auth";
+import { apiGet, apiPost, getOrNull } from "../services/api";
 
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
+import { NOT_VALUED, eur, pct, yesNo, label, apr, date } from "../utils/format";
+import { handleLoadError } from "../utils/handleLoadError";
+import useRole from "../utils/useRole";
+import { summariseAffordability, summariseApr, summariseValuation } from "../utils/dossierLogic"; 
+
+import Lifecycle from "../components/lifecycle";
+import { Card, Row } from "../components/table";
+import CountyMap from "../components/countyMap";
+import PriceRange from "../components/priceRange";
 
 const REASONS = {
   applied: "Green Mortgage discount applied.",
@@ -16,31 +19,46 @@ const REASONS = {
   not_confirmed: "No discount: the underwriter did not confirm the BER certificate.",
 };
 
-const aprFmt = (v) => (Number.isFinite(v) ? `${v.toFixed(2)}%` : NOT_VALUED);
+function Notes({ items }) {
+  if (!items.length) return null;
+  return (
+    <ul className="description list-disc pl-5">
+      {items.map((t, i) => (
+        <li key={i}>{t}</li>
+      ))}
+    </ul>
+  );
+}
 
 export default function LoanDossier() {
   const { applicationId } = useParams();
   const navigate = useNavigate();
+  const { role } = useRole();
+
   const [application, setApplication] = useState(null);
   const [property, setProperty] = useState(null);
   const [valuation, setValuation] = useState(null);
   const [report, setReport] = useState(null);
+  const [decision, setDecision] = useState(null);
   const [loanNote, setLoanNote] = useState(null);
   const [error, setError] = useState("");
 
   const [minting, setMinting] = useState(false);
-  const [mintResult, setMintResult] = useState(null);
   const [mintError, setMintError] = useState("");
-  const [role, setRole] = useState("");
+
+  const [verifying, setVerifying] = useState(false);
+  const [verifyResult, setVerifyResult] = useState(null);
+  const [verifyError, setVerifyError] = useState("");
 
   useEffect(() => {
     async function load() {
       try {
         const app = await apiGet(`/applications/${applicationId}`);
         const prop = await apiGet(`/properties/${app.propertyId}`);
-        const [val, rep, note] = await Promise.all([
+        const [val, rep, dec, note] = await Promise.all([
           getOrNull(`/applications/${applicationId}/valuation`),
           getOrNull(`/applications/${applicationId}/agent-report`),
+          getOrNull(`/applications/${applicationId}/decision`),
           getOrNull(`/applications/${applicationId}/loan-note`),
         ]);
 
@@ -48,6 +66,7 @@ export default function LoanDossier() {
         setProperty(prop);
         setValuation(val);
         setReport(rep);
+        setDecision(dec);
         setLoanNote(note);
       } catch (err) {
         handleLoadError(err, navigate, setError);
@@ -56,41 +75,11 @@ export default function LoanDossier() {
     load();
   }, [applicationId, navigate]);
 
-  useEffect(() => {
-    let cancelled = false;
-
-    const stopListening = onAuthStateChanged(auth, async (user) => {
-      if (!user) {
-        setRole("");
-        return;
-      }
-
-      try {
-        const idToken = await user.getIdToken();
-        const res = await fetch(`${API_URL}/me`, {
-          headers: { Authorization: `Bearer ${idToken}` },
-        });
-        if (!res.ok) throw new Error(`GET /me failed with ${res.status}`);
-        const data = await res.json();
-        if (!cancelled) setRole(data.role || "");
-      } catch (err) {
-        console.error("Failed to load role", err);
-        if (!cancelled) setRole("");
-      }
-    });
-
-    return () => {
-      cancelled = true;
-      stopListening();
-    };
-  }, []);
-
   async function handleMint() {
     setMintError("");
     setMinting(true);
     try {
       const result = await apiPost(`/applications/${applicationId}/mint`, {});
-      setMintResult(result);
       setApplication((a) => ({ ...a, status: result.status ?? "Funded" }));
       setLoanNote(await getOrNull(`/applications/${applicationId}/loan-note`));
     } catch (err) {
@@ -104,226 +93,292 @@ export default function LoanDossier() {
     }
   }
 
+  async function handleVerify() {
+    setVerifyError("");
+    setVerifying(true);
+    try {
+      setVerifyResult(await apiGet(`/applications/${applicationId}/audit/verify`));
+    } catch (err) {
+      if (err.status === 401 || err.message === "Not signed in") {
+        navigate("/login");
+      } else {
+        setVerifyError(err.message);
+      }
+    } finally {
+      setVerifying(false);
+    }
+  }
+
   if (error) return <div className="data-page"><p role="alert">{error}</p></div>;
   if (!application || !property) return <div className="data-page"><p>Loading...</p></div>;
 
-  const isSynthetic = valuation?.aiRun?.mode === "synthetic_fixture";
-
-  const confidenceRange = Array.isArray(valuation?.confidenceRange)
-    ? `${eur(valuation.confidenceRange[0])} to ${eur(valuation.confidenceRange[1])}`
-    : NOT_VALUED;
-
-  const affordability = report?.affordability;
-  const repayment = affordability?.stressTestedRepayment;
-  const surplus = affordability?.netDisposableSurplus;
-  const hasAffordability = Number.isFinite(repayment) && Number.isFinite(surplus);
-  const repaymentShare =
-    hasAffordability && repayment + surplus > 0
-      ? Math.round((repayment / (repayment + surplus)) * 100)
-      : null;
-
-  const aprSource = loanNote ?? application;
-  const finalApr = aprSource.apr ?? aprSource.finalApr;
-  const hasApr = Number.isFinite(finalApr);
+  const v = summariseValuation({ property, valuation, report });
+  const a = summariseAffordability(report);
+  const r = summariseApr({ application, loanNote, report });
+  const isDeclined = application.status === "Declined";
 
   return (
     <div className="data-page">
       <h1 className="data-h1">Loan Dossier: {application.applicationId}</h1>
 
-      <p className="description">Borrower: {application.borrowerId}</p>
-      <p className="description pb-4">Status: {application.status}</p>
+      <p role="note" className="description pb-1">
+        AI output is advisory and requires human underwriting review. The valuation is a trained
+        listing-price proxy, not a formal appraisal.
+      </p>
 
-      {isSynthetic && (
-        <p role="note" className="description">
-          Example data: this valuation came from fixed synthetic results, not the trained model.
+      {!report && (
+        <p className="description pb-4">
+          No AI valuation has been run for this application yet, so the AI sections below are empty.
         </p>
       )}
 
+      <h2>Progress Status</h2>
+      <div><Lifecycle status={application.status}/></div>
+
+      <h2 className="mt-4">Info</h2>
       <div className="grid grid-cols-2 gap-4 items-start mb-10">
         <div className="grid gap-8">
+          <Card heading="application overview">
+            <Row k="Borrower">{application.borrowerId}</Row>
+            <Row k="Broker">{application.brokerId ?? "Not assigned"}</Row>
+            <Row k="Underwriter">{application.underwriterId ?? "Not assigned"}</Row>
+            <Row k="Date Created">{date(application.createdAt)}</Row>
+            <Row k="Last Updated">{date(application.updatedAt)}</Row>
+          </Card>
 
-          <div className="white-card-shadow light:black-card-shadow p-3">
-            <table>
-              <thead>
-                <tr className="dossierRow">
-                  <th>borrower & loan</th>
-                  <th>value</th>
-                </tr>
-              </thead>
-
-              <tbody>
-                <tr>
-                  <td colSpan={2} className="invisibleRow"></td>
-                </tr>
-
-                <tr className="dossierRow">
-                  <td>Requested Amount</td>
-                  <td>{eur(application.requestedAmount)}</td>
-                </tr>
-                <tr className="dossierRow">
-                  <td>Term</td>
-                  <td>{application.termYears}</td>
-                </tr>
-                <tr className="dossierRow">
-                  <td>Gross Annual Income</td>
-                  <td>{eur(application.grossAnnualIncome)}</td>
-                </tr>
-                <tr className="dossierRow">
-                  <td>Existing Debt (per month)</td>
-                  <td>{eur(application.existingDebt)}</td>
-                </tr>
-                <tr className="dossierRow">
-                  <td>Deposit</td>
-                  <td>{eur(application.deposit)}</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-          
-          <div className="white-card-shadow light:black-card-shadow p-3">
-            <table>
-              <thead>
-                <tr className="dossierRow">
-                  <th>other</th>
-                  <th>value</th>
-                </tr>
-              </thead>
-
-              <tbody>
-                <tr>
-                  <td colSpan={2} className="invisibleRow"></td>
-                </tr>
-
-                <tr className="dossierRow">
-                  <td>County</td>
-                  <td>{property.county}</td>
-                </tr>
-                <tr className="dossierRow">
-                  <td>Type</td>
-                  <td className="capitalize">{property.propertyType}</td>
-                </tr>
-                <tr className="dossierRow">
-                  <td>Bedrooms</td>
-                  <td>{property.bedrooms} Beds</td>
-                </tr>
-                <tr className="dossierRow">
-                  <td>Size </td>
-                  <td>{property.sizeSqm} m²</td>
-                </tr>
-                <tr className="dossierRow">
-                  <td>BER</td>
-                  <td>{property.berRating}</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-          
+          <Card heading="property valuation">
+            <Row k="Asking Price">{eur(v.asking)}</Row>
+            <Row k="Model Value">{eur(v.estimate)}</Row>
+            <Row k="Asking vs Model">{v.gapText}</Row>
+            <Row k="Asking Price Position">{v.rangePosition ?? NOT_VALUED}</Row>
+            <Row k="Model Range">{v.rangeText}</Row>
+            <Row k="Model-based LTV">{pct(report?.valuation?.verifiedLtv)}</Row>
+            <Row k="Overvalued?">{yesNo(report?.valuation?.overvalued)}</Row>
+            <Row k="Model Version">{valuation?.modelVersion ?? NOT_VALUED}</Row>
+          </Card>
         </div>
 
-        <div className="white-card-shadow light:black-card-shadow p-3">
-          <table>
-            <thead>
-              <tr className="dossierRow">
-                <th>property & valuation</th>
-                <th>value</th>
-              </tr>
-            </thead>
+        <div className="grid gap-8">
+          <Card heading="loan breakdown">
+            <Row k="Requested Amount">{eur(application.requestedAmount)}</Row>
+            <Row k="Term">{application.termYears} years</Row>
+            <Row k="Gross Annual Income">{eur(application.grossAnnualIncome)}</Row>
+            <Row k="Existing Debt (per month)">{eur(application.existingDebt)}</Row>
+            <Row k="Deposit">{eur(application.deposit)}</Row>
+          </Card>
 
-            <tbody>
-              <tr>
-                <td colSpan={2} className="invisibleRow"></td>
-              </tr>
-
-              <tr className="dossierRow">
-                <td>Asking Price</td>
-                <td>{eur(property.askingPrice)}</td>
-              </tr>
-              <tr className="dossierRow">
-                <td>Model Value</td>
-                <td>{eur(valuation?.estimatedValue)}</td>
-              </tr>
-              <tr className="dossierRow">
-                <td>Confidence Range</td>
-                <td>{confidenceRange}</td>
-              </tr>
-              <tr className="dossierRow">
-                <td>Verified LTV</td>
-                <td>{pct(report?.valuation?.verifiedLtv)}</td>
-              </tr>
-              <tr className="dossierRow">
-                <td>Overvalued?</td>
-                <td>{yesNo(report?.valuation?.overvalued)}</td>
-              </tr>
-            </tbody>
-          </table>
+          <Card heading="property description">
+            <Row k="County">{property.county}</Row>
+            <Row k="Type"><span className="capitalize">{property.propertyType}</span></Row>
+            <Row k="Bedrooms">{property.bedrooms} Beds</Row>
+            <Row k="Size">{property.sizeSqm} m²</Row>
+            <Row k="BER">{property.berRating}</Row>
+            <Row k="BER Certificate">{property.berCertificateRef ?? "None on file"}</Row>
+          </Card>
         </div>
+      </div>
+
+      <div className="white-card-shadow light:black-card-shadow p-3 my-4">
+        <h2>Asking Price vs Model</h2>
+        <PriceRange asking={v.asking} estimate={v.estimate} range={v.range} />
+        <p className="description">
+          The model range is a calibration residual range, not a per-property confidence. Model-based
+          LTV is an unverified ratio.
+        </p>
+        <Notes items={v.limitations} />
       </div>
 
       <h2>See {property.county}</h2>
       <div className="p-3 white-card-shadow light:black-card-shadow mb-10">
-        <CountyMap county={property.county}/>
+        <CountyMap county={property.county} />
       </div>
 
       <div className="white-card-shadow light:black-card-shadow p-3 my-4">
-        <h2>APR Breakdown</h2>
-        {hasApr ? (
-          <>
+        <h2>Affordability & DTI</h2>
+        {a.hasAffordability && a.repaymentShare !== null ? (
+          <div className="progress-bar-div">
             <table>
               <tbody>
-                <tr className="dossierRow">
-                  <td>Base APR</td>
-                  <td>{aprFmt(aprSource.baseApr)}</td>
-                </tr>
-                <tr className="dossierRow">
-                  <td>Green Discount</td>
-                  <td>{((aprSource.discountBasisPoints ?? 0) / 100).toFixed(2)}%</td>
-                </tr>
-                <tr className="dossierRow">
-                  <td>Final APR</td>
-                  <td>{aprFmt(finalApr)}</td>
-                </tr>
+                <Row k="Debt-to-gross-income">
+                  {a.dtiRatio !== null ? `${(a.dtiRatio * 100).toFixed(1)}%` : NOT_VALUED}
+                </Row>
+                {a.baseRepayment !== null && (
+                  <Row k="Repayment at base APR">{eur(a.baseRepayment)}</Row>
+                )}
+                <Row k="Stress-tested repayment">{eur(a.repayment)}</Row>
+                <Row k="Net disposable surplus">{eur(a.surplus)}</Row>
+                <Row k="Funding gap">{a.fundingGap !== null ? eur(a.fundingGap) : NOT_VALUED}</Row>
               </tbody>
             </table>
-            {aprSource.greenDiscountReason && (
+
+            <div className="flex justify-between font-mono text-sm pt-3">
+              <span>stress test repayment: {eur(a.repayment)}</span>
+              <span>net disposable surplus: {eur(a.surplus)}</span>
+            </div>
+            <progress id="dti" max="100" value={a.repaymentShare}>
+              {a.repaymentShare}%
+            </progress>
+            <p className="description">{a.capText}</p>
+            {a.withinPrototypeIncomeCap !== undefined && (
               <p className="description">
-                {REASONS[aprSource.greenDiscountReason] ?? label(aprSource.greenDiscountReason)}
+                Prototype income cap: {yesNo(a.withinPrototypeIncomeCap)} (local
+                heuristic, separate from the regulatory check).
               </p>
             )}
-          </>
-        ) : (
-          <p className="description">
-            APR is set when an underwriter approves the application.
-          </p>
-        )}
-      </div>
-
-      <div className="white-card-shadow light:black-card-shadow p-3 my-4">
-        <h2>DTI Breakdown</h2>
-        {hasAffordability && repaymentShare !== null ? (
-          <div className="progress-bar-div">
-            <div className="flex justify-between font-mono text-sm">
-              <span>stress test repayment: {eur(repayment)}</span>
-              <span>net disposable surplus: {eur(surplus)}</span>
-            </div>
-
-            <progress id="dti" max="100" value={repaymentShare}>
-              {repaymentShare}%
-            </progress>
-            <p className="description">
-              {affordability.withinRegulatoryCap
-                ? "Within the regulatory cap."
-                : "Outside the regulatory cap."}
-            </p>
+            <Notes items={a.notes} />
           </div>
         ) : (
           <p className="description">{NOT_VALUED}</p>
         )}
       </div>
 
+      <div className="white-card-shadow light:black-card-shadow p-3 my-4">
+        <h2>Committee Decision (AI Recommendation)</h2>
+        {decision ? (
+          <div>
+            <p><strong>{label(decision.decision)}</strong></p>
+            <p>{decision.reasoningSummary || NOT_VALUED}</p>
+            {Array.isArray(decision.conditions) && decision.conditions.length > 0 && (
+              <ul className="list-disc pl-5">
+                {decision.conditions.map((c, i) => (
+                  <li key={i}>
+                    {c.type && <strong>{label(c.type)}: </strong>}
+                    {c.description}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        ) : (
+          <p>{NOT_VALUED}</p>
+        )}
+        <p className="description">Advisory only. An underwriter makes the final decision.</p>
+      </div>
+
+      {application.decidedAt && (
+        <div className="white-card-shadow light:black-card-shadow p-3 my-4">
+          <h2>Underwriter Decision</h2>
+          <table>
+            <tbody>
+              <Row k="Outcome">{isDeclined ? "Declined" : "Approved"}</Row>
+              <Row k="Decided">{date(application.decidedAt)}</Row>
+              <Row k="Notes">{application.underwriterNotes || NOT_VALUED}</Row>
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {!isDeclined && (
+        <div className="white-card-shadow light:black-card-shadow p-3 my-4">
+          <h2>APR Breakdown</h2>
+          {r.hasApr ? (
+            <>
+              <table>
+                <tbody>
+                  <Row k="Base APR">{apr(r.source.baseApr)}</Row>
+                  <Row k="Green Discount">
+                    {((r.source.discountBasisPoints ?? 0) / 100).toFixed(2)}%
+                  </Row>
+                  <Row k="Final APR">{apr(r.finalApr)}</Row>
+                </tbody>
+              </table>
+              {r.source.greenDiscountReason && (
+                <p className="description">
+                  {REASONS[r.source.greenDiscountReason] ?? label(r.source.greenDiscountReason)}
+                </p>
+              )}
+            </>
+          ) : (
+            <>
+              <p className="description">
+                The final APR is set when an underwriter approves the application.
+              </p>
+              {r.hasGreenProvisional && (
+                <table>
+                  <tbody>
+                    <Row k="Provisionally Green eligible">
+                      {yesNo(r.strategist.greenMortgageEligibleProvisional)}
+                    </Row>
+                    <Row k="Illustrative base APR">{apr(r.strategist.baselineApr)}</Row>
+                    <Row k="Proposed discount">
+                      {((r.strategist.proposedGreenDiscountBasisPoints ?? 0) / 100).toFixed(2)}%
+                    </Row>
+                    <Row k="Illustrative discounted APR">
+                      {apr(r.strategist.illustrativeDiscountedApr)}
+                    </Row>
+                    <Row k="BER proof confirmed">{yesNo(application.greenProofConfirmed)}</Row>
+                  </tbody>
+                </table>
+              )}
+              {r.strategist?.greenMortgagePolicyNote && (
+                <p className="description">{r.strategist.greenMortgagePolicyNote}</p>
+              )}
+              <p className="description">
+                These rates are illustrative. The discount applies only after the underwriter
+                verifies the BER certificate.
+              </p>
+            </>
+          )}
+        </div>
+      )}
+
+      {loanNote && (
+        <div className="white-card-shadow light:black-card-shadow p-3 my-4">
+          <h2>Loan Note</h2>
+          <table>
+            <tbody>
+              <Row k="Principal">{eur(loanNote.principal)}</Row>
+              <Row k="Term">{loanNote.termYears} years</Row>
+              <Row k="APR">
+                {apr(loanNote.apr)}
+                {Number.isFinite(loanNote.aprBasisPoints) && ` (${loanNote.aprBasisPoints} bps)`}
+              </Row>
+              <Row k="Token id">{loanNote.tokenId}</Row>
+              <Row k="Transaction id"><code className="break-all">{loanNote.blockchainTxId}</code></Row>
+              <Row k="SHA-256 hash"><code className="break-all">{loanNote.sha256Hash}</code></Row>
+              <Row k="Minted">{date(loanNote.mintedAt)}</Row>
+            </tbody>
+          </table>
+
+          <div className="my-3">
+            <button className="action-button-login" onClick={handleVerify} disabled={verifying}>
+              {verifying ? "Checking..." : "Verify against ledger"}
+            </button>
+          </div>
+          {verifyError && <p role="alert">{verifyError}</p>}
+          {verifyResult && (
+            <div role="status">
+              <p>
+                <strong>
+                  {verifyResult.match ? "Match: record is unchanged." : "Mismatch detected."}
+                </strong>
+              </p>
+              <table>
+                <tbody>
+                  <Row k="Saved decision unchanged">{yesNo(verifyResult.recordMatch)}</Row>
+                  <Row k="Audit record matches chain">
+                    {verifyResult.chainHash === null ? "Not on chain" : yesNo(verifyResult.chainMatch)}
+                  </Row>
+                  {Array.isArray(verifyResult.changedFields) && verifyResult.changedFields.length > 0 && (
+                    <Row k="Changed fields">{verifyResult.changedFields.join(", ")}</Row>
+                  )}
+                  <Row k="Checked">{date(verifyResult.checkedAt)}</Row>
+                </tbody>
+              </table>
+              {verifyResult.chainHash === null && (
+                <p className="description">
+                  No hash was found on the ledger. If the local Hardhat node was restarted, the note
+                  is no longer on chain.
+                </p>
+              )}
+            </div>
+          )}
+        </div>
+      )}
 
       {role === "underwriter" && application.status === "Underwriter_Approved" && (
         <div className="my-4">
-          <button className="progressButton" onClick={handleMint} disabled={minting}>
+          <button className="action-button-login" onClick={handleMint} disabled={minting}>
             {minting ? "Minting..." : "Mint loan note"}
           </button>
         </div>
@@ -331,21 +386,20 @@ export default function LoanDossier() {
 
       {role === "underwriter" && mintError && <p role="alert">{mintError}</p>}
 
-      {role === "underwriter" && mintResult && (
-        <div className="white-card-shadow light:black-card-shadow p-3 my-4">
-          <h2>Loan note minted</h2>
-          <p className="description">Status: {mintResult.status}</p>
-          <p className="description">Token id: {mintResult.tokenId}</p>
-          <p className="description">Transaction id: {mintResult.blockchainTxId}</p>
+              <div>
+          <button
+            className="action-button-login mr-2"
+            onClick={() => navigate(`/audit-console/${applicationId}`)}
+          >
+            See Audit Console
+          </button>
+          <button
+            className="action-button-signup"
+            onClick={() => navigate(`/pipeline`)}
+          >
+              Back to Pipeline
+          </button>
         </div>
-      )}
-
-      <button
-        className="progressButton"
-        onClick={() => navigate(`/audit-console/${application.applicationId}`)}
-      >
-        See Audit/Deliberation
-      </button>
     </div>
   );
 }

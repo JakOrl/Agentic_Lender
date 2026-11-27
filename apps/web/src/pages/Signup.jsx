@@ -1,7 +1,7 @@
 import { useNavigate, Link } from "react-router-dom";
 import Footer from "../components/footer";
 import { useState } from "react";
-import { apiPost } from "../api"
+import { apiPost } from "../services/api"
 
 export default function Signup() {
   const navigate = useNavigate();

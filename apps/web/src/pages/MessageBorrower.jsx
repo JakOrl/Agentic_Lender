@@ -1,7 +1,7 @@
 import { useParams, useNavigate } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
-import { apiGet, apiPost } from "../api";
-import { handleLoadError } from "../functions/handleLoadError";
+import { apiGet, apiPost } from "../services/api";
+import { handleLoadError } from "../utils/handleLoadError";
 
 const MAX_LENGTH = 1000;
 const POLL_MS = 10000;

@@ -8,13 +8,14 @@ import AuditConsole from "./pages/AuditConsole";
 import DecisionAction from "./pages/DecisionAction";
 import LandingPage from "./pages/LandingPage";
 import MessageBorrower from "./pages/MessageBorrower";
+import ExportSummary from "./pages/ExportSummary";
 
 import { onAuthStateChanged } from "firebase/auth";
-import { auth } from "./firebase";
-import ScrollToTop from "./functions/ScrollToTop";
+import { auth } from "./services/firebase";
+import ScrollToTop from "./utils/ScrollToTop";
 import Sidebar from "./components/sidebar";
-import RequireUnderwriter from "./functions/requireUnderwriter";
-import RequireBroker from "./functions/requireBroker";
+import RequireUnderwriter from "./utils/requireUnderwriter";
+import RequireBroker from "./utils/requireBroker";
 import LightDarkToggle from "./components/lightDarkToggle";
 
 
@@ -44,6 +45,7 @@ function App() {
           <Route path="/audit-console/:applicationId" element={<RequireAuth><AuditConsole /></RequireAuth>} />
           <Route path="/decision-action/:applicationId" element={<RequireUnderwriter><DecisionAction /></RequireUnderwriter>} />
           <Route path="/message-borrower/:applicationId" element={<RequireBroker><MessageBorrower/></RequireBroker>} />
+          <Route path="/export-summary/:applicationId" element={<RequireAuth><ExportSummary /></RequireAuth>} />
           <Route path="*" element={<Navigate to="/landing-page" replace />} />
         </Routes>
       </main>

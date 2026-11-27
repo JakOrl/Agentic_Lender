@@ -37,9 +37,24 @@
 @utility my-inset-shadow {
   @apply inset-shadow-sm inset-shadow-offBlack light:inset-shadow-[#222121]
 }
+@utility my-smaller-inset-shadow {
+  @apply inset-shadow-xs inset-shadow-offBlack light:inset-shadow-[#222121]
+}
 
 @utility link-effect {
   @apply hover:underline active:scale-95
+}
+
+@media print {
+  td, h1, h2 {
+    @apply text-shadow-none inset-shadow-none w-full
+  }
+  .export-page {
+    @apply drop-shadow-none
+  }
+  h1 {
+    @apply -mt-8
+  }
 }
 
 @keyframes appear {
@@ -94,7 +109,7 @@ html {
 
 @layer components {
   :root {
-    @apply text-white text-[17.1px] my-blue-text-shadow accent-white light:text-offBlack light:accent-offBlack;
+    @apply text-white text-[17px] my-blue-text-shadow accent-white light:text-offBlack light:accent-offBlack;
   }
 
   body {
@@ -115,13 +130,35 @@ html {
   }
 
   .light-dark-toggle {
-    @apply fixed bottom-2 right-2 z-50;
+    @apply fixed bottom-1 right-1 z-50;
   }
 
   .light-dark-toggle-button {
-    @apply relative cursor-pointer pt-[0.5em] pb-[0.3em]  px-[1em] bg-alternativeGray 
-      blue-card-shadow my-inset-shadow 
-      grid grid-cols-2 pl-2.5 items-center
+    @apply relative cursor-pointer pt-[0.3em] pb-[0.3em] bg-alternativeGray 
+      blue-card-shadow my-smaller-inset-shadow 
+      flex items-center justify-center px-3
+  }
+
+  .ldtb-image {
+    @apply w-6 py-0.5 px-0
+  }
+
+  .light-dark-toggle-button:hover .ldtb-image {
+    @apply invert
+  }
+
+  .export-page {
+    @apply bg-white p-8 max-w-3xl mx-auto white-card-shadow light:black-card-shadow mt-10
+  }
+  /* =============================== */
+  /* Lifecycle                       */
+  /* =============================== */
+
+  .lifecycle-list-div {
+    @apply flex items-center w-fit white-card-shadow light:black-card-shadow p-3
+  }
+  .lifecycle-item-div:hover .lifecycle-item-arrow {
+    @apply opacity-50
   }
 
   /* =============================== */
@@ -297,14 +334,14 @@ html {
     @apply bg-mainBlue cursor-pointer active:bg-accentGray
       py-2 px-6 text-center white-card-shadow light:black-card-shadow
       my-black-text-shadow hover:text-shadow-fadedWhite
-      light:text-white light:my-black-text-shadow;
+      light:text-white light:my-black-text-shadow mt-3;
   }
 
   .action-button-signup {
     @apply bg-accentGray cursor-pointer active:bg-mainBlue
       py-2 px-6 text-center blue-card-shadow hover:shadow-mainBlue
       my-black-text-shadow hover:text-shadow-mainBlue
-      light:text-white light:my-black-text-shadow;
+      light:text-white light:my-black-text-shadow light:black-card-shadow;
   }
 
   .tagline-div {
@@ -362,7 +399,7 @@ html {
   }
 
   .description {
-    @apply text-[18px] text-fadedWhite my-blue-text-shadow text-left light:text-offBlack;
+    @apply text-[18px] text-fadedWhite my-black-text-shadow light:my-blue-text-shadow text-left light:text-offBlack;
   }
 
   .tagline-div:hover .tagline-marquee marquee,
@@ -428,6 +465,27 @@ html {
     @apply bg-alternativeGray my-inset-shadow hover:bg-mainBlueFaded
       white-card-shadow  grid grid-cols-[1fr_3fr] items-center 
       light:my-white-text-shadow light:black-card-shadow light:bg-lightestGray
+  }
+
+  .alternative-link-div {
+    @apply grid grid-cols-[1fr_11fr] mt-3.5 mb-3
+  }
+
+  .alternative-paragraph-point {
+    @apply bg-alternativeGray h-full mr-4.5 
+      shadow-[-0.3px_0.3px_3px_0px] shadow-fadedWhite light:shadow-offBlack 
+  } 
+
+  .alternative-link-div:hover .alternative-paragraph-point {
+    @apply shadow-white light:shadow-offBlack
+  }
+
+  .alternative-link-div .description {
+    @apply text-[16px]
+  }
+
+  .alternative-link-div:hover .description {
+    @apply text-white light:text-offBlack
   }
 
   .sidebar-label-icon-div {
@@ -499,11 +557,11 @@ html {
     @apply text-[63px] mb-2 my-blue-text-shadow;
   }
   .data-h1 {
-    @apply text-[63px] mb-4 pt-4 pb-1
+    @apply text-[63px] mb-4 pt-4 pb-1 -ml-0.5
   }
 
   h2 {
-    @apply text-[27px] mb-2;
+    @apply text-[29px] mb-2;
   }
 
   /* =============================== */
@@ -519,7 +577,7 @@ html {
   }
 
   tr {
-    @apply grid blue-card-shadow
+    @apply grid
   }
   tr:not(.pipelineRow):hover td:not(.invisibleRow) {
     @apply bg-mainBlueFaded light:bg-mainBlue text-white my-gray-text-shadow;
@@ -538,7 +596,7 @@ html {
     @apply border-r;
   }
 
-  td:hover::after {
+  td:not(.no-highlight):hover::after {
     @apply content-[''] absolute left-0 top-[-5000px] h-[10000px] w-full
       bg-mainBlueFaded opacity-20 z-10 pointer-events-none;
   }
@@ -576,12 +634,12 @@ html {
   }
 
   .pipelineRow {
-    @apply grid-cols-[0.2fr_1fr_1fr_1fr_1fr] cursor-pointer
+    @apply grid-cols-[0.2fr_1fr_1fr_1fr_1fr_1fr] cursor-pointer
     hover:text-teal-400 light:hover:text-blue-700
   }
 
   .pipeline-head-row {
-    @apply grid-cols-[0.2fr_1fr_1fr_1fr_1fr] 
+    @apply grid-cols-[0.2fr_1fr_1fr_1fr_1fr_1fr] 
   }
 
   .pipeline-head-row th {
@@ -615,11 +673,11 @@ html {
   }
 
   .sidebar-title {
-    @apply cursor-pointer text-[24px] my-blue-text-shadow -mb-1.5;
+    @apply cursor-pointer text-[24px] my-blue-text-shadow -mb-1;
   }
 
   .sidebar-link {
-    @apply hover:bg-alternativeGray py-3.5 w-full items-center p-5 cursor-pointer my-inset-shadow
+    @apply hover:bg-alternativeGray py-2.5 w-full items-center p-5 cursor-pointer my-inset-shadow
   }
 
   .sidebar-link:hover .navitem-label {
@@ -658,11 +716,15 @@ html {
   }
 
   .sidebar-image-div {
-    @apply flex justify-center 
+    @apply flex justify-center mt-2
   }
 
   .sidebar-image {
-    @apply size-24 object-cover my-gray-drop-shadow mt-1 invert light:invert-0
+    @apply size-23 object-cover my-gray-drop-shadow mt-6 invert light:invert-0
+  }
+
+  .sidebar-account-name {
+    @apply text-center mt-2 mb-13 my-blue-text-shadow
   }
 
   .sidebar-diving-line {
@@ -734,20 +796,22 @@ html {
   /* =============================== */
 
   .radio {
-    @apply hidden
+    @apply hidden 
   }
   .radio_text {
-    @apply relative cursor-pointer py-[0.5em] px-[1em] bg-alternativeGray 
-      blue-card-shadow my-inset-shadow
+    @apply relative cursor-pointer py-[0.5em] px-[1em] bg-alternativeGray my-inset-shadow
   }
   .radio-div {
-    @apply grid grid-cols-2 mt-4 
+    @apply grid grid-cols-2 mt-4 white-card-shadow light:black-card-shadow
   }
 
   input[type="radio"]:checked + .radio_text,
   input[type="radio"]:checked + .light-dark-toggle-button {
-    @apply border-y-accentGray  bg-mainBlueFaded text-shadow-fadedWhite
-      white-card-shadow
+    @apply border-y-accentGray  bg-mainBlueFaded text-shadow-fadedWhite light:bg-mainBlue light:text-white
+  }
+
+  input[type="radio"]:checked + .light-dark-toggle-button .ldtb-image {
+    @apply invert
   }
 
   .checkbox-div {
@@ -789,7 +853,7 @@ html {
     animation-timing-function: ease-in-out;
   }
 
-  table, opac-animation, h2, .description, p, input, button, .radio-div {
+  table, opac-animation, h2, .description, p, input, button, .radio-div, .alternative-paragraph-point {
     animation-duration: 0.9s;
     animation-name: opac-animation;
     animation-timing-function: ease-out;
