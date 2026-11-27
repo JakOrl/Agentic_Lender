@@ -13,7 +13,7 @@ export default function Lifecycle({ status }) {
             <li
             key={s}
             aria-current={i === current ? "step" : undefined}
-            className={i === current ? "font-bold" : i < current ? "" : "opacity-50 hover:opacity-100"}
+            className={i === current ? "font-bold opacity-arrow" : i < current ? "" : "opacity-50 hover:opacity-100"}
             >
             <div className="flex items-center gap-3 lifecycle-item-div">
                 <p className="border p-4">{s}</p>

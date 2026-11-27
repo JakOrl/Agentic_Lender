@@ -21,8 +21,7 @@ export const discountApr = (basisPoints) =>
 export const date = (v) =>
   v
     ? new Date(v).toLocaleString([], {
-        dateStyle: "short",
-        timeStyle: "short",
+        dateStyle: "short"
       })
     : NOT_VALUED;
 
@@ -30,3 +29,5 @@ export const textList = (v) =>
   Array.isArray(v)
     ? v.map((x) => (typeof x === "string" ? x : x?.description ?? x?.message ?? JSON.stringify(x)))
     : [];
+
+export const arrow = ">>"
