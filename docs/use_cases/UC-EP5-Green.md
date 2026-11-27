@@ -78,3 +78,53 @@ See [the AI contract](../../shared/contracts/ai-schema.md#provisional-green-mort
 Run the full 52-test suite using [the AI README](../../services/ai/README.md#run).
 Core proof verification, final-rate application and screen integration require
 their own integration checks when those handoffs are connected.
+
+
+---
+
+## Core part: apply the discount and store the final APR (GRN-04, GRN-06)
+
+**Owner:** Jakub Orlowski
+**Primary actor:** Underwriter (through AL-Web)
+**Other actors:** AL-Core, Ledger
+
+### Preconditions
+
+- The application is `AI_Deliberated`, and the AI proposal above is saved with it.
+- The property may have a `berCertificateRef` from the borrower (GRN-02).
+
+### Main flow
+
+1. The underwriter checks the BER certificate and approves on Web, ticking "BER certificate checked".
+2. Core moves the application to `Underwriter_Approved` and, in the same step, works out the APR from the AI's `baselineApr`.
+3. Core takes off 25 basis points only if all three are true: the AI marked the grade eligible, the property has a certificate reference, and the underwriter confirmed it.
+4. Core saves `baseApr`, `discountBasisPoints`, `finalApr` and `greenDiscountReason` on the application.
+5. When the underwriter mints, the loan note is minted on-chain with `finalApr` in basis points, and the same values are saved on the LoanNote (COR-06).
+6. Web and Mobile read the final APR and the reason from Core (GRN-05).
+
+### Alternative flows
+
+| At step | Condition | What happens |
+|---|---|---|
+| 3 | Grade outside A1 to B3 | No discount. Reason `ber_not_eligible`. APR 4.00 |
+| 3 | No certificate reference | No discount. Reason `no_certificate` |
+| 3 | Underwriter didn't tick the box | No discount. Reason `not_confirmed` |
+| 1 | Underwriter declines | No APR is stored |
+| 1 | Application already approved | Core returns 409. The first APR is kept, so the discount can't be applied twice |
+| 5 | Mint again | Core returns 409. The ledger isn't called |
+
+### Postconditions
+
+- **Success:** the final APR is stored once, on the application and the loan note, and can be checked against the blockchain (COR-07).
+- **Failure:** the application keeps its previous status and no APR changes.
+
+### Tests (GRN-06)
+
+| Case | Where |
+|---|---|
+| Eligible, certificate, confirmed gives 3.75 | `services/core/tests/applications.test.js`, `greenDiscount.test.js` |
+| Ineligible grade, no certificate, not confirmed give 4.00 with the right reason | Same files |
+| Approving twice gets 409 and keeps the first APR | `applications.test.js` |
+| No discount mints at 400 basis points, discount mints at 375 | `services/core/tests/mint.test.js` |
+| Minting twice gets 409 | `mint.test.js` |
+| Full run from Mobile to mint, APR shown on both apps | Manual, recorded at the Sprint 3 team run |
