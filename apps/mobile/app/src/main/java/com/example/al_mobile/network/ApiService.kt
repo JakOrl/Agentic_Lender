@@ -86,6 +86,24 @@ data class ApplicationDetailResponse(
     val finalApr: Double? = null,
     val greenDiscountReason: String? = null
 )
+
+data class FeedbackRequest(val category: String, val message: String)
+
+data class FeedbackResponse(val feedbackId: String, val createdAt: String)
+
+data class MessageItem(
+    val messageId: String,
+    val applicationId: String,
+    val senderId: String,
+    val senderRole: String,
+    val text: String,
+    val createdAt: String
+)
+
+data class MessagesResponse(val messages: List<MessageItem>)
+
+data class SendMessageRequest(val text: String)
+
 interface ApiService {
     @POST("properties")
     suspend fun createProperty(
@@ -111,6 +129,26 @@ interface ApiService {
 
     @GET("applications")
     suspend fun getApplications(@Header("Authorization") token: String): ApplicationListResponse
+
+    @POST("feedback")
+    suspend fun sendFeedback(
+        @Header("Authorization") token: String,
+        @Body body: FeedbackRequest
+    ): FeedbackResponse
+
+    @GET("applications/{id}/messages")
+    suspend fun getMessages(
+        @Header("Authorization") token: String,
+        @Path("id") applicationId: String
+    ): MessagesResponse
+
+    @POST("applications/{id}/messages")
+    suspend fun sendMessage(
+        @Header("Authorization") token: String,
+        @Path("id") applicationId: String,
+        @Body body: SendMessageRequest
+    ): MessageItem
+
     @GET("applications/{id}/valuation")
     suspend fun getValuation(
         @Header("Authorization") token: String,

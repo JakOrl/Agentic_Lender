@@ -42,3 +42,14 @@ fun validateApplicationInput(
         ValidApplicationInput(income, loanAmount, debt, years, depositAmount)
     )
 }
+
+// Core limits support, feedback and chat messages to 1000 characters after trimming
+const val MAX_MESSAGE_LENGTH = 1000
+
+// Returns a message to show on screen, or null when the text is fine to send
+fun validateMessageText(text: String): String? {
+    val trimmed = text.trim()
+    if (trimmed.isEmpty()) return "Message can't be empty"
+    if (trimmed.length > MAX_MESSAGE_LENGTH) return "Message must be $MAX_MESSAGE_LENGTH characters or fewer"
+    return null
+}
