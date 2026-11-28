@@ -6,6 +6,8 @@ import { pct, eur, date, arrow } from "../utils/format";
 import { signOut } from "firebase/auth";
 import useRole from "../utils/useRole";
 
+const POLL_MS = 10000;
+
 export default function Pipeline() {
   const navigate = useNavigate();
   const [applications, setApplications] = useState(null);
@@ -16,6 +18,21 @@ export default function Pipeline() {
   const cols = role === "broker"
   ? "grid-cols-[minmax(0,0.2fr)_repeat(6,minmax(0,1fr))]"
   : "grid-cols-[minmax(0,0.2fr)_repeat(5,minmax(0,1fr))]";
+
+  useEffect(() => {
+    if (role !== "broker") return;
+
+    const timer = setInterval(async () => {
+      try {
+        const data = await apiGet("/applications");
+        setApplications(data.applications);
+      } catch (err) {
+        console.error("Pipeline refresh failed", err);
+      }
+    }, POLL_MS);
+
+    return () => clearInterval(timer);
+  }, [role]);
 
   useEffect(() => {
     async function load() {

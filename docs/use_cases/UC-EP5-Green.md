@@ -183,3 +183,57 @@ The app never works out eligibility, the discount or the APR. It only shows what
 | Full run from Mobile to mint, APR shown on the app | Sprint 3 team run (GRN-06) | `<fill in after the run>` |
 
 TC-MOB-21 and 22 used approval data entered by hand in the Firestore emulator, with a typed sentence for the reason. They show that the screen reads and displays Core's fields. The real reason values are Core's codes, as listed in the Core part above.
+
+
+---
+
+## Web part: staff see why the APR changed (GRN-05)
+
+**Owner:** Victor Obiejesi
+**Primary actor:** Staff member (underwriter or broker, through AL-Web)
+**Other actors:** AL-Core. The underwriter approves on AL-Web (GRN-04).
+**Test cases:** TC-WEB-18 to TC-WEB-21 in [UC-EP2-Web.md](UC-EP2-Web.md)
+
+### Preconditions
+
+- The staff member is logged in, and Core and the emulators are running.
+- For the final APR, an underwriter has approved the application (GRN-04), so Core has saved the APR on it. After minting, the same values are also on the loan note.
+- For the provisional proposal, the application has an AI report.
+
+### Main flow
+
+1. On the approval screen, Web shows the "Green Proof Confirmed" box only when the AI marked the property provisionally eligible. The box shows the BER rating and the certificate reference, or "not provided". The underwriter ticks it after checking the certificate. **(GRN-04)**
+2. After the decision is sent, Web shows the base APR, the discount in basis points, the final APR and the reason, all as Core returns them. **(GRN-05)**
+3. Before approval, the Loan Dossier shows the AI's provisional proposal: whether the property is provisionally eligible, the illustrative base and discounted APR, the BER certificate reference and whether proof is confirmed. It says these rates are illustrative and that the final APR is set when an underwriter approves. **(GRN-05)**
+4. After approval, the dossier shows the base APR, the green discount (`discountBasisPoints` divided by 100) and the final APR. Once the loan is minted it reads them from the loan note instead. **(GRN-05)**
+5. Under the figures Web shows Core's `greenDiscountReason` in plain words. When the discount is 0 this says why no discount applies. **(GRN-05)**
+
+Web never works out eligibility, the discount or the APR. It only shows what Core returns, and it labels the AI's figures as illustrative.
+
+### Alternative flows
+
+| At step | Condition | What happens |
+|---|---|---|
+| 1 | The AI did not mark the property eligible, or there is no AI report | The box is not shown |
+| 2 | The caller is not an underwriter | Core returns 403 and Web shows "Only underwriters can make this decision." |
+| 2 | The application is not `AI_Deliberated`, or is already approved | Core returns 409 and Web shows the error. The first APR is kept |
+| 3 | The application has no AI report yet | The proposal is not shown and the page says no AI valuation has run |
+| 4 | The application is `Applied` or `AI_Deliberated` | No final APR is shown. The dossier says it is set when an underwriter approves |
+| 4 | The application is `Declined` | No APR section is shown |
+| 5 | The reason is `applied` | Web says the Green Mortgage discount was applied |
+| 5 | The reason is `ber_not_eligible`, `no_certificate` or `not_confirmed` | Web says no discount applies and gives the matching reason |
+| 5 | The reason is a code Web does not know | Web shows the code as plain words |
+
+### Postconditions
+
+- **Success:** the staff member sees the base APR, discount and final APR that Core saved, and why. Web has not calculated or changed anything.
+- **Failure:** a failed approval shows Core's error and no APR is shown or changed.
+
+### Tests
+
+| Case | Test case in UC-EP2-Web.md | Evidence |
+|---|---|---|
+| Eligible, certificate on file, box ticked | TC-WEB-18 | Dossier showing 4.00%, 0.25%, 3.75% and "applied" |
+| Eligible but box not ticked | TC-WEB-19 | Dossier showing 0.00%, 4.00% and the "not confirmed" reason |
+| Grade below B3, or no certificate | TC-WEB-20 | Dossier showing 0.00% and the matching reason |
+| Before approval | TC-WEB-21 | Dossier showing the illustrative proposal and the "set on approval" note |
