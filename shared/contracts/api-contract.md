@@ -23,7 +23,7 @@ Core verifies the token, then looks up the caller's role.
 
 **Staff accounts**
 - `broker` and `underwriter` accounts are never created automatically and cannot sign themselves up.
-- In Sprint 1 they exist only in the emulator seed data. A staff sign-up flow is planned for Sprint 2.
+- An underwriter creates them with `POST /users` (the "Add staff member" page on Web). The seed script also creates one of each.
 
 **Rules**
 - No token, or an invalid or expired token: `401`.
@@ -32,8 +32,7 @@ Core verifies the token, then looks up the caller's role.
 - Clients never send `role`, `userId` or `borrowerId` in a request body. Core always takes them from the verified token.
 
 **Test accounts**
-Seed logins for each role are listed in the group chat and loaded with
-`firebase emulators:start --import=./seed --export-on-exit`.
+Run `npm run seed` in `services/core` with the emulators running. The logins are listed in the root README.
 
 ### `GET /me`
 Returns the logged-in user: `{ "uid": "...", "role": "borrower", "email": "..." }`.

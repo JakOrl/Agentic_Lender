@@ -132,7 +132,7 @@ Created by `npm run seed`. Password for all of them: `password123`.
 |---|---|---|
 | `services/core` | `npm test` | Firebase emulators running |
 | `blockchain` | `npm test` | Nothing |
-| `services/ai` | `.\.venv\Scripts\python.exe -m pytest` | Nothing |
+| `services/ai` | Once: `.\.venv\Scripts\python.exe -m pip install -r requirements-agents.txt`, then `$env:AI_LLM_PROVIDER = "none"` and `.\.venv\Scripts\python.exe -B -m unittest discover -s tests -v` | Nothing |
 | `apps/mobile` | Run the unit tests in Android Studio | Nothing |
 
 ## Repository layout

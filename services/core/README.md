@@ -36,6 +36,7 @@ Owner: Jakub
 | `tests/messages.test.js` | Tests for the messages routes (MOB-06, WEB-09). |
 | `tests/feedback.test.js` | Tests for the feedback route (MOB-08). |
 | `tests/rules.test.js` | Checks the Firestore rules block apps from reading or writing directly. |
+| `tests/status.test.js` | Tests for COR-03, every allowed and blocked status change. No emulators needed. |
 
 ## Setup
 
