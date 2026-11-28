@@ -128,3 +128,58 @@ their own integration checks when those handoffs are connected.
 | No discount mints at 400 basis points, discount mints at 375 | `services/core/tests/mint.test.js` |
 | Minting twice gets 409 | `mint.test.js` |
 | Full run from Mobile to mint, APR shown on both apps | Manual, recorded at the Sprint 3 team run |
+
+
+---
+
+## Mobile part: certificate field and APR breakdown (GRN-02, GRN-05)
+
+**Owner:** Luka Puskaric
+**Primary actor:** Borrower
+**Other actors:** AL-Core. The underwriter approves on AL-Web.
+**Full use case and test cases:** [UC-EP1-Mobile.md](UC-EP1-Mobile.md)
+
+### Preconditions
+
+- The borrower is logged in on the app, and Core and the emulators are running.
+- For the APR breakdown, an underwriter has approved the application (GRN-04), so Core has saved the APR on it.
+
+### Main flow
+
+1. On the property form the borrower picks a BER rating (A1 to G) and can enter a BER certificate number. **(GRN-02)**
+2. The app checks the certificate number. It must be 1 to 30 letters or numbers. If it isn't, the app shows a message and sends nothing. **(GRN-02)**
+3. The app sends `berRating` and `berCertificateRef` with `POST /properties`. Core checks the same rule and stores both on the property. An empty certificate is stored as `null`. **(GRN-02)**
+4. After the underwriter approves, Core saves `baseApr`, `discountBasisPoints`, `finalApr` and `greenDiscountReason` on the application (GRN-04).
+5. For an application that is `Underwriter_Approved` or `Funded`, the My applications card reads `GET /applications/{id}` and shows the base APR, the green discount (`discountBasisPoints` divided by 100) and the final APR. **(GRN-05)**
+6. When the discount is 0, the card says "No green discount applied." and shows Core's `greenDiscountReason` under it. **(GRN-05)**
+
+The app never works out eligibility, the discount or the APR. It only shows what Core returns. The AI's provisional proposal (GRN-03) is for the underwriter and the borrower doesn't see it.
+
+### Alternative flows
+
+| At step | Condition | What happens |
+|---|---|---|
+| 2 | The certificate number has symbols or is over 30 characters | The app shows "Certificate number must be 1 to 30 letters or numbers" and sends nothing |
+| 3 | The certificate number is left empty | The property is saved and `berCertificateRef` is `null`. Core then gives no discount, with the reason `no_certificate` |
+| 3 | Core returns 400 | The app shows Core's own error message |
+| 5 | The application is `Applied`, `AI_Deliberated` or `Declined` | The card shows no APR section |
+| 5 | The detail call fails for one application | That card shows "Rate not available yet" and the rest of the list still loads |
+| 6 | Core's reason is a code such as `ber_not_eligible`, `no_certificate` or `not_confirmed` | The app shows the code exactly as Core sends it. Plain-English wording for these codes is a known gap |
+
+### Postconditions
+
+- **Success:** the certificate reference is stored on the property, and an approved borrower sees the base APR, the discount and the final APR that Core saved.
+- **Failure:** nothing is sent for an invalid certificate, and a failed APR lookup affects only that card.
+
+### Tests
+
+| Case | Test case in UC-EP1-Mobile.md | Evidence |
+|---|---|---|
+| Valid certificate stored by Core | TC-MOB-18 | Firestore emulator showing `berCertificateRef` |
+| Invalid certificate rejected in the app | TC-MOB-19 | Screenshot of the message, no new property |
+| Empty certificate stored as `null` | TC-MOB-20 | Firestore emulator |
+| Approved application with a discount | TC-MOB-21 | Card showing base 4.50%, discount -0.25%, final 4.25% |
+| Approved application with no discount | TC-MOB-22 | Card showing "No green discount applied." and final 4.50% |
+| Full run from Mobile to mint, APR shown on the app | Sprint 3 team run (GRN-06) | `<fill in after the run>` |
+
+TC-MOB-21 and 22 used approval data entered by hand in the Firestore emulator, with a typed sentence for the reason. They show that the screen reads and displays Core's fields. The real reason values are Core's codes, as listed in the Core part above.
