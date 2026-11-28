@@ -42,11 +42,11 @@ function LogoutButton() {
         <button 
             type="button" 
             onClick={handleLogout} 
-            className="sidebar-link mt-auto text-left my-blue-text-shadow"
+            className="sidebar-link mt-auto text-left my-blue-text-shadow pb-3 pt-3.5"
         >
             <img src="/icons/turn-on.svg" alt="log out" className="sidebar-link-icon" />
             <div className="sidebar-label-icon-div">
-                <p className="navitem-label">Log Out</p>
+                <p className="navitem-label mb-0.5">Log Out</p>
             </div>
         </button>
     );
@@ -165,7 +165,15 @@ export default function Sidebar() {
                 </div>
             </NavItem>
 
-            <hr className="subtle-diving-line" />
+            {(role === "underwriter" || role === "broker") && (
+                <NavItem to={lastId && `/stress-test/${lastId}`}>
+                    <img src="/icons/fire.svg" alt="gavel" className="sidebar-link-icon w-8" />
+                    <div className="sidebar-label-icon-div">
+                        <p className="navitem-label">Macro Stress Test</p>
+                        <p className="application-signal">{lastId}</p>
+                    </div>
+                </NavItem>
+            )}
 
             {role === "underwriter" && (
                 <NavItem to={lastId && `/decision-action/${lastId}`}>
@@ -191,7 +199,7 @@ export default function Sidebar() {
                 <div className="alternative-link-div">
                     <div className="alternative-paragraph-point" />
 
-                    <div>
+                    <div className="alternative-link-text-div">
                         {lastId && (
                             <Link
                                 to={`/export-summary/${lastId}`}

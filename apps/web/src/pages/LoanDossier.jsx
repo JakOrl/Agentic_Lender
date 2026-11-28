@@ -121,11 +121,6 @@ export default function LoanDossier() {
     <div className="data-page">
       <h1 className="data-h1">Loan Dossier: {application.applicationId}</h1>
 
-      <p role="note" className="description pb-1">
-        AI output is advisory and requires human underwriting review. The valuation is a trained
-        listing-price proxy, not a formal appraisal.
-      </p>
-
       {!report && (
         <p className="description pb-4">
           No AI valuation has been run for this application yet, so the AI sections below are empty.
@@ -152,6 +147,12 @@ export default function LoanDossier() {
             <Row k="Asking vs Model">{v.gapText}</Row>
             <Row k="Asking Price Position">{v.rangePosition ?? NOT_VALUED}</Row>
             <Row k="Model Range">{v.rangeText}</Row>
+            <Row k="Prediction Status">{label(report?.valuation?.predictionStatus)}</Row>
+            <Row k="Interval">
+              {Number.isFinite(report?.valuation?.nominalIntervalCoverage)
+                ? `${Math.round(report.valuation.nominalIntervalCoverage * 100)}% nominal, ${label(report.valuation.intervalMethod)}`
+                : NOT_VALUED}
+            </Row>
             <Row k="Model-based LTV">{pct(report?.valuation?.verifiedLtv)}</Row>
             <Row k="Overvalued?">{yesNo(report?.valuation?.overvalued)}</Row>
             <Row k="Model Version">{valuation?.modelVersion ?? NOT_VALUED}</Row>
@@ -207,6 +208,11 @@ export default function LoanDossier() {
                 )}
                 <Row k="Stress-tested repayment">{eur(a.repayment)}</Row>
                 <Row k="Net disposable surplus">{eur(a.surplus)}</Row>
+                <Row k="Income multiple">{a.incomeMultiple !== null ? `${a.incomeMultiple.toFixed(2)}x` : NOT_VALUED}</Row>
+                <Row k="Deposit">{eur(a.deposit)}{a.depositShare !== null && ` (${a.depositShare.toFixed(0)}% of declared funds)`}</Row>
+                <Row k="Declared purchase funds">{eur(a.declaredFunds)}</Row>
+                <Row k="Net income assumed">{yesNo(a.usesAssumedIncome)}</Row>
+                <Row k="Living costs assumed">{yesNo(a.usesAssumedCosts)}</Row>
                 <Row k="Funding gap">{a.fundingGap !== null ? eur(a.fundingGap) : NOT_VALUED}</Row>
               </tbody>
             </table>
@@ -386,19 +392,22 @@ export default function LoanDossier() {
 
       {role === "underwriter" && mintError && <p role="alert">{mintError}</p>}
 
-              <div>
+        <div className="p-3 white-card-shadow light:black-card-shadow w-fit">
           <button
-            className="action-button-login mr-2"
+            className="action-button-login"
             onClick={() => navigate(`/audit-console/${applicationId}`)}
           >
             See Audit Console
           </button>
-          <button
-            className="action-button-signup"
-            onClick={() => navigate(`/pipeline`)}
+
+          {(role === "underwriter" || role === "broker") && (
+            <button
+            className="action-button-signup ml-3"
+            onClick={() => navigate(`/stress-test/${applicationId}`)}
           >
-              Back to Pipeline
+              Stress Test Application
           </button>
+          )}
         </div>
     </div>
   );

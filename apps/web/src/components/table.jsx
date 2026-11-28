@@ -9,7 +9,7 @@ export function Card({ heading, children }) {
             </thead>
             <tbody>
             <tr>
-                <td colSpan={2} className="invisibleRow"></td>
+                <td colSpan={2} className="invisibleRow no-highlight"></td>
             </tr>
             {children}
             </tbody>
