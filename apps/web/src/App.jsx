@@ -9,6 +9,7 @@ import DecisionAction from "./pages/DecisionAction";
 import LandingPage from "./pages/LandingPage";
 import MessageBorrower from "./pages/MessageBorrower";
 import ExportSummary from "./pages/ExportSummary";
+import StressTest from "./pages/StressTest";
 
 import { onAuthStateChanged } from "firebase/auth";
 import { auth } from "./services/firebase";
@@ -44,6 +45,8 @@ function App() {
           <Route path="/loan-dossier/:applicationId" element={<RequireAuth><LoanDossier /></RequireAuth>} />
           <Route path="/audit-console/:applicationId" element={<RequireAuth><AuditConsole /></RequireAuth>} />
           <Route path="/decision-action/:applicationId" element={<RequireUnderwriter><DecisionAction /></RequireUnderwriter>} />
+          <Route path="/stress-test" element={<StressTest />} />
+          <Route path="/stress-test/:applicationId" element={<StressTest />} />
           <Route path="/message-borrower/:applicationId" element={<RequireBroker><MessageBorrower/></RequireBroker>} />
           <Route path="/export-summary/:applicationId" element={<RequireAuth><ExportSummary /></RequireAuth>} />
           <Route path="*" element={<Navigate to="/landing-page" replace />} />

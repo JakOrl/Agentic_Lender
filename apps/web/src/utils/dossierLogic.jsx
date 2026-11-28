@@ -1,9 +1,9 @@
 import { NOT_VALUED, eur, textList } from "./format";
 
-// Field names inside the agent maps are not pinned down in the contract.
-// Try the likely names in order, and check them against a real saved agent-report.
-// This is the only place that guessing happens.
-const firstFinite = (obj, keys) => {
+// Field names below were confirmed against a real /valuate response (affordability and
+// underwritingStrategist). Tolerant lookups are kept so a missing field shows
+// "Not valued yet" instead of crashing.
+export const firstFinite = (obj, keys) => {
     for (const k of keys) if (Number.isFinite(obj?.[k])) return obj[k];
     return null;
 };
@@ -46,7 +46,7 @@ export function summariseValuation({ property, valuation, report }) {
     };
 }
 
-/** DTI, repayments, funding gap and the regulatory-cap wording. */
+/** DTI, repayments, deposit position, assumption flags and the regulatory-cap wording. */
 export function summariseAffordability(report) {
     const a = report?.affordability;
     const repayment = a?.stressTestedRepayment;
@@ -71,16 +71,27 @@ export function summariseAffordability(report) {
         }
     }
 
+    const deposit = firstFinite(a, ["depositContribution"]);
+    const declaredFunds = firstFinite(a, ["declaredPurchaseFunds"]);
+
     return {
         repayment,
         surplus,
         hasAffordability,
         repaymentShare,
-        dtiRatio: firstFinite(a, ["stressedDebtToGrossIncome", "debtToGrossIncome", "debtToIncomeRatio"]),
-        baseRepayment: firstFinite(a, ["baseRepayment", "monthlyRepayment"]),
-        fundingGap:
-        firstFinite(report?.underwritingStrategist, ["fundingGap"]) ??
-        firstFinite(a, ["fundingGap"]),
+        dtiRatio: firstFinite(a, ["stressedDebtToGrossIncome"]),
+        baseRepayment: firstFinite(a, ["baseMonthlyRepayment"]),
+        incomeMultiple: firstFinite(a, ["loanToGrossIncomeMultiple"]),
+        deposit,
+        declaredFunds,
+        depositShare:
+        Number.isFinite(deposit) && Number.isFinite(declaredFunds) && declaredFunds > 0
+            ? (deposit / declaredFunds) * 100
+            : null,
+        fundingGap: firstFinite(report?.underwritingStrategist, ["fundingGap"]),
+        usesAssumedIncome: a?.usesAssumedNetIncome,
+        usesAssumedCosts: a?.usesAssumedLivingCosts,
+        policyVersion: a?.policyVersion,
         capText,
         withinPrototypeIncomeCap: a?.withinPrototypeIncomeCap,
         notes: [...textList(a?.assumptions), ...textList(a?.riskFlags)],

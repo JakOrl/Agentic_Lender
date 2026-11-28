@@ -89,15 +89,18 @@ export default function AuditConsole() {
       <div className="white-card-shadow light:black-card-shadow p-3 my-4">
         <table>
           <thead>
-            <tr className="audit-th">
+            <tr className="grid-cols-3">
               <th>step</th>
               <th>when</th>
               <th>detail</th>
             </tr>
           </thead>
           <tbody>
+            <tr>
+                <td colSpan={1} className="invisibleRow no-highlight"></td>
+            </tr>
             {trail.map((s) => (
-              <tr key={s.label} className={`dossierRow ${s.done ? "" : "opacity-50"}`}>
+              <tr key={s.label} className={`grid-cols-3 ${s.done ? "" : "opacity-50 light:opacity-80 light:text-accentGray"}`}>
                 <td>{s.label}</td>
                 <td>{s.done ? date(s.at) : s.pendingText ?? "Pending"}</td>
                 <td>{s.detail ?? ""}</td>
@@ -309,16 +312,16 @@ export default function AuditConsole() {
         </>
       )}
 
-      <div className="my-4">
+      <div className="my-4 p-3 white-card-shadow light:black-card-shadow w-fit">
         <button
-          className="action-button-login mr-2"
+          className="action-button-login"
           onClick={() => navigate(`/loan-dossier/${applicationId}`)}
         >
           Back to Dossier
         </button>
         {canDecide && (
           <button
-            className="action-button-signup"
+            className="action-button-signup ml-2"
             onClick={() => navigate(`/decision-action/${applicationId}`)}
           >
             See Final Approval

@@ -87,18 +87,23 @@ export default function DecisionAction() {
     <div className="data-page">
       <h1 className="data-h1">Decision Action: {applicationId}</h1>
       <p className="description">Borrower: {application.borrowerId}</p>
-      <p className="description pb-4">Status: {application.status}</p>
+      <p className="description pb-4">Status: {label(application.status)}</p>
 
-      <div className="white-card-shadow light:black-card-shadow p-3 mb-4">
-        <h2>AI Recommendation</h2>
+      <p role="note" className="description">Sign off an application.</p>
+
+      <div className="white-card-shadow light:black-card-shadow p-3 my-4">
+        <h2>Committee Decision (AI Recommendation)</h2>
         {aiDecision ? (
           <div>
             <p><strong>{label(aiDecision.decision)}</strong></p>
             <p>{aiDecision.reasoningSummary || NOT_VALUED}</p>
             {Array.isArray(aiDecision.conditions) && aiDecision.conditions.length > 0 && (
-              <ul>
+              <ul className="list-disc pl-5">
                 {aiDecision.conditions.map((c, i) => (
-                  <li key={i}>{c.description}</li>
+                  <li key={i}>
+                    {c.type && <strong>{label(c.type)}: </strong>}
+                    {c.description}
+                  </li>
                 ))}
               </ul>
             )}
@@ -106,18 +111,15 @@ export default function DecisionAction() {
         ) : (
           <p>{NOT_VALUED}</p>
         )}
-        <p className="description">
-          Requested {eur(application.requestedAmount)} against a verified LTV of{" "}
-          {pct(report?.valuation?.verifiedLtv)}.
-        </p>
+        <p className="description">Advisory only. An underwriter makes the final decision.</p>
       </div>
 
       {!canDecide && !result && (
         <p role="note" className="text-[19px] text-red-500 my-6">
-          {application.status === "AI_Deliberated"
+          {label(application.status) === "AI_Deliberated"
             ? ""
             : "This application can't be approved right now. It must be AI Deliberated, and this one is " +
-              application.status + "."}
+              label(application.status) + "."}
         </p>
       )}
 
@@ -200,10 +202,18 @@ export default function DecisionAction() {
               {submitting ? "Submitting..." : "Submit Decision"}
             </button>
             <button
-              className="action-button-signup"
+              className="action-button-signup mr-2"
+              type="button"
               onClick={() => navigate(`/audit-console/${applicationId}`)}
             >
                 Back to Audit Console
+            </button>
+            <button
+              className="action-button-signup"
+              type="button"
+              onClick={() => navigate(`/loan-dossier/${applicationId}`)}
+            >
+                Back to Loan Dossier
             </button>
           </div>
         </form>
