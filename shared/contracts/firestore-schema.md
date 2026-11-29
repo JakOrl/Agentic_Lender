@@ -2,7 +2,7 @@
 # AL — Firestore Schema & Shared Contracts
 
 **Owner:** Jakub
-**Status:** Draft — review with Luka, Victor, Adam before Sprint 1
+**Status:** Final for Sprint 3. All dates are stored as ISO 8601 strings, including fields listed as `timestamp`.
 **Consumers:** AL-Mobile, AL-Web, AL-AI Engine all build against this document.
 
 ---
@@ -23,7 +23,7 @@ Applied → AI_Deliberated → Underwriter_Approved → Funded → Closed
 | `Underwriter_Approved` | A human underwriter has approved it; awaiting on-chain minting. |
 | `Declined` | An underwriter declined it. The AI committee can only recommend a decline, it cannot set this status. Terminal state. |
 | `Funded` | The loan note has been minted on-chain; funds considered issued. |
-| `Closed` | Loan fully repaid or otherwise closed out. Terminal state. |
+| `Closed` | Loan fully repaid or otherwise closed out. Terminal state. Not reachable yet, see KF-03 in Known_Faults.md. |
 
 ## 2. Roles
 

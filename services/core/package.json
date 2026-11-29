@@ -1,7 +1,7 @@
 {
   "name": "core",
   "version": "1.0.0",
-  "description": "README --",
+  "description": "AL-Core API for Agentic Lender",
   "main": "index.js",
   "scripts": {
     "start": "node index.js",

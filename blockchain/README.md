@@ -14,7 +14,6 @@ Owner: Jakub
 | `test/LoanNote.test.js` | Contract tests: owner, minting, stored details, numbering, non-owner rejected, duplicate rejected, zero values rejected, unminted application |
 | `scripts/deploy.js` | Deploys `LoanNote` and prints the address to put in Core's `.env` |
 | `hardhat.config.js` | Hardhat settings. Solidity 0.8.28 |
-| `ignition/` | Hardhat's template example module. Not used |
 | `package.json` | Hardhat dependencies and scripts |
 
 ## Setup

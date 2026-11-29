@@ -27,7 +27,7 @@ Owner: Jakub
 | `tests/valuation.test.js` | Tests for COR-05. Runs a fake AI server inside the test, so Python and the real model aren't needed. |
 | `tests/auth.test.js` | Tests for COR-01, login tokens and roles. |
 | `tests/emulatorGuard.js` | Loaded first by every test file that uses Firebase. Stops the tests if the emulator settings are missing, so they can never touch a real project. |
-| `tests/mint.test.js` | Tests for COR-06 minting and the loan note route, with a fake ledger. |
+| `tests/mint.test.js` | Tests for COR-06 minting, the loan note route and COR-07 audit verify, with a fake ledger. |
 | `tests/audit.test.js` | Unit tests for the audit hash. No emulators needed. |
 | `tests/greenDiscount.test.js` | Unit tests for the Green Mortgage discount rules. No emulators needed. |
 | `tests/applications.test.js` | Tests for COR-02. Seeds borrowers, brokers and an underwriter, then tests every property and application route. |
@@ -36,6 +36,7 @@ Owner: Jakub
 | `tests/messages.test.js` | Tests for the messages routes (MOB-06, WEB-09). |
 | `tests/feedback.test.js` | Tests for the feedback route (MOB-08). |
 | `tests/rules.test.js` | Checks the Firestore rules block apps from reading or writing directly. |
+| `tests/status.test.js` | Tests for COR-03, every allowed and blocked status change. No emulators needed. |
 
 ## Setup
 
@@ -59,7 +60,7 @@ Start the emulators, then run `npm run seed`. Run it again after every emulator 
 
 `broker1` is assigned `app_seed_1` and `app_seed_3`, and `broker2` is assigned `app_seed_2`. The underwriter sees all three.
 
-## Routes so far
+## Routes
 
 | Route | Who | What |
 |---|---|---|
@@ -84,7 +85,7 @@ Start the emulators, then run `npm run seed`. Run it again after every emulator 
 | `POST /applications/:id/messages` | Borrower, assigned broker | Sends a message. Underwriters can read but not send. Also marks the application with who sent last |
 | `POST /feedback` | Any logged-in user | Saves a support request or feedback. Stored only |
 
-The full planned API is in `shared/contracts/api-contract.md`.
+The full API is in `shared/contracts/api-contract.md`.
 
 ## Tests
 

@@ -4,7 +4,7 @@
 |---|---|
 | **Feature** | EP3 Core Data and Ledger |
 | **Owner** | Jakub Orlowski |
-| **Stories covered** | COR-01 to COR-07, GRN-04, GRN-06 |
+| **Stories covered** | COR-01 to COR-08, GRN-04, GRN-06 |
 | **Primary actor** | Borrower (through AL-Mobile) |
 | **Other actors** | Broker and Underwriter (through AL-Web), AI Engine (system), Firebase Auth and Firestore (system) |
 | **Wireframe** | Not applicable. Core is a backend service with no screens |
@@ -89,4 +89,4 @@ The borrower submits a property in the mobile app.
 
 ## Test cases
 
-Covered by 195 automated tests in `services/core/tests`, plus 8 contract tests in `blockchain/test`. Every test case is listed in `services/core/README.md`.
+Covered by 199 automated tests in `services/core/tests`, plus 8 contract tests in `blockchain/test`. Every test case is listed in `services/core/README.md`.

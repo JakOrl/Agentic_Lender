@@ -23,7 +23,7 @@ Core verifies the token, then looks up the caller's role.
 
 **Staff accounts**
 - `broker` and `underwriter` accounts are never created automatically and cannot sign themselves up.
-- In Sprint 1 they exist only in the emulator seed data. A staff sign-up flow is planned for Sprint 2.
+- An underwriter creates them with `POST /users` (the "Add staff member" page on Web). The seed script also creates one of each.
 
 **Rules**
 - No token, or an invalid or expired token: `401`.
@@ -32,8 +32,7 @@ Core verifies the token, then looks up the caller's role.
 - Clients never send `role`, `userId` or `borrowerId` in a request body. Core always takes them from the verified token.
 
 **Test accounts**
-Seed logins for each role are listed in the group chat and loaded with
-`firebase emulators:start --import=./seed --export-on-exit`.
+Run `npm run seed` in `services/core` with the emulators running. The logins are listed in the root README.
 
 ### `GET /me`
 Returns the logged-in user: `{ "uid": "...", "role": "borrower", "email": "..." }`.
@@ -575,9 +574,8 @@ Any signed-in user sends a support request or feedback. It is stored only. There
 - All money fields are EUR, plain numbers (no currency formatting).
 - Error responses follow `{ "error": "message" }` with standard HTTP status codes
   (400 validation, 401 auth, 403 role mismatch, 404 not found, 409 wrong state,
-  502 AI Engine failure).
+  502 AI Engine or ledger failure).
 - A request body that isn't valid JSON gets `400` with `{ "error": "Request body is not valid JSON" }`.
 - Number fields must be finite. A value like `1e400`, which JSON reads as Infinity, gets `400`.
 - If Core can't reach its database while checking who is calling, it returns `500`. It never carries on without a user.
-- `apr` on `LoanNote` is not yet in the mint request/response. Green Mortgage
-  discount logic lands in Sprint 2 (GRN-03 and GRN-04).
+
