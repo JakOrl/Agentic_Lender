@@ -4,10 +4,10 @@
 |---|---|
 | **Feature** | EP2 Web Staff Portal |
 | **Owner** | Victor Obiejesi |
-| **Stories covered** | WEB-01, WEB-02, WEB-03, WEB-04, WEB-05, WEB-06, WEB-08, WEB-09 |
+| **Stories covered** | WEB-01, WEB-02, WEB-03, WEB-04, WEB-05, WEB-06, WEB-09 |
 | **Primary actor** | Broker or Underwriter |
 | **Other actors** | Firebase Auth (system), AL-Core (system), AL-AI Engine (system, reached through Core), Hardhat ledger (system, reached through Core) |
-| **Wireframes** | Check `docs/wireframes/web/` - They became outdated after development |
+| **Wireframes** | `docs/wireframes/web/`: 1a Sign In, 2a and 2b Origination Pipeline, 3a and 3b Loan File and Collateral Dossier. Audit Console and Stress Test: wireframes to be added |
 
 ## Goal
 
@@ -58,7 +58,7 @@ These steps continue from step 9 and can be done in any order before the staff m
 
 **Messages (WEB-09)**
 
-- E10. A broker sees "New message" on any application where the borrower sent the last message, and "Replied" where the broker did. Applications waiting on a reply are listed first.
+- E10. A broker sees "New message" on any application where the borrower sent the last message, and "Replied" where the broker did. Applications waiting on a reply are listed first. The pipeline checks for new messages every 10 seconds, so the marker updates without a reload.
 
 ## Alternative flows
 
@@ -122,5 +122,9 @@ These steps continue from step 9 and can be done in any order before the staff m
 | TC-WEB-15 | WEB-06 | Open `/stress-test/app_seed_1` and run +300 bps | Baseline and scenario are shown side by side, and nothing is saved or changed |
 | TC-WEB-16 | WEB-06 | As `broker1`, open the portfolio stress test | Only `broker1`'s applications are listed |
 | TC-WEB-17 | WEB-09 | As a borrower, send a message on an application, then log in as its broker | The pipeline shows "New message" and lists that application first. After the broker replies, "Replied" is shown |
+| TC-WEB-18 | GRN-05 | As the underwriter, approve a B3 application that has a certificate reference, with "BER certificate checked" ticked | The result and the dossier show base APR 4.00%, discount 0.25% and final APR 3.75%, with "Green Mortgage discount applied." |
+| TC-WEB-19 | GRN-05 | Approve an eligible application without ticking the box | The dossier shows discount 0.00%, final APR 4.00% and "No discount: the underwriter did not confirm the BER certificate." |
+| TC-WEB-20 | GRN-05 | Approve an application with a BER grade below B3, or with no certificate reference | The dossier shows discount 0.00% and the matching reason (grade below the cut-off, or no certificate on file) |
+| TC-WEB-21 | GRN-05 | Open the dossier of an `AI_Deliberated` application | The Green Mortgage proposal is shown as illustrative, and the page says the final APR is set on approval |
 
 Run `npm run seed` in `services/core` before testing. To test the AI sections, start the AI service as described in the AI README, and value an application first.

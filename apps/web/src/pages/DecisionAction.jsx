@@ -1,7 +1,7 @@
 import { useParams, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { apiGet, apiPost, getOrNull } from "../services/api";
-import { NOT_VALUED, eur, pct, label } from "../utils/format";
+import { NOT_VALUED, label } from "../utils/format";
 import { handleLoadError } from "../utils/handleLoadError";
 
 const GREEN_REASONS = {

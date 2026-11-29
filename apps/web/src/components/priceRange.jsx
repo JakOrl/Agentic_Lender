@@ -1,3 +1,5 @@
+import { eur } from "../utils/format";
+
 export default function PriceRange({ asking, estimate, range }) {
     if (!Number.isFinite(asking) || !Number.isFinite(estimate) || !Array.isArray(range)) return null;
     const [lo, hi] = range;
