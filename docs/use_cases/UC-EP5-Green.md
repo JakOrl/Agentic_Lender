@@ -180,7 +180,7 @@ The app never works out eligibility, the discount or the APR. It only shows what
 | Empty certificate stored as `null` | TC-MOB-20 | Firestore emulator |
 | Approved application with a discount | TC-MOB-21 | Card showing base 4.50%, discount -0.25%, final 4.25% |
 | Approved application with no discount | TC-MOB-22 | Card showing "No green discount applied." and final 4.50% |
-| Full run from Mobile to mint, APR shown on the app | Sprint 3 team run (GRN-06) | `<fill in after the run>` |
+| Full run from Mobile to mint, APR shown on the app | Sprint 3 team run (GRN-06) | Passed 29 Nov 2026. Screenshots `GRN-06` in `docs/team_documentation/screenshots` |
 
 TC-MOB-21 and 22 used approval data entered by hand in the Firestore emulator, with a typed sentence for the reason. They show that the screen reads and displays Core's fields. The real reason values are Core's codes, as listed in the Core part above.
 
