@@ -430,7 +430,7 @@ fun PropertyCheckerScreen(
                     if (isLoading) {
                         CircularProgressIndicator(modifier = Modifier.size(20.dp), color = Color.White)
                     } else {
-                        Text("check", fontSize = 16.sp)
+                        Text("Register", fontSize = 16.sp)
                     }
                 }
             }
