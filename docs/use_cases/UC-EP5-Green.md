@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Owner** | Adam O'Neill, AI portion of the shared Green Mortgage feature |
-| **Stories covered** | GRN-01 and GRN-03 (AI), GRN-04 and GRN-06 (Core), GRN-02 and GRN-05 (Mobile). GRN-05 Web part to be added by Victor |
+| **Stories covered** | GRN-01 and GRN-03 (AI), GRN-04 and GRN-06 (Core), GRN-02 and GRN-05 (Mobile and Web) |
 | **Primary actor** | AL-Core |
 | **Other actor** | Underwriter, responsible for proof verification and final approval |
 | **Wireframe** | n/a for this backend flow |

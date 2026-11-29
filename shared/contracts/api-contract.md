@@ -574,9 +574,8 @@ Any signed-in user sends a support request or feedback. It is stored only. There
 - All money fields are EUR, plain numbers (no currency formatting).
 - Error responses follow `{ "error": "message" }` with standard HTTP status codes
   (400 validation, 401 auth, 403 role mismatch, 404 not found, 409 wrong state,
-  502 AI Engine failure).
+  502 AI Engine or ledger failure).
 - A request body that isn't valid JSON gets `400` with `{ "error": "Request body is not valid JSON" }`.
 - Number fields must be finite. A value like `1e400`, which JSON reads as Infinity, gets `400`.
 - If Core can't reach its database while checking who is calling, it returns `500`. It never carries on without a user.
-- `apr` on `LoanNote` is not yet in the mint request/response. Green Mortgage
-  discount logic lands in Sprint 2 (GRN-03 and GRN-04).
+
