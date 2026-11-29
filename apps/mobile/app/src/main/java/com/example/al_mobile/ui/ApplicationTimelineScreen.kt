@@ -167,7 +167,7 @@ private fun ApplicationCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(formatEuro(application.requestedAmount), fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                Surface(color = SlateBlue, shape = RoundedCornerShape(8.dp)) {
+                Surface(color = statusColor(application.status), shape = RoundedCornerShape(8.dp)) {
                     // Shown exactly as Core sends it, so the status names match the schema
                     Text(
                         application.status,
@@ -219,4 +219,11 @@ private fun formatDate(iso: String): String = try {
         .format(Instant.parse(iso))
 } catch (e: Exception) {
     iso
+}
+
+// Red when declined, green when approved or funded, the normal colour for every other status
+private fun statusColor(status: String): Color = when (status) {
+    "Declined" -> Color(0xFFC62828)
+    "Underwriter_Approved", "Funded" -> Color(0xFF2E7D32)
+    else -> SlateBlue
 }
