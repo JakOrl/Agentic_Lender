@@ -191,5 +191,4 @@ Internal counter used by Core for round robin broker assignment. Not read by Mob
 ## Resolved decisions
 - `CommitteeDecision.conditions` is a structured list (`{ type, description }` objects), not free text.
 - `AgentReport` is one grouped document per application, holding all 4 agent outputs — not one doc per agent.
-- `LoanNote.apr` / Green Mortgage discount logic is deferred to Sprint 1 — not needed for the Week 3 prototype.
 
