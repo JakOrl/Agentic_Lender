@@ -80,7 +80,7 @@ export default function LandingPage() {
                 </div>
 
                 {accountName !== "" && (
-                    <div className="right-for-row-absolute">
+                    <div className="right-for-row-absolute hidden lg:flex">
                         <p className="text-center my-blue-text-shadow">{accountName}</p>
                         <img src="/icons/profile.svg" alt="person" className="input_image"/>
                     </div>
