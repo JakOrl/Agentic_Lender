@@ -126,8 +126,7 @@ export default function LoanDossier() {
           No AI valuation has been run for this application yet, so the AI sections below are empty.
         </p>
       )}
-
-      <h2>Progress Status</h2>
+      
       <div><Lifecycle status={application.status}/></div>
 
       <h2 className="mt-4">Info</h2>

@@ -54,7 +54,7 @@ export default function Signup() {
     <div>
       <div className="long-scrolling-path">
         <div className="login-floating-div">
-          <div className="login-left">
+          <div className="login-left order-last lg:order-first">
             <div className="signup-gif">
                 <img src="/gifs/rain-shelter.webp" alt="" aria-hidden="true"
                     className="absolute inset-0 w-full h-full object-cover object-center pointer-events-none" />
@@ -159,8 +159,8 @@ export default function Signup() {
             </div>
               
             <div className="navbar-2-items">
-              <Link to="/pipeline" className="navbar-item">Back To Pipeline</Link>
-              <Link to="/landing-page" className="navbar-item">See Homepage?</Link>
+              <Link to="/pipeline" className="navbar-item py-4 lg:py-0">Back To Pipeline</Link>
+              <Link to="/landing-page" className="navbar-item py-4 lg:py-0">See Homepage?</Link>
             </div>
           </div>
         </div>
