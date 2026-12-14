@@ -51,8 +51,6 @@ npm run dev
 # apps\web\public Files
 A collection of fonts, images and videos that are displayed in the web application.
 
-# apps\web\src Files
-
 ## apps\web\src (root)
 
 ### apps\web\src\main.jsx
