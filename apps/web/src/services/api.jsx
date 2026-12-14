@@ -1,3 +1,11 @@
+//==================================================================
+// API client (SRV-01)
+// The front end's only door to Core's REST API. Every request waits for
+// Firebase to finish restoring the signed-in user, attaches their ID token
+// as a Bearer header, and turns failed responses into Errors that carry the
+// HTTP status. Pages use these helpers instead of calling fetch themselves.
+//==================================================================
+
 import { auth } from "./firebase";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
