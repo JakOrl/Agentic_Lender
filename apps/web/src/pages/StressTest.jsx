@@ -1,3 +1,14 @@
+//==================================================================
+// Stress Test (page)
+// Lets staff simulate an interest-rate shock. A slider picks how many
+// basis points to add to the baseline APR, and the backend re-runs the
+// affordability and recommendation for each application at that rate.
+// Opened for a single application (/stress-test/:applicationId) it
+// shows a baseline versus scenario comparison; opened without an id it
+// runs every active application and shows portfolio totals plus a row
+// per application. Nothing is saved and borrowers cannot use it.
+//==================================================================
+
 import { useParams, useNavigate } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
 import { apiGet, apiPost } from "../services/api";
@@ -25,6 +36,12 @@ import Notes from "../components/notes";
 
 const CONCURRENCY = 4;
 
+//==================================================================
+// runPool
+// Runs an async worker over a list of items, with at most `limit`
+// running at once. Resolves when every item has been processed.
+//==================================================================
+
 async function runPool(items, limit, worker) {
     const queue = [...items];
     const runners = Array.from({ length: Math.min(limit, queue.length) }, async () => {
@@ -32,6 +49,12 @@ async function runPool(items, limit, worker) {
     });
     await Promise.all(runners);
 }
+
+//==================================================================
+// Bar
+// A labelled horizontal bar showing a euro value as a share of `max`.
+// `faded` draws it lighter, used for the baseline bar.
+//==================================================================
 
 function Bar({ name, value, max, faded }) {
     const width = max > 0 && Number.isFinite(value) ? (value / max) * 100 : 0;
@@ -55,6 +78,14 @@ function Bar({ name, value, max, faded }) {
     );
 }
 
+//==================================================================
+// StressTest
+// The page component. Loads either the one application in the URL or
+// all active applications, holds the slider value and the per-row
+// results, and renders the controls, portfolio totals, results table
+// and single-application comparison cards.
+//==================================================================
+
 export default function StressTest() {
     const { applicationId } = useParams();
     const navigate = useNavigate();
@@ -77,6 +108,12 @@ export default function StressTest() {
         setRunning(false);
         setApps(null);
 
+        //==================================================================
+        // load
+        // Fetches the single application, or the list of applications
+        // filtered to the active statuses, and stores them in state.
+        // Failures go to handleLoadError.
+        //==================================================================
         async function load() {
         try {
             if (single) {
@@ -92,6 +129,14 @@ export default function StressTest() {
         load();
     }, [applicationId, single, navigate]);
 
+    //==================================================================
+    // run
+    // Runs the simulation at the chosen basis points. Posts a stress
+    // test for each application (a few at a time) and records each
+    // row as done or failed. Results from an older run are ignored if
+    // a newer run or a change of page has started since.
+    //==================================================================
+    
     async function run() {
         const id = ++runId.current;
         const scenarioApr = bpsToApr(bps);

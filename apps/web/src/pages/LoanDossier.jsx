@@ -1,3 +1,15 @@
+//==================================================================
+// Loan Dossier (page)
+// The full read-out for one mortgage application, opened from the
+// Pipeline. It loads the application, its property, the AI valuation,
+// the agent report, the committee decision and the loan note, then lays
+// them out as cards: overview, valuation, loan breakdown, affordability
+// and DTI, decision, APR breakdown and the minted loan note. It also
+// lets an underwriter mint the loan note once approved, lets anyone
+// verify the note against the ledger, and links to the Audit Console
+// and Stress Test pages.
+//==================================================================
+
 import { useParams, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { apiGet, apiPost, getOrNull } from "../services/api";
@@ -12,12 +24,24 @@ import { Card, Row } from "../components/table";
 import CountyMap from "../components/countyMap";
 import PriceRange from "../components/priceRange";
 
+//==================================================================
+// REASONS
+// Plain-English explanations for each Green Mortgage discount outcome,
+// keyed by the reason code the backend saves on the application
+//==================================================================
+
 const REASONS = {
   applied: "Green Mortgage discount applied.",
   ber_not_eligible: "No discount: the property's BER rating is below the B3 cut-off.",
   no_certificate: "No discount: no BER certificate reference is on file.",
   not_confirmed: "No discount: the underwriter did not confirm the BER certificate.",
 };
+
+//==================================================================
+// Notes
+// Renders a list of text notes as a bulleted list. Takes an array of
+// strings and renders nothing at all if the array is empty.
+//==================================================================
 
 function Notes({ items }) {
   if (!items.length) return null;
@@ -29,6 +53,14 @@ function Notes({ items }) {
     </ul>
   );
 }
+
+//==================================================================
+// LoanDossier
+// The page component. Reads the application id from the URL, holds the
+// loaded records and the mint and verify state, and renders every
+// section of the dossier. Sections that depend on the AI report or on
+// a loan note only appear when that data exists.
+//==================================================================
 
 export default function LoanDossier() {
   const { applicationId } = useParams();
@@ -51,6 +83,13 @@ export default function LoanDossier() {
   const [verifyError, setVerifyError] = useState("");
 
   useEffect(() => {
+    //==================================================================
+    // load
+    // Fetches the application, then its property, then the valuation,
+    // agent report, decision and loan note together. Missing optional
+    // records come back as null. Failures go to handleLoadError.
+    //==================================================================
+
     async function load() {
       try {
         const app = await apiGet(`/applications/${applicationId}`);
@@ -75,6 +114,14 @@ export default function LoanDossier() {
     load();
   }, [applicationId, navigate]);
 
+  //==================================================================
+  // handleMint
+  // Underwriter action: asks the backend to mint the loan note for this
+  // application, then updates the status and reloads the note. Sends
+  // the user to login if their session has expired, otherwise shows
+  // the error under the button.
+  //==================================================================
+
   async function handleMint() {
     setMintError("");
     setMinting(true);
@@ -93,6 +140,14 @@ export default function LoanDossier() {
     }
   }
 
+  //==================================================================
+  // handleVerify
+  // Asks the backend to compare the saved decision and its audit hash
+  // with what is stored on the blockchain, and keeps the result for
+  // display. Sends the user to login if their session has expired,
+  // otherwise shows the error under the button.
+  //==================================================================
+  
   async function handleVerify() {
     setVerifyError("");
     setVerifying(true);

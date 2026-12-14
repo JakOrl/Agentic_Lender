@@ -1,8 +1,20 @@
+//==================================================================
+// Login (page)
+// The sign-in page. Staff log in with email and password through Firebase
+// Authentication and are sent to the pipeline on success. Also offers a
+// password reset email and a link back to the homepage.
+//==================================================================
+
 import { useNavigate, Link } from "react-router-dom";
 import { useState } from "react";
 import { signInWithEmailAndPassword, sendPasswordResetEmail } from "firebase/auth";
 import { auth } from "../services/firebase";
 import Footer from "../components/footer";
+
+//==================================================================
+// Renders the login form and holds its state: the typed email and
+// password, any error or status message, and whether a request is running.
+//==================================================================
 
 export default function Login() {
   const navigate = useNavigate();
@@ -11,6 +23,11 @@ export default function Login() {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
+
+  //==================================================================
+  // Signs the user in with Firebase and goes to /pipeline. Shows a generic
+  // message for wrong credentials and a different one for any other failure.
+  //==================================================================
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -31,6 +48,11 @@ export default function Login() {
     }
   }
 
+  //==================================================================
+  // Sends a Firebase password reset email to the typed address. Asks for
+  // the email first if the field is empty.
+  //==================================================================
+  
   async function handleForgot(e) {
     e.preventDefault();
     if(!email) return setError("Enter your email first.");

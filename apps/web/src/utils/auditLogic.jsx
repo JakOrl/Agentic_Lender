@@ -9,11 +9,7 @@
 //==================================================================
 
 import { NOT_VALUED, apr, label, textList } from "./format";
-import { firstFinite } from "./dossierLogic"; // add `export` to firstFinite in dossierLogic.js
-
-// Item shapes inside creditMemo, analysis and generation are not spelled out in the
-// contract. Everything below is defensive. Check the guesses against a real saved
-// agent-report and fix them here, nowhere else.
+import { firstFinite } from "./dossierLogic"; 
 
 //==================================================================
 // Turns any item from a report (string, object or something else) into one

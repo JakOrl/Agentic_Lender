@@ -1,7 +1,19 @@
+//==================================================================
+// Signup (page)
+// The Add Staff Member page, reachable only by underwriters. Creates a new
+// broker or underwriter account by posting to Core's /users endpoint.
+// Checks the password length and that both passwords match before sending.
+//==================================================================
+
 import { useNavigate, Link } from "react-router-dom";
 import Footer from "../components/footer";
 import { useState } from "react";
 import { apiPost } from "../services/api"
+
+//==================================================================
+// Renders the account creation form and holds its state: name, email,
+// password, repeated password, chosen role, messages and a submitting flag.
+//==================================================================
 
 export default function Signup() {
   const navigate = useNavigate();
@@ -14,6 +26,12 @@ export default function Signup() {
   const [success, setSuccess] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
+  //==================================================================
+  // Validates the passwords, posts the new account to Core and clears the
+  // form on success. Redirects to login if the session has expired and shows
+  // a clear message if the user is not an underwriter.
+  //==================================================================
+  
   async function handleSubmit(e) {
     e.preventDefault();
     setError("");

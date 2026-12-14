@@ -1,3 +1,14 @@
+//==================================================================
+// Pipeline (page)
+// The origination pipeline: a table of every application the signed-in
+// user can see, with its requested amount, status, model-based LTV and
+// creation date. Clicking a row opens that application's Loan Dossier.
+// Brokers also get a messages column, with applications where the
+// borrower is waiting for a reply sorted to the top, and the list
+// refreshes every few seconds so new messages show up. A button links
+// to the portfolio Stress Test.
+//==================================================================
+
 import { useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { apiGet, getOrNull } from "../services/api";
@@ -7,6 +18,14 @@ import { signOut } from "firebase/auth";
 import useRole from "../utils/useRole";
 
 const POLL_MS = 10000;
+
+//==================================================================
+// Pipeline
+// The page component. Loads the applications and the AI report for
+// each one past the Applied stage, polls for updates when the user is
+// a broker, and renders the table. Sends the user to login if their
+// session has expired.
+//==================================================================
 
 export default function Pipeline() {
   const navigate = useNavigate();
@@ -35,6 +54,14 @@ export default function Pipeline() {
   }, [role]);
 
   useEffect(() => {
+    //==================================================================
+    // load
+    // Fetches all applications, then fetches the agent report for each
+    // one that is past the Applied stage so the table can show its LTV.
+    // On an expired session it signs out and goes to login, otherwise
+    // the error message is shown.
+    //==================================================================
+    
     async function load() {
       try {
         const data = await apiGet("/applications");

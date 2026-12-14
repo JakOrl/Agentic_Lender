@@ -1,9 +1,24 @@
+//==================================================================
+// Export Summary (page)
+// A print-ready case summary for one application. It loads the
+// application, property, valuation, AI report, decision, loan note and,
+// once the note is minted, the audit check against the blockchain. It
+// lays them out as plain sections (application, property, valuation, AI
+// report, decisions, APR breakdown, loan note, audit check) and opens the
+// browser print dialog automatically so the user can print or save a PDF.
+//==================================================================
+
 import { useParams, useNavigate } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
 import { apiGet, getOrNull } from "../services/api";
 import { handleLoadError } from "../utils/handleLoadError";
 import { NOT_VALUED, eur, pct, yesNo, label, apr, date } from "../utils/format";
 
+//==================================================================
+// REASONS
+// Plain-language explanations for why the Green Mortgage discount was
+// or was not applied, keyed by the reason code stored with the APR.
+//==================================================================
 const REASONS = {
     applied: "Green Mortgage discount applied.",
     ber_not_eligible: "No discount: the property's BER rating is below the B3 cut-off.",
@@ -11,18 +26,35 @@ const REASONS = {
     not_confirmed: "No discount: the underwriter did not confirm the BER certificate.",
 };
 
+//==================================================================
+// flags
+// Turns a list of risk flags into one line of text. Returns the
+// not-valued text if the list is missing, "None flagged" if it is empty,
+// otherwise each flag's description joined with semicolons.
+//==================================================================
 function flags(items) {
     if (!Array.isArray(items)) return NOT_VALUED;
     if (items.length === 0) return "None flagged";
     return items.map((f) => f?.description ?? f?.message ?? String(f)).join("; ");
 }
 
+//==================================================================
+// underwriterOutcome
+// Maps an application status to the underwriter's outcome: Approved
+// (approved or funded), Declined, or Pending for anything else.
+//==================================================================
 function underwriterOutcome(status) {
     if (status === "Underwriter_Approved" || status === "Funded") return "Approved";
     if (status === "Declined") return "Declined";
     return "Pending";
 }
 
+//==================================================================
+// Section
+// One titled block of the printed summary. Takes a title, a list of
+// [name, value] rows (an empty row becomes a blank spacer) and optional
+// extra content. Empty values are shown as the not-valued text.
+//==================================================================
 function Section({ title, rows, children }) {
     return (
         <section className="mb-6 break-inside-avoid">
@@ -60,6 +92,14 @@ function Section({ title, rows, children }) {
     );
 }
 
+//==================================================================
+// ExportSummary
+// The page component. Reads the application id from the URL, sets the
+// browser tab title for the printout, loads all the records, works out
+// the display values (confidence range, regulatory cap check, green
+// mortgage text, APR source and audit rows) and renders the sections.
+// Triggers the print dialog once, after the data has loaded.
+//==================================================================
 export default function ExportSummary() {
     const { applicationId } = useParams();
     const navigate = useNavigate();
@@ -74,6 +114,14 @@ export default function ExportSummary() {
     }, [applicationId]);
 
     useEffect(() => {
+        //==================================================================
+        // load
+        // Fetches the application, then its property, then the valuation,
+        // agent report, decision and loan note together. If a loan note
+        // exists it also fetches the audit check, treating a ledger outage
+        // as "unavailable" rather than failing the page. Any other failure
+        // is passed to the shared load-error handler.
+        //==================================================================
         async function load() {
         try {
             const application = await apiGet(`/applications/${applicationId}`);
@@ -85,7 +133,6 @@ export default function ExportSummary() {
             getOrNull(`/applications/${applicationId}/loan-note`),
             ]);
 
-            // Only exists once minted. A 502 (ledger down) must not break the page.
             let audit = null;
             let auditUnavailable = false;
             if (loanNote) {
@@ -105,7 +152,6 @@ export default function ExportSummary() {
         load();
     }, [applicationId, navigate]);
 
-    // Open the print dialog once the data has rendered
     useEffect(() => {
         if (!data || printed.current) return;
         printed.current = true;
@@ -144,7 +190,6 @@ export default function ExportSummary() {
             ? `Eligible (${apr(strategist.baselineApr)} to ${apr(strategist.illustrativeDiscountedApr)})`
             : "Not eligible";
 
-    // The loan note carries the APR once minted, otherwise the application does
     const aprSource = loanNote ?? application;
     const finalApr = aprSource.apr ?? aprSource.finalApr;
 

@@ -1,3 +1,10 @@
+//==================================================================
+// LandingPage (page)
+// The public homepage. Shows the hero tagline, the top navigation with a
+// login button, the About and Features sections, the agent carousel and
+// the footer. If someone is signed in, their name is shown in the top bar.
+//==================================================================
+
 import { Link, useNavigate } from "react-router-dom";
 import AgentCarousel from "../components/agentCarousel";
 import Footer from "../components/footer";
@@ -5,6 +12,10 @@ import { onAuthStateChanged } from "firebase/auth";
 import { auth } from "../services/firebase";
 import { useEffect, useState } from "react";
 
+//==================================================================
+// Renders the whole homepage and keeps track of the signed-in user's
+// display name so it can be shown in the top bar.
+//==================================================================
 export default function LandingPage() {
     const scroll_down = "< click or scroll >"
     const navigate = useNavigate();

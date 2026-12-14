@@ -1,3 +1,10 @@
+//==================================================================
+// MessageBorrower (page)
+// A chat page for a broker to message the borrower on one application.
+// Loads the application and its message history from Core, refreshes the
+// messages every few seconds, and lets the broker send new messages.
+//==================================================================
+
 import { useParams, useNavigate } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
 import { apiGet, apiPost } from "../services/api";
@@ -5,6 +12,11 @@ import { handleLoadError } from "../utils/handleLoadError";
 
 const MAX_LENGTH = 1000;
 const POLL_MS = 10000;
+
+//==================================================================
+// Renders the application details, the message thread and the send form.
+// Holds the application, the messages, the typed text and any errors.
+//==================================================================
 
 export default function MessageBorrower() {
     const { applicationId } = useParams();
@@ -20,10 +32,20 @@ export default function MessageBorrower() {
     useEffect(() => {
         let cancelled = false;
 
+        //==================================================================
+        // Fetches the message list for this application and stores it, unless
+        // the page has already been left.
+        //==================================================================
+
         async function loadMessages() {
             const data = await apiGet(`/applications/${applicationId}/messages`);
             if (!cancelled) setMessages(data.messages ?? []);
         }
+
+        //==================================================================
+        // First load: fetches the application, then its messages. Load errors are
+        // passed to the shared error handler.
+        //==================================================================
 
         async function load() {
             try {
@@ -50,6 +72,11 @@ export default function MessageBorrower() {
     useEffect(() => {
         bottomRef.current?.scrollIntoView({ behavior: "smooth" });
     }, [messages.length]);
+
+    //==================================================================
+    // Posts the typed message to Core and adds it to the thread. Redirects to
+    // login if the session has expired, otherwise shows the send error.
+    //==================================================================
 
     async function handleSend(e) {
         e.preventDefault();
