@@ -8,11 +8,11 @@ Test cases and the use case are in `docs/use_cases/UC-EP1-Mobile.md`. Wireframes
 
 | Story | State | Wireframe | Test cases | Screenshots | PR |
 |---|---|---|---|---|---|
-| Sprint 1 id fix and bug fixes | Done | n/a | TC-MOB-06, TC-MOB-08 | `<add file names>` | #44 |
+| Sprint 1 id fix and bug fixes | Done | n/a | TC-MOB-06, TC-MOB-08 | no screenshot kept; checked on the emulator, see PR #44| #44 |
 | MOB-04 valuation and AI recommendation | Done | `valuation status.jpg` | TC-MOB-09 to 14 | valuation result screen: value, range, recommendation, conditions, human underwriter note | #44 |
 | MOB-05 my applications | Done | `application timeline.jpg` | TC-MOB-23 to 25 | My applications list | #44 |
-| GRN-02 BER certificate | Done | `property checker.jpg` (updated with the certificate field) | certificate valid and stored, empty, invalid | Emulator UI showing `berCertificateRef: "ABC12345"`; empty gives `null`; invalid shows "Certificate number must be 1 to 30 letters or numbers" | `<PR number>` |
-| GRN-05 APR breakdown | Done, with a caveat | `application timeline.jpg` | APR with discount, APR without discount | Card showing base 4.50%, discount -0.25%, final 4.25%; card showing "No green discount applied." with final 4.50% | `<PR number>` |
+| GRN-02 BER certificate | Done | `property checker.jpg` | certificate valid and stored, empty, invalid | Emulator UI showing `berCertificateRef: "ABC12345"`; empty gives `null`; invalid shows "Certificate number must be 1 to 30 letters or numbers" | `PR#52, #64` |
+| GRN-05 APR breakdown | Done, with a caveat | `application timeline.jpg` | APR with discount, APR without discount | Card showing base 4.50%, discount -0.25%, final 4.25%; card showing "No green discount applied." with final 4.50% | `PR #52, #64` |
 
 Caveat for GRN-05: the screenshots use data entered by hand in the Firestore emulator (status `Underwriter_Approved` with `baseApr`, `discountBasisPoints`, `finalApr`, `greenDiscountReason`). They show the screen reads and displays Core's fields. A full run with a real underwriter approval is still to do.
 

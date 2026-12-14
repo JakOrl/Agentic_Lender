@@ -504,6 +504,63 @@ router.get('/:id/loan-note', authenticate, async (req, res, next) =>{
 });
 
 //====================================================
+// KF-03: closes a funded loan, the last step of the lifecycle.
+// Underwriters only. The reason is repaid, refinanced or other,
+// and other needs notes. The loan note is marked Closed too.
+// The audit hash doesn't cover status, so verify still matches
+//====================================================
+const CLOSE_REASONS = ['repaid', 'refinanced', 'other'];
+
+router.post('/:id/close', authenticate, requireRole('underwriter'), async (req, res, next) =>{
+    try{
+        const {reason, notes} = req.body || {};
+
+        if (!CLOSE_REASONS.includes(reason)){
+            return res.status(400).json({error: 'reason must be repaid, refinanced or other'});
+        }
+        if (notes !== undefined && typeof notes !== 'string'){
+            return res.status(400).json({error: 'notes must be text'});
+        }
+        if (reason === 'other' && (!notes || notes.trim() === '')){
+            return res.status(400).json({error: 'notes are required when the reason is other'});
+        }
+
+        const appRef = db.collection('applications').doc(req.params.id);
+        const noteRef = db.collection('loanNotes').doc(req.params.id);
+        const now = new Date().toISOString();
+
+        await db.runTransaction(async (tx) =>{
+            const snap = await tx.get(appRef);
+            const noteSnap = await tx.get(noteRef);
+            if (!snap.exists){
+                const err = new Error('application not found');
+                err.status = 404;
+                throw err;
+            }
+            assertTransition(snap.data().status, 'Closed');
+            tx.update(appRef, {
+                status: 'Closed',
+                closedAt: now,
+                closedBy: req.user.uid,
+                closeReason: reason,
+                closeNotes: notes ? notes.trim() : null,
+                updatedAt: now,
+            });
+            if (noteSnap.exists){
+                tx.update(noteRef, {status: 'Closed', closedAt: now});
+            }
+        });
+
+        return res.json({applicationId: req.params.id, status: 'Closed', closeReason: reason, closedAt: now});
+    } catch (err){
+        if (err.status === 404 || err.status === 409){
+            return res.status(err.status).json({error: err.message});
+        }
+        return next(err);
+    }
+});
+
+//====================================================
 // COR-07: checks a minted loan against its blockchain hash.
 // Rebuilds the audit payload from what Firestore holds now, hashes it,
 // and compares it with the AuditRecord saved at mint and the hash on the

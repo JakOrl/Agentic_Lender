@@ -26,6 +26,7 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlinx.coroutines.delay
 
 sealed interface MessagesUiState {
     object Loading : MessagesUiState
@@ -72,11 +73,18 @@ private fun MessageThread(applicationId: String) {
         }
     }
 
-    // Shows the newest message at the bottom
-    LaunchedEffect(state) {
-        val current = state
-        if (current is MessagesUiState.Loaded && current.messages.isNotEmpty()) {
-            listState.scrollToItem(current.messages.lastIndex)
+    // Scrolls to the newest message only when the number of messages changes
+    val messageCount = (state as? MessagesUiState.Loaded)?.messages?.size ?: 0
+    LaunchedEffect(messageCount) {
+        if (messageCount > 0) listState.scrollToItem(messageCount - 1)
+    }
+
+    // Same 10 second auto-refresh as the web. Only runs while the thread is showing and
+    // stops by itself when the screen is left. Skips a round while a message is being sent.
+    LaunchedEffect(applicationId) {
+        while (true) {
+            delay(10_000)
+            if (state is MessagesUiState.Loaded && !isSending) reloadCounter++
         }
     }
 
