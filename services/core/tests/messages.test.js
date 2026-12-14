@@ -177,3 +177,11 @@ test('reading an application that does not exist gets 404', async () => {
     const res = await thread(borrower, 'no_such_application');
     assert.strictEqual(res.status, 404);
 });
+
+test('the applications list shows the broker who sent last, for the pipeline marker', async () => {
+    const res = await request(app).get('/applications').set(auth(broker));
+    assert.strictEqual(res.status, 200);
+    const item = res.body.applications.find((a) => a.applicationId === applicationId);
+    assert.strictEqual(item.lastMessageRole, 'broker');
+    assert.ok(item.lastMessageAt);
+});

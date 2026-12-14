@@ -54,7 +54,7 @@ function canView(application, user){
 }
 
 //===============================================
-// Checks and routes repending on user status and what they want to view
+// Checks and routes depending on user status and what they want to view
 //===============================================
 function resultRoute(collection, label){
     return async (req, res, next) =>{
@@ -82,14 +82,11 @@ function resultRoute(collection, label){
 //====================================
 router.post('/', authenticate, requireRole('borrower'), async(req, res, next) => {
     try{
-        // parse data
         const body = req.body || {};
         const errors = validateApplication(body);
-        // error handler
         if (errors.length > 0){
             return res.status(400).json({error: errors.join(', ')});
         }
-        // check for property, and if property is owned by borrower
         const propertySnap = await db.collection('properties').doc(body.propertyId).get();
         if (!propertySnap.exists){
             return res.status(404).json({error: 'property not found'});
@@ -98,12 +95,10 @@ router.post('/', authenticate, requireRole('borrower'), async(req, res, next) =>
             return res.status(403).json({error: 'You can only apply to your own properties'});
         }
 
-        // Assign broker to application
         const brokerId = await assignBroker();
         const now = new Date().toISOString();
         const ref = db.collection('applications').doc();
 
-        // populate application
         const application = {
             applicationId: ref.id,
             borrowerId: req.user.uid,
@@ -160,6 +155,8 @@ router.get('/', authenticate, async (req, res, next) => {
                 status: a.status,
                 requestedAmount: a.requestedAmount,
                 createdAt: a.createdAt,
+                lastMessageAt: a.lastMessageAt ?? null,
+                lastMessageRole: a.lastMessageRole ?? null,
             }));
 
         return res.json({ applications });
@@ -173,19 +170,15 @@ router.get('/', authenticate, async (req, res, next) => {
 //===========================================
 router.get('/:id', authenticate, async(req, res, next) =>{
     try{
-        // check if application is in db
         const snap = await db.collection('applications').doc(req.params.id).get();
         if (!snap.exists){
             return res.status(404).json({error: 'application not found'});
         }
 
         const application = snap.data();
-        const {uid, role} = req.user;
-        // role checks and authorization to view
         if (!canView(application, req.user)) {
-    return res.status(403).json({error: 'Not allowed to view this application'});
-}
-        // if not borrower or broker, must be underwriter therefore permitted to view
+            return res.status(403).json({error: 'Not allowed to view this application'});
+        }
         return res.json(application);
     } catch (err){
         return next(err);
@@ -339,7 +332,7 @@ router.post('/:id/stress-test', authenticate, requireRole('broker', 'underwriter
 });
 
 //====================================================
-// Uses result Route instead of making 3 seperate route logic blocks
+// Uses result Route instead of making 3 separate route logic blocks
 //====================================================
 router.get('/:id/valuation', authenticate, resultRoute('valuations', 'valuation'));
 router.get('/:id/agent-report', authenticate, resultRoute('agentReports', 'agent report'));

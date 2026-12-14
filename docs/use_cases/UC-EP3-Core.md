@@ -92,4 +92,4 @@ The borrower submits a property in the mobile app.
 
 ## Test cases
 
-Covered by 209 automated tests in `services/core/tests`, plus 8 contract tests in `blockchain/test`. Every test case is listed in `services/core/README.md`.
+Covered by 210 automated tests in `services/core/tests`, plus 8 contract tests in `blockchain/test`. Every test case is listed in `services/core/README.md`.

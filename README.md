@@ -13,7 +13,7 @@ Everything runs locally. No real money, no real network, no real customer data.
 
 ## How it fits together
 
-Mobile and Web only ever talk to Core. Core is the only service that talks to Firebase, the AI Engine and the blockchain.
+Apart from logging in with Firebase Auth, Mobile and Web only ever talk to Core. Core is the only service that talks to Firestore, the AI Engine and the blockchain.
 
 | Service | Tech | Port |
 |---|---|---|
@@ -34,7 +34,7 @@ See `docs/architecture/architecture.md` for diagrams.
 | Java | 21 | Firebase emulators |
 | Firebase CLI | `npm install -g firebase-tools` | Emulators |
 | Python | 3.11 exactly | AI Engine |
-| Android Studio | with an emulator (API 26+) | Mobile |
+| Android Studio | with an emulator (API 35 or newer) | Mobile |
 
 On Windows, if Python 3.11 is missing: `winget install Python.Python.3.11`. If the emulators complain about Java, check `java -version` says 21.
 
@@ -148,7 +148,7 @@ Created by `npm run seed`. Password for all of them: `password123`.
 | `shared/contracts` | The API contract, Firestore schema and AI response schema all teams build against |
 | `docs` | Architecture, use cases, wireframes, backlogs, retrospectives and meeting notes |
 
-Each folder has its own README describing every file.
+Each app and service folder has its own README.
 
 ## Common problems
 

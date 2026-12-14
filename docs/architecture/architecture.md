@@ -1,10 +1,11 @@
 # AL Architecture Overview
 
 **Owner:** Jakub
-**Status:** Sprint 3 (release candidate). Ports shown are local development defaults.
+**Status:** Final. Ports shown are local development defaults.
 
-AL-Core is the hub. Mobile and Web only ever talk to Core. Core talks to
-Firebase, the AI Engine, and the blockchain. Nothing else connects directly.
+AL-Core is the hub. Apart from logging in with Firebase Auth, Mobile and Web
+only ever talk to Core. Core talks to Firestore, the AI Engine and the
+blockchain. Nothing else connects to them directly.
 
 ## 1. System view
 
@@ -18,8 +19,8 @@ flowchart LR
         Web["AL-Web<br/>React + Vite :5173"]
     end
 
-    Mobile -->|HTTPS + Firebase ID token| Core
-    Web -->|HTTPS + Firebase ID token| Core
+    Mobile -->|HTTP + Firebase ID token| Core
+    Web -->|HTTP + Firebase ID token| Core
 
     subgraph Backend
         Core["AL-Core<br/>Node / Express :5000"]
@@ -35,6 +36,8 @@ flowchart LR
 
     Core --> Auth
     Core --> Firestore
+    Mobile -.->|log in| Auth
+    Web -.->|log in| Auth
 
     subgraph Ledger["Ledger (local Hardhat node :8545)"]
         Contract["LoanNote contract"]
@@ -55,9 +58,11 @@ sequenceDiagram
     actor U as Underwriter
     participant L as Ledger
 
-    B->>M: Register and submit application
+    B->>M: Register, add a property and apply
+    M->>C: POST /properties
     M->>C: POST /applications
     C->>C: Store LoanApplication (status: Applied)
+    M->>C: POST /properties/:id/valuation
     C->>A: POST /valuate
     A-->>C: Valuation, agent report, committee decision
     C->>C: Store results (status: AI_Deliberated)
@@ -78,6 +83,8 @@ sequenceDiagram
     C->>L: auditHashOf(...)
     L-->>C: Stored hash
     C-->>W: match or changed fields
+    U->>C: POST /close when the loan is repaid
+    C->>C: status: Closed
 ```
 
 ## Local ports at a glance

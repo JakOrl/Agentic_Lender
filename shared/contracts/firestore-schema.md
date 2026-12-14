@@ -1,8 +1,8 @@
 
-# AL — Firestore Schema & Shared Contracts
+# AL Firestore Schema & Shared Contracts
 
 **Owner:** Jakub
-**Status:** Final for Sprint 3. All dates are stored as ISO 8601 strings, including fields listed as `timestamp`.
+**Status:** Final. All dates are stored as ISO 8601 strings, including fields listed as `timestamp`.
 **Consumers:** AL-Mobile, AL-Web, AL-AI Engine all build against this document.
 
 ---
@@ -23,7 +23,7 @@ Applied → AI_Deliberated → Underwriter_Approved → Funded → Closed
 | `Underwriter_Approved` | A human underwriter has approved it; awaiting on-chain minting. |
 | `Declined` | An underwriter declined it. The AI committee can only recommend a decline, it cannot set this status. Terminal state. |
 | `Funded` | The loan note has been minted on-chain; funds considered issued. |
-| `Closed` | Loan fully repaid or otherwise closed out. Reached with \POST /applications/:id/close |
+| `Closed` | Loan fully repaid or otherwise closed out. Reached with `POST /applications/:id/close` |
 
 ## 2. Roles
 
@@ -42,7 +42,6 @@ Applied → AI_Deliberated → Underwriter_Approved → Funded → Closed
 | `role` | string | one of `borrower` / `broker` / `underwriter` |
 | `name` | string | |
 | `email` | string | |
-| `phone` | string | optional |
 | `createdAt` | timestamp | |
 | `createdBy` | string \| null | ref → `User`. The underwriter who created this staff account. Not set for borrowers or seeded accounts |
 
@@ -55,7 +54,7 @@ Applied → AI_Deliberated → Underwriter_Approved → Funded → Closed
 | `sizeSqm` | number | |
 | `bedrooms` | number | |
 | `propertyType` | string | e.g. `house`, `apartment` |
-| `berRating` | string | e.g. `A2`, `B1` — drives the Green Mortgage discount |
+| `berRating` | string | e.g. `A2`, `B1`. Drives the Green Mortgage discount |
 | `askingPrice` | number | seller's asking price, EUR |
 | `berCertificateRef` | string \| null | BER certificate number, 1 to 30 letters or numbers. Needed for the Green Mortgage discount |
 
@@ -103,7 +102,7 @@ Applied → AI_Deliberated → Underwriter_Approved → Funded → Closed
 | `createdAt` | timestamp | |
 
 ### `AgentReport`
-One grouped document per application (not one per agent) — holds all 4 agent outputs together.
+One grouped document per application (not one per agent), holding all 4 agent outputs together.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -122,7 +121,7 @@ One grouped document per application (not one per agent) — holds all 4 agent o
 | `applicationId` | string | ref → `LoanApplication` |
 | `decision` | string | `Approve` / `Conditionally_Approve` / `Decline` |
 | `reasoningSummary` | string | human-readable, shown in AL-Web audit console |
-| `conditions` | array\<object\> | structured list, populated if `Conditionally_Approve` — e.g. `{ type: string, description: string }` |
+| `conditions` | array\<object\> | structured list, populated if `Conditionally_Approve`, e.g. `{ type: string, description: string }` |
 | `createdAt` | timestamp | |
 
 ### `AuditRecord`
@@ -195,5 +194,5 @@ Internal counter used by Core for round robin broker assignment. Not read by Mob
 
 ## Resolved decisions
 - `CommitteeDecision.conditions` is a structured list (`{ type, description }` objects), not free text.
-- `AgentReport` is one grouped document per application, holding all 4 agent outputs — not one doc per agent.
+- `AgentReport` is one grouped document per application, holding all 4 agent outputs, not one doc per agent.
 
