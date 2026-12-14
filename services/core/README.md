@@ -27,7 +27,7 @@ Owner: Jakub
 | `tests/valuation.test.js` | Tests for COR-05. Runs a fake AI server inside the test, so Python and the real model aren't needed. |
 | `tests/auth.test.js` | Tests for COR-01, login tokens and roles. |
 | `tests/emulatorGuard.js` | Loaded first by every test file that uses Firebase. Stops the tests if the emulator settings are missing, so they can never touch a real project. |
-| `tests/mint.test.js` | Tests for COR-06 minting, the loan note route and COR-07 audit verify, with a fake ledger. |
+| `tests/mint.test.js` | Tests for COR-06 minting, the loan note route, COR-07 audit verify and KF-03 closing, with a fake ledger.. |
 | `tests/audit.test.js` | Unit tests for the audit hash. No emulators needed. |
 | `tests/greenDiscount.test.js` | Unit tests for the Green Mortgage discount rules. No emulators needed. |
 | `tests/applications.test.js` | Tests for COR-02. Seeds borrowers, brokers and an underwriter, then tests every property and application route. |
@@ -80,6 +80,7 @@ Start the emulators, then run `npm run seed`. Run it again after every emulator 
 | `POST /applications/:id/mint` | Underwriter | COR-06. Mints an `Underwriter_Approved` application on the blockchain, saves the LoanNote and AuditRecord, and moves it to `Funded`. Once per application |
 | `GET /applications/:id/loan-note` | Any logged-in user | The minted loan note, with the final APR. Owner borrower, assigned broker or any underwriter. 404 until minted |
 | `GET /applications/:id/audit/verify` | Any logged-in user | COR-07. Rehashes the saved decision and compares it with the AuditRecord and the hash on-chain. Same access rules. 404 until minted, 502 if the ledger can't be reached |
+| `POST /applications/:id/close` | Underwriter | KF-03. Closes a `Funded` loan with a reason (`repaid`, `refinanced` or `other` with notes). The loan note is closed too. 409 if it isn't `Funded` |
 | `POST /users` | Underwriter | Creates a broker or underwriter account with a temporary password. Borrowers still sign up on Mobile |
 | `GET /applications/:id/messages` | Any logged-in user | The message thread for an application, oldest first. Owner borrower, assigned broker or any underwriter |
 | `POST /applications/:id/messages` | Borrower, assigned broker | Sends a message. Underwriters can read but not send. Also marks the application with who sent last |
@@ -97,7 +98,7 @@ npm test
 ```
 
 Test files run one at a time (`--test-concurrency=1`), because `applications.test.js` and `valuation.test.js` both create brokers and would otherwise race on the round robin counter.
-Expect 199 passing tests. The contract has its own 8 tests in `blockchain` (`npm test` there).
+Expect 209 passing tests. The contract has its own 8 tests in `blockchain` (`npm test` there).
 
 
 ### `auth.test.js` (COR-01, 7 tests)
@@ -301,7 +302,7 @@ Uses the same fake AI server, with a fake `/stress-test` endpoint.
 | AI returns a broken response | 502 |
 | AI not running | 502 |
 
-### `mint.test.js` (COR-06, COR-07 and GRN-06, 24 tests)
+### `mint.test.js` (COR-06, COR-07, GRN-06 and KF-03, 34 tests)
 
 Replaces `ledger.mintLoanNote` and `ledger.readAuditHash` with fakes, so Hardhat doesn't need to be running.
 
@@ -330,6 +331,16 @@ Replaces `ledger.mintLoanNote` and `ledger.readAuditHash` with fakes, so Hardhat
 | Note missing on-chain | `match: false`, `chainHash: null` |
 | Ledger down while verifying | 502 |
 | Verify before minting | 404 |
+| Underwriter closes a funded loan (KF-03) | 200, application and loan note `Closed`, reason and closer saved |
+| Verify after closing | Still `match: true` |
+| Close with reason `other` and notes | 200, notes trimmed |
+| Close twice | 409 |
+| Close before funding | 409, status unchanged |
+| Reason `other` without notes | 400 |
+| Unknown reason | 400 |
+| Broker closes | 403 |
+| Borrower closes their own loan | 403 |
+| Application doesn't exist | 404 |
 | Another borrower verifies | 403 |
 
 ### `messages.test.js` (MOB-06 and WEB-09, 16 tests)

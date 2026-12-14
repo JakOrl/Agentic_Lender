@@ -43,6 +43,7 @@ The borrower submits a property in the mobile app.
 15. The underwriter mints the loan note.
 16. Core hashes the approved decision with SHA-256, mints the note on the blockchain with that hash and the final APR, then saves the LoanNote and AuditRecord and moves the application to `Funded`, in one step. **(COR-06)**
 17. Later, anyone allowed to see the application asks Core to verify it. Core rehashes what Firestore holds now and compares it with the AuditRecord and the hash on-chain, and reports a match or the fields that changed. **(COR-07)**
+18. When the loan is repaid or refinanced, the underwriter closes it. Core moves the application and its loan note to `Closed` and saves who closed it, when and why. **(KF-03)**
 
 ## Alternative flows
 
@@ -65,6 +66,8 @@ The borrower submits a property in the mobile app.
 | 17 | The saved decision was changed after minting | Core reports `match: false` and lists the changed fields |
 | 17 | The note isn't on the chain (for example Hardhat was restarted) | Core reports `match: false` with `chainHash: null` |
 | 17 | The application hasn't been minted | Core returns 404 |
+| 18 | The loan isn't `Funded`, or is already closed | Core returns 409 |
+| 18 | The reason is `other` with no notes | Core returns 400 |
 
 ## Postconditions
 
@@ -89,4 +92,4 @@ The borrower submits a property in the mobile app.
 
 ## Test cases
 
-Covered by 199 automated tests in `services/core/tests`, plus 8 contract tests in `blockchain/test`. Every test case is listed in `services/core/README.md`.
+Covered by 209 automated tests in `services/core/tests`, plus 8 contract tests in `blockchain/test`. Every test case is listed in `services/core/README.md`.
