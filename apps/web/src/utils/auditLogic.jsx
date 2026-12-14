@@ -1,5 +1,5 @@
 //==================================================================
-// Audit logic (UTL-03)
+// Audit logic
 // Pure functions that reshape the saved AI reports and decisions into plain
 // objects for the Audit Console page. Nothing here touches the network or
 // React. Because the shape of some report sections is not fully fixed, most

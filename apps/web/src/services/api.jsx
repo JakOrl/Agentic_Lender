@@ -1,5 +1,5 @@
 //==================================================================
-// API client (SRV-01)
+// API client
 // The front end's only door to Core's REST API. Every request waits for
 // Firebase to finish restoring the signed-in user, attaches their ID token
 // as a Bearer header, and turns failed responses into Errors that carry the

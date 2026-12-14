@@ -1,5 +1,5 @@
 //==================================================================
-// Stress logic (UTL-04)
+// Stress logic
 // Constants and pure functions for the Stress Test page. They hold the
 // interest-rate shock settings, format the changes between baseline and
 // shocked scenarios, and turn a stress-test result from Core into a

@@ -1,5 +1,5 @@
 //==================================================================
-// Firebase setup (SRV-02)
+// Firebase setup
 // Creates the single Firebase app for the front end and exports its Auth and
 // Firestore handles. The config is a demo one because the project runs
 // against the local Firebase emulators; in dev mode both services are

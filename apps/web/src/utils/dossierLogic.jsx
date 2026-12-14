@@ -1,5 +1,5 @@
 //==================================================================
-// Dossier logic (UTL-02)
+// Dossier logic
 // Pure functions that turn the raw valuation, affordability and APR data of
 // a loan into ready-to-display objects for the Loan Dossier page. Every
 // function copes with missing parts, showing the 'Not valued yet'
