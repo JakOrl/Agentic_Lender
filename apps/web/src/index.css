@@ -651,11 +651,11 @@ html {
   }
   .landing-page-section-1::before {
     @apply content-[''] absolute inset-0 -z-10
-      bg-[url('/gifs/outerspace.gif')] bg-no-repeat bg-cover bg-bottom
-      light:bg-[url('/gifs/distant-city.gif')];
+      bg-[url('/gifs/outerspace.webp')] bg-no-repeat bg-cover bg-bottom
+      light:bg-[url('/gifs/distant-city.webp')];
   }
   .light .landing-page-section-1::before {
-    @apply bg-[url('/gifs/distant-city.gif')];
+    @apply bg-[url('/gifs/distant-city.webp')];
   }
 
   /*----------------------------------------------------------------
@@ -669,11 +669,11 @@ html {
   }
   .section-1-transition::before {
     @apply content-[''] absolute inset-x-0 top-0 h-dvh -z-20
-      bg-[url('/gifs/outerspace.gif')] bg-no-repeat bg-cover bg-bottom;
+      bg-[url('/gifs/outerspace.webp')] bg-no-repeat bg-cover bg-bottom;
       transform: scaleY(-1);
   }
   .light .section-1-transition::before {
-    @apply bg-[url('/gifs/distant-city.gif')];
+    @apply bg-[url('/gifs/distant-city.webp')];
   }
   .section-1-transition::after {
     @apply content-[''] absolute inset-0 -z-10;
