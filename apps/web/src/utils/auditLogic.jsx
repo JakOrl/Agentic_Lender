@@ -1,9 +1,25 @@
+//==================================================================
+// Audit logic (UTL-03)
+// Pure functions that reshape the saved AI reports and decisions into plain
+// objects for the Audit Console page. Nothing here touches the network or
+// React. Because the shape of some report sections is not fully fixed, most
+// functions read fields defensively and fall back to placeholders. The first
+// half covers the optional credit memo and generation details; the second
+// half covers the fields the schema guarantees.
+//==================================================================
+
 import { NOT_VALUED, apr, label, textList } from "./format";
 import { firstFinite } from "./dossierLogic"; // add `export` to firstFinite in dossierLogic.js
 
 // Item shapes inside creditMemo, analysis and generation are not spelled out in the
 // contract. Everything below is defensive. Check the guesses against a real saved
 // agent-report and fix them here, nowhere else.
+
+//==================================================================
+// Turns any item from a report (string, object or something else) into one
+// readable line, joining its role, recommendation and description where
+// present.
+//==================================================================
 
 const readable = (x) => {
     if (typeof x === "string") return x;
@@ -18,12 +34,20 @@ const readable = (x) => {
     return JSON.stringify(x);
 };
 
+//==================================================================
+// Applies readable to every item of a list. A single non-empty string
+// becomes a one-item list; anything else gives an empty list.
+//==================================================================
+
 const readableList = (v) =>
     Array.isArray(v) ? v.map(readable) : typeof v === "string" && v ? [v] : [];
 
 export const num = (n) => (Number.isFinite(n) ? n.toLocaleString("en-IE") : NOT_VALUED);
 export const ms = (n) => (Number.isFinite(n) ? `${n.toLocaleString("en-IE")} ms` : NOT_VALUED);
 
+//==================================================================
+// Maps the market trend codes from the report to the words shown on screen.
+//==================================================================
 export const TREND_LABELS = {
     rising: "Rising",
     falling: "Falling",
@@ -33,7 +57,11 @@ export const TREND_LABELS = {
     not_researched: "Not researched",
 };
 
-/** One agent's reasoning: its recommendation, narrative, concerns and flags. */
+//==================================================================
+// Summarises one agent's section of the report: its recommendation, summary,
+// concerns, evidence ids, risk flags, assumptions, conditions and notes.
+//==================================================================
+
 export function agentView(section) {
     const an = section?.analysis;
     return {
@@ -49,7 +77,12 @@ export function agentView(section) {
     };
 }
 
-/** Final committee result, policy result and where they agree. */
+//==================================================================
+// Summarises the committee outcome from the report and decision: the final
+// and policy recommendations, whether they match, agreements, disagreements,
+// conditions, limitations and the evidence list.
+//==================================================================
+
 export function summariseCommittee({ report, decision }) {
     const memo = report?.creditMemo;
     const final = memo?.recommendation ?? decision?.decision;
@@ -84,7 +117,12 @@ export function summariseCommittee({ report, decision }) {
     };
 }
 
-/** ECB base rate evidence and the CBI mortgage benchmark. */
+//==================================================================
+// Summarises the market researcher section: the ECB base rate (with a note
+// when unavailable or stale), evidence dates and age, source, and the
+// mortgage benchmark with its trend.
+//==================================================================
+
 export function summariseMarket(report) {
     const m = report?.marketResearcher;
     const b = m?.mortgageBenchmark;
@@ -125,7 +163,11 @@ export function summariseMarket(report) {
     };
 }
 
-/** How the report was generated: framework, providers, models, attempts. */
+//==================================================================
+// Summarises how the report was generated: provider, framework, versions,
+// status, total time, and per-role model, timing, attempts and token counts.
+//==================================================================
+
 export function summariseGeneration(report) {
     const g = report?.generation;
     return {
@@ -154,6 +196,11 @@ export function summariseGeneration(report) {
 // LoanApplication decision fields, LoanNote. Works without creditMemo or generation.
 // ---------------------------------------------------------------------------
 
+//==================================================================
+// The four AI agents, with the report key, display title and agent number of
+// each.
+//==================================================================
+
 export const AGENTS = [
     { key: "underwritingStrategist", title: "underwriting strategist", agent: 4 },
     { key: "valuation", title: "valuation agent", agent: 2 },
@@ -161,7 +208,11 @@ export const AGENTS = [
     { key: "marketResearcher", title: "market and macro researcher", agent: 3 },
 ];
 
-/** Each agent's recommendation against the final committee decision. */
+//==================================================================
+// Compares each agent's recommendation with the final decision and returns
+// every vote, how many agree and whether the result was unanimous.
+//==================================================================
+
 export function summariseConsensus({ report, decision }) {
     const final = decision?.decision ?? report?.creditMemo?.recommendation;
     const votes = AGENTS.map(({ key, title }) => {
@@ -185,7 +236,12 @@ export function summariseConsensus({ report, decision }) {
     };
 }
 
-/** Human vs AI: did the underwriter go along with the committee's recommendation? */
+//==================================================================
+// Compares the AI committee decision with what the underwriter did, using
+// the application status. Returns 'consistent', 'differs', or null if no
+// human decision has been made.
+//==================================================================
+
 function humanVsAi(aiDecision, status) {
     if (!aiDecision) return null;
     const approved = ["Underwriter_Approved", "Funded", "Closed"].includes(status);
@@ -195,7 +251,12 @@ function humanVsAi(aiDecision, status) {
     return null;
 }
 
-/** One ordered trail: application, AI run, committee, underwriter, ledger. */
+//==================================================================
+// Builds the ordered audit trail: application submitted, AI valuation run,
+// committee recommendation, underwriter decision and loan note minted. Each
+// step has a label, time, detail and a done flag.
+//==================================================================
+
 export function summariseTrail({ application, valuation, report, decision, loanNote }) {
     const status = application?.status;
     const decided = !!application?.decidedAt;
@@ -235,7 +296,12 @@ export function summariseTrail({ application, valuation, report, decision, loanN
     ].map((s) => ({ ...s, done: !!s.at }));
 }
 
-/** ValuationResult.aiRun: how and where the result was produced. */
+//==================================================================
+// Summarises how the valuation's AI run was produced: mode, whether it is a
+// synthetic test fixture, fallback reason, versions, request and response
+// ids, disclaimer and model version.
+//==================================================================
+
 export function summariseRun({ valuation }) {
     const run = valuation?.aiRun;
     return {

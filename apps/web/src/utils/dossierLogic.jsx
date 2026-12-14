@@ -1,16 +1,35 @@
+//==================================================================
+// Dossier logic (UTL-02)
+// Pure functions that turn the raw valuation, affordability and APR data of
+// a loan into ready-to-display objects for the Loan Dossier page. Every
+// function copes with missing parts, showing the 'Not valued yet'
+// placeholder rather than failing.
+//==================================================================
+
 import { NOT_VALUED, eur, textList } from "./format";
 
-// Field names below were confirmed against a real /valuate response (affordability and
-// underwritingStrategist). Tolerant lookups are kept so a missing field shows
-// "Not valued yet" instead of crashing.
+//==================================================================
+// Returns the first usable number found under any of the given keys of an
+// object, or null if none. Lets the code accept several possible field
+// names.
+//==================================================================
+
 export const firstFinite = (obj, keys) => {
     for (const k of keys) if (Number.isFinite(obj?.[k])) return obj[k];
     return null;
 };
 
+//==================================================================
+// Returns the '+' or '−' sign for a number.
+//==================================================================
 const signed = (n) => `${n >= 0 ? "+" : "−"}`;
 
-/** Asking price vs model estimate. Safe to call with any part missing. */
+//==================================================================
+// Compares the asking price with the model's estimate: the gap in euros and
+// percent, where the price sits against the confidence range, and the
+// model's stated limitations.
+//==================================================================
+
 export function summariseValuation({ property, valuation, report }) {
     const estimate = valuation?.estimatedValue;
     const asking = property?.askingPrice;
@@ -46,7 +65,12 @@ export function summariseValuation({ property, valuation, report }) {
     };
 }
 
-/** DTI, repayments, deposit position, assumption flags and the regulatory-cap wording. */
+//==================================================================
+// Summarises affordability: stressed repayment, surplus and the repayment
+// share of income, debt-to-income, deposit position, funding gap, assumption
+// flags, wording for the regulatory cap and combined notes.
+//==================================================================
+
 export function summariseAffordability(report) {
     const a = report?.affordability;
     const repayment = a?.stressTestedRepayment;
@@ -98,7 +122,11 @@ export function summariseAffordability(report) {
     };
 }
 
-/** Final APR from the loan note or application, plus the AI's provisional Green fields. */
+//==================================================================
+// Picks the final APR from the loan note or the application, and passes on
+// the strategist's provisional Green mortgage fields.
+//==================================================================
+
 export function summariseApr({ application, loanNote, report }) {
     const source = loanNote ?? application;
     const finalApr = source?.apr ?? source?.finalApr;

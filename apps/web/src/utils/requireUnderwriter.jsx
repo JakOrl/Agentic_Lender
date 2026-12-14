@@ -1,6 +1,19 @@
+//==================================================================
+// RequireUnderwriter (route guard)
+// Wraps a page that only a underwriter may see. It asks Core who the current
+// user is and only then shows the page. Signed-out users go to the login
+// page and signed-in users with a different role go to the pipeline.
+//==================================================================
+
 import { useEffect, useState } from "react";
 import { Navigate } from "react-router-dom";
 import { apiGet } from "../services/api";
+
+//==================================================================
+// Checks the user's role through GET /me while showing a loading message.
+// Renders its children only if the role is 'underwriter'; otherwise
+// redirects. Takes the protected page as children.
+//==================================================================
 
 export default function RequireUnderwriter({ children }) {
     const [state, setState] = useState("loading");
