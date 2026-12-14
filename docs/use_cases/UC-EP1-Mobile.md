@@ -35,7 +35,7 @@ The borrower opens the app.
 9. The borrower taps View valuation. The app reads the saved valuation and decision from Core and shows the estimated value and range, the AI recommendation with its reasoning, any conditions, and the note "A human underwriter makes the final decision." **(MOB-04)**
 10. The borrower opens My applications. The app lists their applications from Core, newest first, each with the amount, the status and the date. Tapping one opens its valuation. **(MOB-05)**
 11. For an application that is `Underwriter_Approved` or `Funded`, the card shows the base APR, the green discount and the final APR from Core, or says that no green discount applied. **(GRN-05)**
-12. From My applications the borrower taps Messages on an application. The app loads the thread from Core, oldest first, with the borrower's messages on the right and the broker's on the left. The borrower types a message and sends it, and the thread reloads. Refresh loads new replies. **(MOB-06)**
+12. From My applications the borrower taps Messages on an application. The app loads the thread from Core, oldest first, with the borrower's messages on the right and the broker's on the left. The borrower types a message and sends it, and the thread reloads. The thread checks for new replies every 10 seconds while it is open, and Refresh loads them straight away. **(MOB-06)**
 13. From My applications the borrower taps Support, chooses Support request or Feedback, types a message and sends it. Core stores it and the app shows "Message sent". **(MOB-08)**
 14. The borrower logs out. The app signs out of Firebase, clears the saved property and application, and returns to the login screen. **(MOB-01)**
 
@@ -81,7 +81,7 @@ The borrower opens the app.
 - The app never writes the login token, request bodies or response bodies to the log.
 - A retry only values an application that is still `Applied`, so one application is never valued twice.
 - Messages and feedback are 1 to 1000 characters after trimming, the same limit Core enforces.
-- Only the borrower who owns the application and the assigned broker can send messages. The thread reloads when it opens and when Refresh is tapped, with no live updates.
+- Only the borrower who owns the application and the assigned broker can send messages. The thread reloads when it opens, when Refresh is tapped, and every 10 seconds while it is open. It is not instant.
 - Feedback is stored by Core only. The app never reads it back.
 
 ## Status
@@ -89,10 +89,10 @@ The borrower opens the app.
 - Steps 1 to 10 and 14 work against Core running locally, including the retry in step 9. The AI Engine ran in fixture mode, so every value shown is a synthetic example and not a real model estimate.
 - Step 11 works. For `Underwriter_Approved` and `Funded` applications the app reads `baseApr`, `discountBasisPoints`, `finalApr` and `greenDiscountReason` from `GET /applications/{id}` and shows them. It was checked with those fields entered by hand in the Firestore emulator, because no real underwriter approval was run through the app. The screenshots for TC-MOB-21 and 22 are marked as manual test data.
 - The certificate number is sent as `berCertificateRef` and Core stores it. An empty certificate is stored as `null`. This was checked in the Firestore emulator (TC-MOB-18 and 20).
-- Run on the emulator with screenshots: TC-MOB-06, 08, 09, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33 and 35. Not yet run: TC-MOB-34. TC-MOB-01 to 05 and 07 are from Sprint 1 and were not re-run for this status.
+- Run on the emulator with screenshots: TC-MOB-06, 08, 09, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35 and 36. TC-MOB-01 to 05 and 07 are from Sprint 1 and were not re-run for this status.
 - Not tested against the real AI model, and the app does not use the role from `/me` yet, so a staff login can open the borrower screens.
 
-- Messages (MOB-06) and support (MOB-08) work against Core. Sending, the empty text and 1000 character checks, and the feedback confirmation were checked on the emulator. Victor's broker panel on the web portal (WEB-09) is merged but has not been tested together with the app yet, so the broker reply (TC-MOB-34) has not been checked. It needs the app and the web portal running against the same Core on the same PC.
+- Messages (MOB-06) and support (MOB-08) work against Core. Sending, the empty text and 1000 character checks, and the feedback confirmation were checked on the emulator. The broker reply (TC-MOB-34) was checked with a `messages` document with `senderRole: "broker"` added in the Firestore emulator, and the thread picked up a new reply by itself within 10 seconds (TC-MOB-36). Victor's broker panel on the web portal (WEB-09) is merged but has not been tested together with the app yet. That needs the app and the web portal running against the same Core on the same PC.
 
 ## Automated tests
 
@@ -141,3 +141,4 @@ The borrower opens the app.
 | TC-MOB-33 | MOB-06 | Type more than 1000 characters and press Send | "Message must be 1000 characters or fewer" is shown and nothing is sent |
 | TC-MOB-34 | MOB-06 | After the broker has replied (in the web portal, or with a `messages` document that has `senderRole: "broker"`), tap Refresh | The reply appears on the left as "Broker", after the borrower's messages, oldest first |
 | TC-MOB-35 | MOB-06 | Stop Core, then open Messages or press Send | "Could not reach the server" is shown. When loading fails there is a Try again button |
+| TC-MOB-36 | MOB-06 | Open a message thread and leave it alone. Add a new `messages` document with `senderRole: "broker"` in the Firestore emulator | The new message appears on the left within about 10 seconds without tapping Refresh, and the list does not jump to the bottom if you had scrolled up |
