@@ -75,6 +75,7 @@ The borrower opens the app.
 - The app talks only to Firebase Auth and Core. It never reads or writes the database directly.
 - Field names match `shared/contracts/api-contract.md` exactly.
 - Statuses are shown exactly as Core sends them (for example `AI_Deliberated`).
+- The status badge is red for `Declined`, green for `Underwriter_Approved` and `Funded`, and slate blue for any other status.
 - The valuation screen never shows the full agent report, which is for staff. It always shows that a human underwriter makes the final decision.
 - The app never works out the APR or the green discount itself. It only shows what Core returns.
 - Each user sees only their own applications. Logging out clears the saved ids.
@@ -109,8 +110,8 @@ The borrower opens the app.
 | TC-MOB-01 | MOB-01 | Register with a new email and password | The user is logged in. A `users` record with role `borrower` appears in Firestore |
 | TC-MOB-02 | MOB-01 | Log in as `borrower1@al.test` with the seed password from the Core README | The user is logged in |
 | TC-MOB-03 | MOB-01 | Log in with a wrong password | An error is shown |
-| TC-MOB-04 | MOB-03 | Fill in the property form with valid values and press "check" | The property is created in Core and appears in Firestore under `properties`, and "Property saved" is shown with an Apply button |
-| TC-MOB-05 | MOB-03 | Press "check" with the floor area left empty | An error is shown and nothing is saved |
+| TC-MOB-04 | MOB-03 | Fill in the property form with valid values and press "register" | The property is created in Core and appears in Firestore under `properties`, and "Property saved" is shown with an Apply button |
+| TC-MOB-05 | MOB-03 | Press "register" with the floor area left empty | An error is shown and nothing is saved |
 | TC-MOB-06 | MOB-02 | Submit the application form with valid values for the saved property | "Status: Applied" is shown and the application appears in Firestore |
 | TC-MOB-07 | MOB-02 | Submit the application form with the deposit left empty | An error is shown and nothing is saved |
 | TC-MOB-08 | MOB-03 | Submit a valid application with the AI Engine running | The status becomes `AI_Deliberated` |
@@ -118,14 +119,14 @@ The borrower opens the app.
 | TC-MOB-10 | MOB-04 | Open View valuation for an `AI_Deliberated` application | The estimated value and range, the recommendation, the conditions and the note "A human underwriter makes the final decision." are shown |
 | TC-MOB-11 | MOB-04 | Open the valuation of an application that is still `Applied` | "Not valued yet" is shown with a Request valuation button, and no error |
 | TC-MOB-12 | MOB-04 | Log in and open the Valuation tab before choosing an application | "Submit an application first" is shown |
-| TC-MOB-13 | MOB-04 | Stop Core and press "check", or open the valuation screen | "Could not reach the server" is shown |
+| TC-MOB-13 | MOB-04 | Stop Core and press "register", or open the valuation screen | "Could not reach the server" is shown |
 | TC-MOB-14 | MOB-05 | Log in as `borrower1@al.test` and open My applications | Only that borrower's applications are listed, newest first, each with the amount, the status and the date |
 | TC-MOB-15 | MOB-05 | Log in as `borrower2@al.test` and open My applications | Only borrower2's applications are listed, none of borrower1's |
 | TC-MOB-16 | MOB-05 | Tap an application in the list | The valuation screen for that application opens |
 | TC-MOB-17 | MOB-05 | Register a new account and open My applications | "You have no applications yet" is shown |
-| TC-MOB-18 | GRN-02 | Enter `ABC12345` as the certificate number and press "check" | The property is saved and `berCertificateRef: "ABC12345"` appears on the property in Firestore |
-| TC-MOB-19 | GRN-02 | Enter `ABC-123!` as the certificate number and press "check" | "Certificate number must be 1 to 30 letters or numbers" is shown and nothing is sent. No new property appears in Firestore |
-| TC-MOB-20 | GRN-02 | Leave the certificate number empty and press "check" | The property is saved and `berCertificateRef` is `null` in Firestore |
+| TC-MOB-18 | GRN-02 | Enter `ABC12345` as the certificate number and press "register" | The property is saved and `berCertificateRef: "ABC12345"` appears on the property in Firestore |
+| TC-MOB-19 | GRN-02 | Enter `ABC-123!` as the certificate number and press "register" | "Certificate number must be 1 to 30 letters or numbers" is shown and nothing is sent. No new property appears in Firestore |
+| TC-MOB-20 | GRN-02 | Leave the certificate number empty and press "register" | The property is saved and `berCertificateRef` is `null` in Firestore |
 | TC-MOB-21 | GRN-05 | Open My applications for an `Underwriter_Approved` application with `baseApr` 4.5, `discountBasisPoints` 25 and `finalApr` 4.25 (entered by hand in the emulator) | The card shows Base APR 4.50%, Green discount -0.25% and Final APR 4.25% |
 | TC-MOB-22 | GRN-05 | Open My applications for an approved application with `discountBasisPoints` 0 and `finalApr` 4.5 (entered by hand in the emulator) | The card says "No green discount applied." and shows Final APR 4.50% |
 | TC-MOB-23 | MOB-01 | Tap Log out, then press Back | The login screen is shown. The app doesn't return to a signed-in screen, and the Apply tab says to add a property first after logging in again |
