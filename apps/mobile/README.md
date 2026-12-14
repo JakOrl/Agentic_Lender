@@ -20,7 +20,7 @@ All source paths are under `app/src/main/java/com/example/al_mobile/`.
 | `ui/ApplicationFormScreen.kt` | The loan and affordability form. Checks the input, submits the application, then requests the valuation. |
 | `ui/ValuationStatusScreen.kt` | Valuation and AI recommendation screen (MOB-04). Loads the valuation and decision for the current application. Shows loading, no application, not valued yet (with a Request valuation button), error (with Try again) and the valued result. The retry only calls Core if the application is still `Applied`. It always states that a human underwriter makes the final decision. |
 | `ui/ApplicationTimelineScreen.kt` | The list of the borrower's applications and their status (MOB-05), loaded from `GET /applications`. Includes the APR breakdown section (GRN-05). For approved and funded applications it also calls `GET /applications/{id}` to read the APR fields. Each card has a Messages button, and the header has a Support button. |
-| `ui/MessagesScreen.kt` | The message thread with the assigned broker for one application (MOB-06). Loads `GET /applications/{id}/messages` when it opens and when Refresh is tapped, shows the borrower's messages on the right and the broker's on the left, and sends with `POST /applications/{id}/messages`. There are no live updates. |
+| `ui/MessagesScreen.kt` | The message thread with the assigned broker for one application (MOB-06). Loads `GET /applications/{id}/messages` when it opens and when Refresh is tapped, shows the borrower's messages on the right and the broker's on the left, and sends with `POST /applications/{id}/messages`. It also checks for new messages every 10 seconds while the thread is open, like the web portal. |
 | `ui/FeedbackScreen.kt` | Support request and feedback form (MOB-08). The borrower picks a category and sends a message with `POST /feedback`, then sees a confirmation. Core stores it and the app never reads it back. |
 | `ui/theme/Color.kt`, `Theme.kt`, `Type.kt` | The Compose theme. The shared colours and font from the web portal are not applied yet. |
 
@@ -112,7 +112,7 @@ Log in as `borrower1@al.test` unless a step says otherwise.
 | MOB-04 valuation and AI recommendation | Tap View valuation. It shows the estimated value and range, the recommendation, the conditions and the note that a human underwriter decides. If the AI service was off, it shows "Not valued yet" and a Request valuation button. |
 | MOB-05 my applications | Open the My applications tab. It lists only your applications, newest first. Tap a card to open its valuation. |
 | GRN-05 APR breakdown | An application that is `Underwriter_Approved` or `Funded` shows the base APR, the discount and the final APR from Core. To get one, approve it as `underwriter1@al.test` on the web portal (and mint it if the blockchain is running). |
-| MOB-06 messages | Tap Messages on an application, type a message and send it. To see a reply, log in to the web portal as the assigned broker, reply in the dossier, then tap Refresh in the app. |
+| MOB-06 messages | Tap Messages on an application, type a message and send it. To see a reply, log in to the web portal as the assigned broker and reply in the dossier. The reply shows in the app within 10 seconds, or straight away if you tap Refresh. |
 | MOB-08 support and feedback | Tap Support at the top of My applications, choose a category, write a message and send it. Core stores it in the `feedback` collection. |
 
 If the valuation call fails, the application stays `Applied` and the app shows the error Core returns. Use Try again or Request valuation on the valuation screen. To check the error handling, stop Core and use any screen: the app should say "Could not reach the server".
@@ -139,7 +139,7 @@ Run them from Android Studio (right-click `app/src/test` and choose Run Tests), 
 | MOB-05 my applications | Done. Real `GET /applications`. |
 | GRN-02 BER certificate field | Done. The field is sent to Core as `berCertificateRef` and Core stores it with `berRating`. Checked in the Firestore emulator. |
 | GRN-05 APR breakdown | Done. For `Underwriter_Approved` and `Funded` applications the card shows the base APR, the discount and the final APR from `GET /applications/{id}`, or "No green discount applied" with Core's reason. Checked with test data entered by hand in the Firestore emulator. It has not been run through a real underwriter approval yet. |
-| MOB-06 message thread | Done on the borrower side. Opens from the Messages button on an application. Sending and reading work against Core. The broker side (WEB-09 on the web portal) is merged but has not been tested together with the app yet. |
+| MOB-06 message thread | Done on the borrower side. Opens from the Messages button on an application. Sending and reading work against Core, and the thread checks for new messages every 10 seconds. A broker reply added in the Firestore emulator was checked. The broker side (WEB-09 on the web portal) is merged but has not been tested together with the app yet. |
 | MOB-08 support and feedback | Done. The Support button on My applications opens the form. Core stores the message in `feedback`, and the app shows a confirmation. |
 
 Test cases and the use case are in `docs/use_cases/UC-EP1-Mobile.md`. Wireframes are in `docs/wireframes/mobile/`.
@@ -157,7 +157,7 @@ Test cases and the use case are in `docs/use_cases/UC-EP1-Mobile.md`. Wireframes
 - The lists do not refresh on pull down. Reopen the screen to reload.
 - `minSdk` is 35, which is high for real devices.
 - The example instrumented test in `androidTest` is not replaced.
-- A broker reply showing in the thread (TC-MOB-34) has not been checked yet. The web portal's broker panel has not been tested together with the app.
-- The message thread has no live updates. It reloads when it opens and when Refresh is tapped.
+- A broker reply was checked with a message added in the Firestore emulator. The web portal's broker panel has not been tested together with the app yet.
+- The message thread checks for new messages every 10 seconds. It is not instant, and a reply can take up to 10 seconds to show.
 - Feedback is stored by Core only. The app can't read it back.
-- One test case (TC-MOB-34, the broker reply) is not run yet. It needs the app and the web portal on the same PC. See the use case file.
+- Every Sprint 3 test case has been run. The broker reply was checked with an emulator message and not with the web portal. See the use case file.
