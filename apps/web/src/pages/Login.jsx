@@ -50,7 +50,7 @@ export default function Login() {
           <div className="login-left">
             <h1>Login</h1>
 
-            <form className="landing_inputs mt-15" id="login-form" onSubmit={handleSubmit}>
+            <form className="landing_inputs mt-auto" id="login-form" onSubmit={handleSubmit}>
               <div className="input-login">
                 <img src="/icons/envelope.svg" alt="envelope" className="input_image"/>
                 <label htmlFor="login-email" className="input_label">Email</label>
@@ -88,10 +88,10 @@ export default function Login() {
             </div>
 
             <div className="navbar-2-items"> 
-              <a href="#" className="navbar-item" onClick={handleForgot}>
+              <a href="#" className="navbar-item py-4 lg:py-0" onClick={handleForgot}>
                 Forgot Password?
               </a>
-              <Link to="/landing-page" className="navbar-item">See Homepage?</Link>
+              <Link to="/landing-page" className="navbar-item py-4 lg:py-0">See Homepage?</Link>
             </div>
 
           </div>

@@ -115,7 +115,7 @@ export default function DecisionAction() {
       </div>
 
       {!canDecide && !result && (
-        <p role="note" className="text-[19px] text-red-500 my-6">
+        <p role="note" className="text-[1.12rem] text-red-500 my-6">
           {label(application.status) === "AI_Deliberated"
             ? ""
             : "This application can't be approved right now. It must be AI Deliberated, and this one is " +

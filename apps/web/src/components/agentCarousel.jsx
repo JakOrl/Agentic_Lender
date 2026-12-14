@@ -20,7 +20,7 @@ const AGENT_CARDS = [
         gifClass: "agent-gif-2",
         frameSrc: "/frames/agent-2",
         frameCount: 67,
-        imgClass: "left-1/2 top-[calc(50%+4px)] w-[95%] [clip-path:inset(16%_20%_17%_20%)]",
+        imgClass: "left-1/2 top-[calc(50%+0.25rem)] w-[95%] [clip-path:inset(16%_20%_17%_20%)]",
     },
     {
         beforeHeading: "AGENT 3:",
@@ -29,7 +29,7 @@ const AGENT_CARDS = [
         gifClass: "agent-gif-3",
         frameSrc: "/frames/agent-3",
         frameCount: 75,
-        imgClass: "left-[calc(50%-14px)] top-[calc(50%+12px)] w-[140%] [clip-path:inset(12%_22%_15%_31%)]",
+        imgClass: "left-[calc(50%-0.875rem)] top-[calc(50%+0.75rem)] w-[140%] [clip-path:inset(12%_22%_15%_31%)]",
     },
     {
         beforeHeading: "AGENT 4:",
@@ -38,7 +38,7 @@ const AGENT_CARDS = [
         gifClass: "agent-gif-4",
         frameSrc: "/frames/agent-4",
         frameCount: 23,
-        imgClass: "left-1/2 top-[calc(50%+6px)] w-[76%] [clip-path:inset(7%_6%_9%_6%)]",
+        imgClass: "left-1/2 top-[calc(50%+0.375rem)] w-[76%] [clip-path:inset(7%_6%_9%_6%)]",
     },
 ];
 

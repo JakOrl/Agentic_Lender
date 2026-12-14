@@ -2,37 +2,42 @@
 
 @custom-variant light (&:where(.light, .light *));
 
+html {
+  font-size: clamp(0.625rem, min(0.55vw + 0.569rem, 1.9dvh), 1.1875rem);
+  scroll-behavior: smooth;
+}
+
 @utility white-card-shadow {
-  @apply shadow-[-0.5px_1px_5px] shadow-fadedWhite hover:shadow-white;
+  @apply shadow-[-0.03rem_0.06rem_0.3rem] shadow-fadedWhite hover:shadow-white;
 }
 @utility blue-card-shadow {
-  @apply shadow-[-0.5px_1px_5px] shadow-mainBlueFaded hover:shadow-mainBlue;
+  @apply shadow-[-0.03rem_0.06rem_0.3rem] shadow-mainBlueFaded hover:shadow-mainBlue;
 }
 @utility black-card-shadow {
-  @apply shadow-[-0.5px_1px_5px] shadow-offBlack hover:shadow-mainBlue;
+  @apply shadow-[-0.03rem_0.06rem_0.3rem] shadow-offBlack hover:shadow-mainBlue;
 }
 
 @utility my-blue-text-shadow {
-  @apply text-shadow-[-1px_1px_3px] text-shadow-mainBlueFaded;
+  @apply text-shadow-[-0.06rem_0.06rem_0.18rem] text-shadow-mainBlueFaded;
 }
 @utility my-gray-text-shadow {
-  @apply text-shadow-[-1px_1px_3px] text-shadow-accentGray
+  @apply text-shadow-[-0.06rem_0.06rem_0.18rem] text-shadow-accentGray
 }
 @utility my-black-text-shadow {
-  @apply text-shadow-[-1px_1px_3px] text-shadow-offBlack
+  @apply text-shadow-[-0.06rem_0.06rem_0.18rem] text-shadow-offBlack
 }
 @utility my-white-text-shadow {
-  @apply text-shadow-[-1px_1px_5px] text-shadow-fadedWhite
+  @apply text-shadow-[-0.06rem_0.06rem_0.3rem] text-shadow-fadedWhite
 }
 
 @utility my-gray-drop-shadow {
-  @apply drop-shadow-[-1.5px_0.5px_3px] drop-shadow-accentGray hover:drop-shadow-[-3px_1px_6px]
+  @apply drop-shadow-[-0.09rem_0.03rem_0.18rem] drop-shadow-accentGray hover:drop-shadow-[-0.18rem_0.06rem_0.35rem]
 }
 @utility my-blue-drop-shadow {
-  @apply drop-shadow-[-1.5px_0.5px_3px] drop-shadow-mainBlueFaded hover:drop-shadow-[-3px_1px_6px]
+  @apply drop-shadow-[-0.09rem_0.03rem_0.18rem] drop-shadow-mainBlueFaded hover:drop-shadow-[-0.18rem_0.06rem_0.35rem]
 }
 @utility my-white-drop-shadow {
-  @apply drop-shadow-[-1.5px_0.5px_3px] drop-shadow-fadedWhite hover:drop-shadow-[-3px_1px_6px]
+  @apply drop-shadow-[-0.09rem_0.03rem_0.18rem] drop-shadow-fadedWhite hover:drop-shadow-[-0.18rem_0.06rem_0.35rem]
 }
 @utility my-inset-shadow {
   @apply inset-shadow-sm inset-shadow-offBlack light:inset-shadow-[#222121]
@@ -72,10 +77,6 @@
 /* SCROLL ANIMATION                */
 /* =============================== */
 
-html {
-  scroll-behavior: smooth;
-}
-
 .scrolling-row-absolute {
   animation: appear linear backwards;
   animation-timeline: view(), view();
@@ -98,7 +99,15 @@ html {
   --color-alternativeGray: #3b474e7d;
   --color-fadedWhite: #eeeff082;
   --color-lightestGray: #b2b7b9;
-  --color-salmon: #ff7863
+  --color-salmon: #d6dcdf;
+
+  /* Fluid type scale (min, preferred, max). Original px sizes in comments. */
+  --text-fluid-h1: clamp(2.5rem, 1.4rem + 3.2vw, 3.7rem);       /* 63px */
+  --text-fluid-tagline: clamp(2.25rem, 1.2rem + 3.6vw, 3.94rem); /* 67px */
+  --text-fluid-display: clamp(1.75rem, 1.2rem + 1.7vw, 2.65rem); /* 45px */
+  --text-fluid-index: clamp(1.75rem, 1.2rem + 1.2vw, 2.35rem);   /* 40px */
+  --text-fluid-h2: clamp(1.35rem, 1.1rem + 0.7vw, 1.7rem);       /* 29px */
+  --text-fluid-agent: clamp(1.25rem, 1rem + 0.6vw, 1.59rem);     /* 27px */
 }
 
 @font-face {
@@ -109,11 +118,11 @@ html {
 
 @layer components {
   :root {
-    @apply text-white text-[17px] my-blue-text-shadow accent-white light:text-offBlack light:accent-offBlack;
+    @apply text-white my-blue-text-shadow accent-white light:text-offBlack light:accent-offBlack;
   }
 
   body {
-    @apply bg-offBlack light:bg-white min-h-screen;
+    @apply bg-offBlack light:bg-white min-h-dvh;
   }
 
   #root {
@@ -121,7 +130,7 @@ html {
   }
 
   main {
-    @apply pb-10 justify-center w-full;
+    @apply pb-10 justify-center w-full min-w-0;
   }
 
   main:has(.landing-page-section-1),
@@ -155,7 +164,7 @@ html {
   /* =============================== */
 
   .lifecycle-list-div {
-    @apply flex items-center w-fit white-card-shadow light:black-card-shadow p-3
+    @apply flex items-center w-fit max-w-full p-3
   }
   .lifecycle-item-div:hover .lifecycle-item-arrow {
     @apply opacity-50
@@ -173,12 +182,12 @@ html {
   }
 
   .footer-header {
-    @apply text-[45px] my-gray-text-shadow cursor-default text-center
+    @apply text-fluid-display my-gray-text-shadow cursor-default text-center
       
   }
 
   .footer-credits-div {
-    @apply flex justify-center gap-10
+    @apply flex flex-wrap justify-center gap-x-10 gap-y-2
   }
 
   .credits-pair {
@@ -212,6 +221,13 @@ html {
       white-card-shadow light:black-card-shadow;
   }
 
+  .about-right-gif,
+  .features-left-gif,
+  .login-gif,
+  .signup-gif {
+    @apply min-h-dvh lg:min-h-0;
+  }
+
   .audit-console-frame {
     @apply relative w-full h-full overflow-hidden bg-black
       white-card-shadow light:black-card-shadow cursor-crosshair;
@@ -227,7 +243,7 @@ html {
   /* =============================== */
 
   .landing-page-section-1 {
-    @apply relative isolate flex flex-col items-start justify-end min-h-screen p-2 pb-18;
+    @apply relative isolate flex flex-col items-start justify-end min-h-dvh p-2 pb-18;
   }
 
   .landing-page-section-1::before {
@@ -241,11 +257,11 @@ html {
   }
 
   .section-1-transition {
-    @apply relative isolate overflow-hidden p-10 h-full;
+    @apply relative isolate overflow-hidden p-5 sm:p-10 h-full;
   }
 
   .section-1-transition::before {
-    @apply content-[''] absolute inset-x-0 top-0 h-screen -z-20
+    @apply content-[''] absolute inset-x-0 top-0 h-dvh -z-20
       bg-[url('/gifs/outerspace.gif')] bg-no-repeat bg-cover bg-bottom;
       transform: scaleY(-1);
   }
@@ -267,7 +283,7 @@ html {
   }
 
   .long-scrolling-path {
-    @apply h-[200vh];
+    @apply h-auto lg:h-[200vh];
   }
 
 
@@ -358,18 +374,18 @@ html {
   }
 
   .tagline-marquee marquee {
-    @apply w-full text-[16px] text-fadedWhite
+    @apply w-full text-[0.94rem] text-fadedWhite
       my-blue-text-shadow light:text-black bg-offBlack light:bg-white;
   }
 
   .tagline-main {
-    @apply text-[67px] ml-3.5 -mb-3 my-blue-text-shadow
+    @apply text-fluid-tagline ml-3.5 -mb-3 my-blue-text-shadow
       transition-transform duration-300 ease-out;
   }
 
   .tagline-keyword {
     @apply inline-block transition-transform duration-300 ease-out
-      text-[67px] mr-3.5 text-mainBlue my-blue-text-shadow;
+      text-fluid-tagline mr-3.5 text-mainBlue my-blue-text-shadow;
   }
 
   .tagline-swap {
@@ -394,15 +410,15 @@ html {
   }
 
   .tagline-features {
-    @apply text-[45px] ml-3.5 cursor-text my-blue-text-shadow;
+    @apply text-fluid-display ml-3.5 cursor-text my-blue-text-shadow;
   }
 
   .description-action-button-div {
-    @apply flex gap-3
+    @apply flex flex-wrap gap-3
   }
 
   .description {
-    @apply text-[18px] text-fadedWhite my-black-text-shadow light:my-blue-text-shadow text-left light:text-offBlack;
+    @apply text-[1.06rem] text-fadedWhite my-black-text-shadow light:my-blue-text-shadow text-left light:text-offBlack;
   }
 
   .tagline-div:hover .tagline-marquee marquee,
@@ -411,10 +427,13 @@ html {
     @apply text-white light:text-offBlack
   }
 
+  /* Two columns and a full-viewport sticky layout on large screens;
+     stacked, natural-height sections below that. */
   .landing-page-about-section,
   .landing-page-features-section,
   .login-floating-div {
-    @apply sticky top-0 grid grid-cols-2 h-screen pt-21 px-2 pb-3 gap-6 mb-20
+    @apply grid grid-cols-1 gap-6 px-2 pt-21 pb-3 mb-20
+      lg:sticky lg:top-0 lg:grid-cols-2 lg:h-dvh
   }
 
   .login-floating-div {
@@ -422,7 +441,7 @@ html {
   }
 
   .about-left {
-    @apply h-full flex flex-col items-center justify-center p-10 
+    @apply h-full flex flex-col items-center justify-center p-5 sm:p-10
     white-card-shadow light:black-card-shadow;
   }
 
@@ -436,7 +455,7 @@ html {
 
   .paragraph-point {
     @apply bg-fadedWhite light:bg-mainBlue pr-2 h-full mr-3
-      shadow-[-1px_1px_4px] shadow-mainBlue
+      shadow-[-0.06rem_0.06rem_0.25rem] shadow-mainBlue
   }
 
   .about-right,
@@ -445,7 +464,7 @@ html {
   .login-right,
   .login-left,
   .agent-card {
-    @apply grid grid-cols-1 gap-4 p-10 white-card-shadow light:black-card-shadow;
+    @apply grid grid-cols-1 gap-4 p-5 sm:p-10 white-card-shadow light:black-card-shadow;
     animation-duration: 0.7s;
     animation-name: opac-animation;
     animation-timing-function: ease-out;
@@ -476,7 +495,7 @@ html {
 
   .alternative-paragraph-point {
     @apply bg-alternativeGray h-full my-smaller-inset-shadow
-      shadow-[-0.3px_0.3px_3px_0px] shadow-fadedWhite light:shadow-offBlack 
+      shadow-[-0.02rem_0.02rem_0.18rem_0rem] shadow-fadedWhite light:shadow-offBlack 
   } 
 
   .alternative-link-div:hover .alternative-paragraph-point {
@@ -488,7 +507,7 @@ html {
   }
 
   .alternative-link-div .description {
-    @apply text-[16px]
+    @apply text-[0.94rem]
   }
 
   .alternative-link-div:hover .description {
@@ -500,11 +519,11 @@ html {
   }
 
   .application-signal {
-    @apply text-fadedWhite hover:no-underline text-[15px] light:text-offBlack light:my-blue-drop-shadow
+    @apply text-fadedWhite hover:no-underline text-[0.88rem] light:text-offBlack light:my-blue-drop-shadow
   }
 
   .feature-index {
-    @apply text-[40px] font-bold bg-accentGray p-2 light:text-white 
+    @apply text-fluid-index font-bold bg-accentGray p-2 light:text-white 
       my-black-text-shadow my-inset-shadow
       white-card-shadow light:black-card-shadow
   }
@@ -515,7 +534,7 @@ html {
   }
 
   .landing-page-agents-section {  
-    @apply sticky top-0 h-screen pt-21 px-2 pb-3 mb-20 w-full overflow-hidden
+    @apply sticky top-0 h-dvh pt-21 px-2 pb-3 mb-20 w-full overflow-hidden
   }
 
   .agent-carousel {
@@ -523,7 +542,7 @@ html {
   }
 
   .carousel-button-div {
-    @apply absolute inset-0 flex items-center justify-between p-10 pointer-events-none m-[10em]
+    @apply absolute inset-0 flex items-center justify-between p-10 pointer-events-none m-[clamp(1rem,8vw,10rem)]
   }
 
   .carousel-button {
@@ -539,7 +558,7 @@ html {
   }
 
   .agent-card {
-    @apply items-center flex-[0_0_40em]
+    @apply items-center flex-[0_0_min(40rem,85vw)]
   }
 
   .div-black-background {
@@ -547,10 +566,10 @@ html {
   }
 
   .agent-heading-before {
-    @apply font-bold text-[27px] text-accentGray pr-3.5 my-gray-text-shadow light:my-blue-text-shadow
+    @apply font-bold text-fluid-agent text-accentGray pr-3.5 my-gray-text-shadow light:my-blue-text-shadow
   }
   .agent-heading {
-    @apply font-bold text-[27px] my-blue-text-shadow
+    @apply font-bold text-fluid-agent my-blue-text-shadow
   }
   .agent-heading-div {
     @apply flex justify-center 
@@ -561,14 +580,14 @@ html {
   /* =============================== */
 
   h1 {
-    @apply text-[63px] mb-2 my-blue-text-shadow;
+    @apply text-fluid-h1 mb-2 my-blue-text-shadow;
   }
   .data-h1 {
-    @apply text-[63px] mb-4 pt-4 pb-1 -ml-1
+    @apply text-fluid-h1 mb-4 pt-4 pb-1 -ml-1
   }
 
   h2 {
-    @apply text-[29px] mb-2;
+    @apply text-fluid-h2 mb-2;
   }
 
   /* =============================== */
@@ -595,7 +614,7 @@ html {
 
   td:not(.invisibleRow), th {
     @apply relative border-fadedWhite border-t border-l pr-2 pl-2 pt-1.5 pb-1.5 
-      bg-fadedAccentGray my-inset-shadow my-gray-text-shadow text-[17px] 
+      bg-fadedAccentGray my-inset-shadow my-gray-text-shadow text-[1rem] 
         light:bg-salmon light:my-white-text-shadow;
   }
 
@@ -603,8 +622,9 @@ html {
     @apply border-r;
   }
 
+  /* Column highlight: sized to the viewport instead of a fixed 10000px */
   td:not(.no-highlight):hover::after {
-    @apply content-[''] absolute left-0 top-[-5000px] h-[10000px] w-full
+    @apply content-[''] absolute left-0 top-[-100vh] h-[200vh] w-full
       bg-mainBlueFaded opacity-20 z-10 pointer-events-none;
   }
 
@@ -680,7 +700,7 @@ html {
   }
 
   .sidebar-title {
-    @apply cursor-pointer text-[24px] my-blue-text-shadow -mb-1;
+    @apply cursor-pointer text-[1.41rem] my-blue-text-shadow -mb-1;
   }
 
   .sidebar-link {
@@ -727,7 +747,7 @@ html {
   }
 
   .sidebar-image {
-    @apply size-23 object-cover my-gray-drop-shadow invert light:invert-0 mt-2
+    @apply size-22 object-cover my-gray-drop-shadow invert light:invert-0 mt-2
   }
 
   .sidebar-account-name {

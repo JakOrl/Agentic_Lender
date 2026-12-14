@@ -8,19 +8,23 @@ export default function Lifecycle({ status }) {
     const current = steps.indexOf(status);
 
     return (
-        <ol className="lifecycle-list-div" aria-label="Application lifecycle">
-        {steps.map((s, i) => (
-            <li
-            key={s}
-            aria-current={i === current ? "step" : undefined}
-            className={i === current ? "font-bold opacity-arrow" : i < current ? "" : "opacity-50 hover:opacity-100"}
-            >
-            <div className="flex items-center gap-3 lifecycle-item-div">
-                <p className="border p-4">{s}</p>
-                <p className="pr-3 lifecycle-item-arrow">{i < 4 && ">>"}</p>
-            </div>
-            </li>
-        ))}
-        </ol>
+        <div className="white-card-shadow light:black-card-shadow">
+            <h2 className="px-3 pt-2">Progress Status</h2>
+            <ol className="lifecycle-list-div" aria-label="Application lifecycle">
+                {steps.map((s, i) => (
+                    <li
+                    key={s}
+                    aria-current={i === current ? "step" : undefined}
+                    className={i === current ? "font-bold opacity-arrow" : i < current ? "" : "opacity-50 hover:opacity-100"}
+                    >
+                    <div className="flex items-center gap-3 lifecycle-item-div">
+                        <p className="border p-4">{s}</p>
+                        <p className="pr-3 lifecycle-item-arrow">{i < 4 && ">>"}</p>
+                    </div>
+                    </li>
+                ))}
+            </ol>
+        </div>
+        
     );
 }

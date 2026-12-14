@@ -44,8 +44,8 @@ export default function LandingPage() {
                         <div className="grid grid-cols-1">
                             <div className="tagline-div cursor-pointer" onClick={() => navigate(`/login`)}>
                                 <div className="tagline-swap">
-                                    <p className="tagline-main tagline-swap-out">LENDING MADE {" "}
-                                    <span className="tagline-keyword">AGENTIC</span></p>
+                                    <p className="tagline-main tagline-swap-out">AGENTIC {" "}
+                                    <span className="tagline-keyword">LENDER</span></p>
                                     <p className="tagline-main tagline-swap-in">CLICK TO {" "}
                                     <span className="tagline-keyword">LOGIN</span></p>
                                 </div>
@@ -80,7 +80,7 @@ export default function LandingPage() {
                 </div>
 
                 {accountName !== "" && (
-                    <div className="right-for-row-absolute">
+                    <div className="right-for-row-absolute hidden lg:flex">
                         <p className="text-center my-blue-text-shadow">{accountName}</p>
                         <img src="/icons/profile.svg" alt="person" className="input_image"/>
                     </div>
@@ -91,12 +91,12 @@ export default function LandingPage() {
                 <img
                     src="/gifs/outerspace.webp"
                     alt="" aria-hidden="true" loading="lazy"
-                    className="absolute inset-x-0 top-0 h-screen w-full -z-20 object-cover object-bottom scale-y-[-1] pointer-events-none light:hidden"
+                    className="absolute inset-x-0 top-0 h-dvh w-full -z-20 object-cover object-bottom scale-y-[-1] pointer-events-none light:hidden"
                 />
                 <img
                     src="/gifs/distant-city.webp"
                     alt="" aria-hidden="true" loading="lazy"
-                    className="hidden light:block absolute inset-x-0 top-0 h-screen w-full -z-20 object-cover object-bottom scale-y-[-1] pointer-events-none"
+                    className="hidden light:block absolute inset-x-0 top-0 h-dvh w-full -z-20 object-cover object-bottom scale-y-[-1] pointer-events-none"
                 />
             </div>
 
@@ -147,22 +147,25 @@ export default function LandingPage() {
             
             <div className="long-scrolling-path">
                 <div id="landing-page-features-section" className="landing-page-features-section">
-                    <div className="features-left">
+                    <div className="features-left order-last lg:order-first">
                         <div className="features-left-gif">
                             <img
                                 src="/gifs/village-model.webp"
                                 alt=""
                                 aria-hidden="true"
                                 loading="lazy"
-                                className="absolute inset-0 w-full h-full object-cover object-[0px_36px] pointer-events-none"
+                                className="absolute inset-0 w-full h-full object-cover lg:object-[0_2.1rem] pointer-events-none"
                             />
-                            <div className="tagline-div relative">
+                            <div className="tagline-div relative opacity-0 lg:opacity-100">
                                 <p className="tagline-features">FEATURES</p>
                             </div>
                         </div>
                     </div>
 
                     <div className="features-right">
+                        <div className="tagline-div relative lg:hidden">
+                                <p className="tagline-features">FEATURES</p>
+                        </div>
                         <div className="feature-card">
                             <div className="feature-index">01</div>
                             <div className="feature-text">

@@ -16,9 +16,9 @@ export default function PriceRange({ asking, estimate, range }) {
             <div className="absolute top-0 h-full"
             style={{ left: pos(lo), width: `${((hi - lo) / (max - min)) * 100}%`, background: "rgba(100,150,255,0.35)" }} />
             <div className="absolute top-0 h-full"
-            style={{ left: pos(estimate), borderLeft: "2px solid currentColor" }} />
+            style={{ left: pos(estimate), borderLeft: "max(1px, 0.12rem) solid currentColor" }} />
             <div className="absolute top-0 h-full"
-            style={{ left: pos(asking), borderLeft: "2px dashed currentColor" }} />
+            style={{ left: pos(asking), borderLeft: "max(1px, 0.12rem) dashed currentColor" }} />
         </div>
         <div className="flex justify-between font-mono text-sm pt-1">
             <span>{eur(min)}</span>
