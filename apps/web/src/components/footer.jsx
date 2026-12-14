@@ -1,3 +1,10 @@
+//==================================================================
+// Footer (page footer)
+// The footer shown at the bottom of the landing page. Shows the project name,
+// credits for each part of the team (Mobile, Web, Core and AI Engine) with
+// links to their LinkedIn profiles, and a link to the project's GitHub page.
+//==================================================================
+
 export default function Footer() {
     return (
         <footer>

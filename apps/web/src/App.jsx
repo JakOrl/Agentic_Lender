@@ -1,3 +1,11 @@
+//==================================================================
+// App (COR-web root)
+// The root of the React app. Sets up the router, the sidebar and the
+// light/dark toggle, and declares every page route. Routes are wrapped in
+// guards so that only signed-in users, underwriters or brokers can reach
+// the pages meant for them. Unknown paths go to the landing page.
+//==================================================================
+
 import { useEffect, useState } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import Login from "./pages/Login";
@@ -20,6 +28,10 @@ import RequireBroker from "./utils/requireBroker";
 import LightDarkToggle from "./components/lightDarkToggle";
 
 
+//==================================================================
+// Route guard: waits for Firebase to report the sign-in state, then shows
+// its children if a user is signed in, or redirects to /login if not.
+//==================================================================
 function RequireAuth({ children }) {
   const [user, setUser] = useState(undefined);
 
@@ -30,6 +42,10 @@ function RequireAuth({ children }) {
 }
 
 
+//==================================================================
+// The app itself: sidebar, theme toggle and the route table that maps
+// each URL to its page and the guard that protects it.
+//==================================================================
 function App() {
   return (
     <BrowserRouter>

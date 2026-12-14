@@ -1,3 +1,9 @@
+//==================================================================
+// CountyMap (embedded Google map)
+// Shows an embedded Google Map of an Irish county, used to show where a
+// property is located. Shows nothing if no county is given.
+//==================================================================
+
 export default function CountyMap({ county, zoom = 9}) {
     if (!county) return null;
 

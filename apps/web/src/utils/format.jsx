@@ -1,3 +1,11 @@
+//==================================================================
+// Display formatters
+// Small helpers that turn raw values from Core into text for the screen.
+// Each one returns the 'Not valued yet' placeholder instead of crashing or
+// printing nonsense when a value is missing, so pages can show any value
+// safely.
+//==================================================================
+
 export const NOT_VALUED = "Not valued yet";
 
 export const eur = (n) =>

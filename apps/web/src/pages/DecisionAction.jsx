@@ -1,8 +1,25 @@
+//==================================================================
+// Decision Action (page)
+// The page where an underwriter signs off an application. It shows the
+// AI committee's advisory recommendation and a form to approve or decline
+// with notes, plus a green proof confirmation when the property may
+// qualify for the Green Mortgage discount. Submitting sends the decision
+// to the server, which returns the final APR and discount, shown in place
+// of the form. Once approved, a button leads back to the dossier to mint
+// the loan note.
+//==================================================================
+
 import { useParams, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { apiGet, apiPost, getOrNull } from "../services/api";
 import { NOT_VALUED, label } from "../utils/format";
 import { handleLoadError } from "../utils/handleLoadError";
+
+//==================================================================
+// GREEN_REASONS
+// Plain-language explanations for why the Green Mortgage discount was
+// or was not applied, keyed by the reason code the server returns.
+//==================================================================
 
 const GREEN_REASONS = {
   applied: "Green discount applied.",
@@ -10,6 +27,14 @@ const GREEN_REASONS = {
   no_certificate: "No discount: the property has no BER certificate reference.",
   not_confirmed: "No discount: the BER certificate was not confirmed.",
 };
+
+//==================================================================
+// DecisionAction
+// The page component. Loads the application, its property, the AI
+// report and the AI decision, holds the form state, and renders either
+// the decision form or the result of the submitted decision. The form
+// is only enabled while the application is awaiting underwriter sign-off.
+//==================================================================
 
 export default function DecisionAction() {
   const { applicationId } = useParams();
@@ -29,6 +54,13 @@ export default function DecisionAction() {
   const [result, setResult] = useState(null);
 
   useEffect(() => {
+    //==================================================================
+    // load
+    // Fetches the application, then its property, then the agent report
+    // and AI decision together. Missing optional records come back as
+    // null. Any failure is passed to the shared load-error handler.
+    //==================================================================
+
     async function load() {
       try {
         const app = await apiGet(`/applications/${applicationId}`);
@@ -49,6 +81,14 @@ export default function DecisionAction() {
     load();
   }, [applicationId, navigate]);
 
+  //==================================================================
+  // handleSubmit
+  // Sends the underwriter's decision, notes and green proof confirmation
+  // to the server. On success it stores the result and updates the
+  // application status. A missing sign-in redirects to login, a 403 shows
+  // an underwriters-only message, and other errors are shown as they are.
+  //==================================================================
+  
   async function handleSubmit(e) {
     e.preventDefault();
     setSubmitError("");

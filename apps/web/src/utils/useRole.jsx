@@ -1,3 +1,11 @@
+//==================================================================
+// useRole (hook)
+// A React hook that tells a component which role the signed-in user has
+// (broker or underwriter) and whether that is still being looked up. It
+// follows Firebase's login state and fetches the role from Core's /me
+// endpoint. Used where the interface differs by role, such as the sidebar.
+//==================================================================
+
 import { useEffect, useState } from "react";
 import { onAuthStateChanged } from "firebase/auth";
 import { auth } from "../services/firebase";

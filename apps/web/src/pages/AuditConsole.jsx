@@ -1,3 +1,15 @@
+//==================================================================
+// Audit Console (page)
+// The read-only page where an underwriter inspects exactly how an
+// application was assessed. It loads the application, valuation, AI
+// committee report, committee decision and loan note, then shows the
+// decision trail, how the AI run was produced, the committee consensus,
+// each agent's reasoning, and the extended record (evidence, generation
+// trail and limitations). From here the user can go back to the Loan
+// Dossier or, if they are an underwriter and the application is awaiting
+// sign-off, on to the Decision Action page.
+//==================================================================
+
 import { useParams, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { apiGet, getOrNull } from "../services/api";
@@ -21,6 +33,14 @@ import {
 import { Card, Row } from "../components/table";
 import { AgentPanel, ListRow, RawOutput, ReasoningRows } from "../components/agentPanel";
 
+//==================================================================
+// AuditConsole
+// The page component. Reads the application id from the URL, loads all
+// the records for that application, and renders them as sections. Shows
+// an error or loading message until the data is ready. Also works out
+// whether the signed-in user may go on to make the final decision.
+//==================================================================
+
 export default function AuditConsole() {
   const { applicationId } = useParams();
   const navigate = useNavigate();
@@ -34,6 +54,13 @@ export default function AuditConsole() {
   const [error, setError] = useState("");
 
   useEffect(() => {
+    //==================================================================
+    // load
+    // Fetches the application first, then the valuation, agent report,
+    // decision and loan note together. Missing optional records come
+    // back as null. Any failure is passed to the shared load-error handler.
+    //==================================================================
+    
     async function load() {
       try {
         const app = await apiGet(`/applications/${applicationId}`);

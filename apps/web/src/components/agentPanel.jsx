@@ -1,3 +1,11 @@
+//==================================================================
+// AgentPanel (audit console building blocks)
+// Small shared pieces used by the Audit Console to display what each AI agent
+// produced: an animated agent portrait next to a table card, rows that list
+// the agent's reasoning, and a row that dumps its raw saved output. The
+// portraits are looked up by agent number (1 to 4) and drawn by CanvasFrame.
+//==================================================================
+
 import Notes from "./notes";
 import CanvasFrame from "./canvasFrame";
 import { Card, Row } from "./table";
@@ -5,6 +13,10 @@ import { label, NOT_VALUED } from "../utils/format";
 
 const IMG_BASE = "absolute -translate-x-1/2 -translate-y-1/2 max-w-none";
 
+//==================================================================
+// Animation settings for each agent number: where its frames live, how
+// many there are and the classes that crop and place the portrait
+//==================================================================
 const AGENT_FRAMES = {
     1: { src: "/frames/agent-1",
         imgClass: "left-1/2 top-1/2 w-[80%] [clip-path:inset(13%_12%_11%_12%)] opac-animation",
@@ -20,6 +32,10 @@ const AGENT_FRAMES = {
         frameCount: 23 },
 };
 
+//==================================================================
+// Draws the animated portrait for one agent. Takes the agent number
+// (1 to 4) and returns the framed animation.
+//==================================================================
 function AgentFrame({ agent }) {
     const { src, imgClass, frameCount } = AGENT_FRAMES[agent];
     return (
@@ -29,7 +45,10 @@ function AgentFrame({ agent }) {
     );
 }
 
-/** A table row that shows a list, or says plainly that nothing was recorded. */
+//==================================================================
+// ListRow: one table row showing a list of notes, or the words
+// "None recorded" when the list is empty. Takes the row label (k) and items.
+//==================================================================
 export function ListRow({ k, items }) {
     return (
         <Row k={k}>
@@ -38,7 +57,11 @@ export function ListRow({ k, items }) {
     );
 }
 
-/** The rows every agent shares: recommendation, narrative, concerns, flags. */
+//==================================================================
+// ReasoningRows: the rows every agent has in common (recommendation,
+// summary, concerns, risk flags, assumptions and evidence cited). Takes the
+// agent's view object.
+//==================================================================
 export function ReasoningRows({ view }) {
     return (
         <>
@@ -52,7 +75,12 @@ export function ReasoningRows({ view }) {
     );
 }
 
-/** Animated agent portrait beside a table card. `frameFirst` puts the portrait on the left. */
+//==================================================================
+// AgentPanel: lays out a table card and the agent's animated portrait
+// side by side. Takes the agent number, a title, the card rows as children,
+// and frameFirst to put the portrait on the left. Agents 3 and 4 get the
+// blue card styling.
+//==================================================================
 export function AgentPanel({ agent, title, frameFirst = false, children }) {
     const blue = agent === 3 || agent === 4;
     const frame = (
@@ -76,7 +104,10 @@ export function AgentPanel({ agent, title, frameFirst = false, children }) {
     );
 }
 
-/** Everything the agent saved, untouched. Nothing is hidden by field-name guesses. */
+//==================================================================
+// RawOutput: a row with a collapsible view of the agent's complete saved
+// data as formatted JSON, or "Not saved" if there is none. Takes the section.
+//==================================================================
 export function RawOutput({ section }) {
     return (
         <Row k="raw saved output">
