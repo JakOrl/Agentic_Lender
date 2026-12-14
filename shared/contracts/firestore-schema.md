@@ -23,7 +23,7 @@ Applied → AI_Deliberated → Underwriter_Approved → Funded → Closed
 | `Underwriter_Approved` | A human underwriter has approved it; awaiting on-chain minting. |
 | `Declined` | An underwriter declined it. The AI committee can only recommend a decline, it cannot set this status. Terminal state. |
 | `Funded` | The loan note has been minted on-chain; funds considered issued. |
-| `Closed` | Loan fully repaid or otherwise closed out. Terminal state. Not reachable yet, see KF-03 in Known_Faults.md. |
+| `Closed` | Loan fully repaid or otherwise closed out. Reached with \POST /applications/:id/close |
 
 ## 2. Roles
 
@@ -85,6 +85,10 @@ Applied → AI_Deliberated → Underwriter_Approved → Funded → Closed
 | `loanNoteId` | string | Set when minted. ref → `LoanNote` |
 | `lastMessageAt` | ISO 8601 string | Set when a message is sent. Missing if there are no messages |
 | `lastMessageRole` | string | `borrower` or `broker`, whoever sent the last message. `borrower` means the broker owes a reply |
+| `closedAt` | ISO 8601 string | Set when the loan is closed |
+| `closedBy` | string | ref → `User`. The underwriter who closed it |
+| `closeReason` | string | `repaid`, `refinanced` or `other` |
+| `closeNotes` | string \| null | Required when the reason is `other` |
 
 ### `ValuationResult`
 | Field | Type | Notes |
@@ -150,6 +154,7 @@ One grouped document per application (not one per agent) — holds all 4 agent o
 | `blockchainTxId` | string | The mint transaction hash |
 | `applicationKey` | string | keccak256 of the application id. The on-chain identifier, not the Firebase UID |
 | `contractAddress` | string | The LoanNote contract it was minted on |
+| `closedAt` | ISO 8601 string | Set when the loan is closed |
 | `sha256Hash` | string | Same as the AuditRecord |
 | `mintedBy` | string | ref → `User`. The underwriter who minted it |
 | `mintedAt` | timestamp | |

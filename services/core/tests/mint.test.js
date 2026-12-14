@@ -354,3 +354,87 @@ test('another borrower cannot check the loan, gets 403', async () => {
     const res = await verify(otherBorrower, id);
     assert.strictEqual(res.status, 403);
 });
+
+//====================================================
+// KF-03 tests: closing a funded loan
+//====================================================
+function closeLoan(user, applicationId, body) {
+    return request(app).post(`/applications/${applicationId}/close`).set(auth(user)).send(body);
+}
+
+test('underwriter closes a funded loan as repaid', async () => {
+    const id = await mintedApplication();
+    const res = await closeLoan(underwriter, id, { reason: 'repaid' });
+    assert.strictEqual(res.status, 200);
+    assert.strictEqual(res.body.status, 'Closed');
+    assert.strictEqual(await statusOf(id), 'Closed');
+
+    const saved = (await db.collection('applications').doc(id).get()).data();
+    assert.strictEqual(saved.closeReason, 'repaid');
+    assert.strictEqual(saved.closedBy, underwriter.uid);
+    assert.strictEqual(saved.closeNotes, null);
+    assert.ok(saved.closedAt);
+
+    const note = (await db.collection('loanNotes').doc(id).get()).data();
+    assert.strictEqual(note.status, 'Closed');
+});
+
+test('a closed loan still matches the blockchain', async () => {
+    const id = await mintedApplication();
+    await closeLoan(underwriter, id, { reason: 'repaid' });
+    const res = await verify(underwriter, id);
+    assert.strictEqual(res.status, 200);
+    assert.strictEqual(res.body.match, true);
+});
+
+test('closing with reason other saves the trimmed notes', async () => {
+    const id = await mintedApplication();
+    const res = await closeLoan(underwriter, id, { reason: 'other', notes: '  Sold the property  ' });
+    assert.strictEqual(res.status, 200);
+    const saved = (await db.collection('applications').doc(id).get()).data();
+    assert.strictEqual(saved.closeNotes, 'Sold the property');
+});
+
+test('closing a loan twice gets 409', async () => {
+    const id = await mintedApplication();
+    await closeLoan(underwriter, id, { reason: 'repaid' });
+    const res = await closeLoan(underwriter, id, { reason: 'repaid' });
+    assert.strictEqual(res.status, 409);
+});
+
+test('closing a loan that is not funded gets 409', async () => {
+    const id = await approvedApplication();
+    const res = await closeLoan(underwriter, id, { reason: 'repaid' });
+    assert.strictEqual(res.status, 409);
+    assert.strictEqual(await statusOf(id), 'Underwriter_Approved');
+});
+
+test('reason other without notes gets 400', async () => {
+    const id = await mintedApplication();
+    const res = await closeLoan(underwriter, id, { reason: 'other' });
+    assert.strictEqual(res.status, 400);
+    assert.strictEqual(await statusOf(id), 'Funded');
+});
+
+test('an unknown reason gets 400', async () => {
+    const id = await mintedApplication();
+    const res = await closeLoan(underwriter, id, { reason: 'bored' });
+    assert.strictEqual(res.status, 400);
+});
+
+test('a broker cannot close a loan, gets 403', async () => {
+    const id = await mintedApplication();
+    const res = await closeLoan(broker, id, { reason: 'repaid' });
+    assert.strictEqual(res.status, 403);
+});
+
+test('a borrower cannot close their own loan, gets 403', async () => {
+    const id = await mintedApplication();
+    const res = await closeLoan(borrower, id, { reason: 'repaid' });
+    assert.strictEqual(res.status, 403);
+});
+
+test('closing an application that does not exist gets 404', async () => {
+    const res = await closeLoan(underwriter, 'no_such_application', { reason: 'repaid' });
+    assert.strictEqual(res.status, 404);
+});

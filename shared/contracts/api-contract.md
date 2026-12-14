@@ -472,6 +472,22 @@ Access: the owner borrower, the assigned broker, or any underwriter.
 
 **Errors:** `401` no or bad token. `403` not allowed to see this application. `404` application not found, or not minted yet.
 
+### `POST /applications/:id/close`
+Closes a funded loan, the last step of the lifecycle. Underwriter only. The application and its loan note both move to `Closed`. The audit hash doesn't cover the status, so `audit/verify` still matches after closing.
+
+**Request**
+```json
+{ "reason": "repaid", "notes": "Paid off early" }
+```
+`reason` is `repaid`, `refinanced` or `other`. `notes` is optional, but required when the reason is `other`.
+
+**Response `200`**
+```json
+{ "applicationId": "app_456", "status": "Closed", "closeReason": "repaid", "closedAt": "2026-12-14T11:00:00.000Z" }
+```
+
+**Errors:** `400` bad reason, notes not text, or `other` without notes. `401` no or bad token. `403` caller is not an underwriter. `404` application not found. `409` the application isn't `Funded`, including one already closed.
+
 ### `GET /applications/:id/audit/verify`
 COR-07. Checks a minted loan against its blockchain hash. Core rebuilds the audit payload from what Firestore holds now, hashes it, and compares it with the AuditRecord saved at mint and the hash stored on the loan note on-chain.
 
