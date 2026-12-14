@@ -1,11 +1,86 @@
+/*==================================================================
+ * Global styles (index.css)
+ *
+ * The app's single stylesheet. It imports Tailwind CSS, defines the colour
+ * palette, font and type scale, then holds the custom utilities, the page
+ * level overrides and one class for every component and page, grouped by area.
+==================================================================*/
+
+/*------------------------------------------------------------------
+ * Tailwind import
+------------------------------------------------------------------*/
+
 @import "tailwindcss";
 
+
+/*------------------------------------------------------------------
+ * Defines a 'light' variant so utilities can be switched for light mode with
+ * the light: prefix (it applies under an element with the .light class).
+------------------------------------------------------------------*/
+
+
 @custom-variant light (&:where(.light, .light *));
+
+/*------------------------------------------------------------------
+ * Theme
+ * Defines the colour palette, the mono font family and the fluid type
+ * scale as Tailwind variables.
+------------------------------------------------------------------*/
+
+
+@theme {
+  --font-my-mono : 'my-mono', ui-monospace, monospace;
+
+  --color-mainBlue: #657E8D;
+  --color-mainBlueFaded: #657e8dbb;
+  --color-offBlack: #080808;
+  --color-accentGray: #454C51;
+  --color-fadedAccentGray: #141516;
+  --color-alternativeGray: #3b474e7d;
+  --color-fadedWhite: #eeeff082;
+  --color-lightestGray: #b2b7b9;
+  --color-salmon: #d6dcdf;
+
+  --text-fluid-h1: clamp(2.5rem, 1.4rem + 3.2vw, 3.7rem);       /* 63px */
+  --text-fluid-tagline: clamp(2.25rem, 1.2rem + 3.6vw, 3.94rem); /* 67px */
+  --text-fluid-display: clamp(1.75rem, 1.2rem + 1.7vw, 2.65rem); /* 45px */
+  --text-fluid-index: clamp(1.75rem, 1.2rem + 1.2vw, 2.35rem);   /* 40px */
+  --text-fluid-h2: clamp(1.35rem, 1.1rem + 0.7vw, 1.7rem);       /* 29px */
+  --text-fluid-agent: clamp(1.25rem, 1rem + 0.6vw, 1.59rem);     /* 27px */
+}
+
+
+/*------------------------------------------------------------------
+ * Font
+ * Loads the Roboto Mono variable font from /fonts as 'my-mono'.
+------------------------------------------------------------------*/
+
+@font-face {
+  font-family: 'my-mono';
+  src: url('/fonts/RobotoMono-VariableFont_wght.ttf') format('truetype');
+  font-display: swap;
+}
+
+/*------------------------------------------------------------------
+ * Root font size
+ * It scales smoothly with the window width and height so the whole interface
+ * (sized in rem) shrinks and grows together, and enables smooth scrolling.
+------------------------------------------------------------------*/
 
 html {
   font-size: clamp(0.625rem, min(0.55vw + 0.569rem, 1.9dvh), 1.1875rem);
   scroll-behavior: smooth;
 }
+
+
+/*==================================================================
+ * CUSTOM UTILITIES
+ * Reusable effects that can be applied like any Tailwind class. 
+==================================================================*/
+
+/*------------------------------------------------------------------
+ * Card shadows
+------------------------------------------------------------------*/
 
 @utility white-card-shadow {
   @apply shadow-[-0.03rem_0.06rem_0.3rem] shadow-fadedWhite hover:shadow-white;
@@ -16,6 +91,10 @@ html {
 @utility black-card-shadow {
   @apply shadow-[-0.03rem_0.06rem_0.3rem] shadow-offBlack hover:shadow-mainBlue;
 }
+
+/*------------------------------------------------------------------
+ * Text shadows
+------------------------------------------------------------------*/
 
 @utility my-blue-text-shadow {
   @apply text-shadow-[-0.06rem_0.06rem_0.18rem] text-shadow-mainBlueFaded;
@@ -30,6 +109,10 @@ html {
   @apply text-shadow-[-0.06rem_0.06rem_0.3rem] text-shadow-fadedWhite
 }
 
+/*------------------------------------------------------------------
+ * Drop shadows
+------------------------------------------------------------------*/
+
 @utility my-gray-drop-shadow {
   @apply drop-shadow-[-0.09rem_0.03rem_0.18rem] drop-shadow-accentGray hover:drop-shadow-[-0.18rem_0.06rem_0.35rem]
 }
@@ -39,6 +122,11 @@ html {
 @utility my-white-drop-shadow {
   @apply drop-shadow-[-0.09rem_0.03rem_0.18rem] drop-shadow-fadedWhite hover:drop-shadow-[-0.18rem_0.06rem_0.35rem]
 }
+
+/*------------------------------------------------------------------
+ * Inset shadows
+------------------------------------------------------------------*/
+
 @utility my-inset-shadow {
   @apply inset-shadow-sm inset-shadow-offBlack light:inset-shadow-[#222121]
 }
@@ -46,9 +134,37 @@ html {
   @apply inset-shadow-xs inset-shadow-offBlack light:inset-shadow-[#222121]
 }
 
+/*------------------------------------------------------------------
+ * Link effect
+ * Underlines a link on hover and shrinks it slightly when pressed.
+------------------------------------------------------------------*/
+
 @utility link-effect {
   @apply hover:underline active:scale-95
 }
+
+/*------------------------------------------------------------------
+ * Scroll animation
+ * Ties the landing page's floating rows to the scroll position, so they
+ * fade and grow in as they enter the screen and fade out as they leave.
+------------------------------------------------------------------*/
+
+.scrolling-row-absolute {
+  animation: appear linear backwards;
+  animation-timeline: view(), view();
+  animation-range: entry 150% cover 12%, exit 0% exit 100%;
+}
+.right-for-row-absolute {
+  animation: opac-animation linear backwards;
+  animation-timeline: view(), view();
+  animation-range: entry 150% cover 18%, exit 0% exit 100%;
+}
+
+/*------------------------------------------------------------------
+ * Print styles
+ * Removes shadows and fixes widths and spacing so exported pages print
+ * cleanly.
+------------------------------------------------------------------*/
 
 @media print {
   td, h1, h2 {
@@ -62,106 +178,402 @@ html {
   }
 }
 
-@keyframes appear {
-  from {
-    opacity: 0;
-    scale: 0.5
-  }
-  to {
-    opacity: 1;
-    scale: 1;
-  }
-}
-
-/* =============================== */
-/* SCROLL ANIMATION                */
-/* =============================== */
-
-.scrolling-row-absolute {
-  animation: appear linear backwards;
-  animation-timeline: view(), view();
-  animation-range: entry 150% cover 12%, exit 0% exit 100%;
-}
-
-.right-for-row-absolute {
-  animation: opac-animation linear backwards;
-  animation-timeline: view(), view();
-  animation-range: entry 150% cover 18%, exit 0% exit 100%;
-}
-
-@theme {
-  --font-my-mono : 'my-mono', ui-monospace, monospace;
-  --color-mainBlue: #657E8D;
-  --color-mainBlueFaded: #657e8dbb;
-  --color-offBlack: #080808;
-  --color-accentGray: #454C51;
-  --color-fadedAccentGray: #141516;
-  --color-alternativeGray: #3b474e7d;
-  --color-fadedWhite: #eeeff082;
-  --color-lightestGray: #b2b7b9;
-  --color-salmon: #d6dcdf;
-
-  /* Fluid type scale (min, preferred, max). Original px sizes in comments. */
-  --text-fluid-h1: clamp(2.5rem, 1.4rem + 3.2vw, 3.7rem);       /* 63px */
-  --text-fluid-tagline: clamp(2.25rem, 1.2rem + 3.6vw, 3.94rem); /* 67px */
-  --text-fluid-display: clamp(1.75rem, 1.2rem + 1.7vw, 2.65rem); /* 45px */
-  --text-fluid-index: clamp(1.75rem, 1.2rem + 1.2vw, 2.35rem);   /* 40px */
-  --text-fluid-h2: clamp(1.35rem, 1.1rem + 0.7vw, 1.7rem);       /* 29px */
-  --text-fluid-agent: clamp(1.25rem, 1rem + 0.6vw, 1.59rem);     /* 27px */
-}
-
-@font-face {
-  font-family: 'my-mono';
-  src: url('/fonts/RobotoMono-VariableFont_wght.ttf') format('truetype');
-  font-display: swap;
-}
+/*==================================================================
+ * COMPONENTS LAYER
+==================================================================*/
 
 @layer components {
+
+  /*================================================================
+   * PAGE BASE
+   * Default text colour, background and layout of the root element and
+   * the page's main area, for dark and light modes.
+  ================================================================*/
+
   :root {
     @apply text-white my-blue-text-shadow accent-white light:text-offBlack light:accent-offBlack;
   }
-
   body {
     @apply bg-offBlack light:bg-white min-h-dvh;
   }
-
   #root {
     @apply flex;
   }
-
   main {
     @apply pb-10 justify-center w-full min-w-0;
   }
-
   main:has(.landing-page-section-1),
   main:has(.login-floating-div) {
     @apply pb-0;
   }
 
+
+  /*================================================================
+   * HEADINGS
+   * Page titles and section titles, using the fluid type scale.
+  ================================================================*/
+
+  h1 {
+    @apply text-fluid-h1 mb-2 my-blue-text-shadow;
+  }
+  .data-h1 {
+    @apply text-fluid-h1 mb-4 pt-4 pb-1 -ml-1
+  }
+  h2 {
+    @apply text-fluid-h2 mb-2;
+  }
+
+
+  /*================================================================
+   * TABLES
+   * The data tables used on the pipeline, audit, dossier and export pages.
+   * Rules in this section depend on their order, so it is kept as written.
+  ================================================================*/
+
+  /*----------------------------------------------------------------
+   * Table and row basics
+   * The table itself and how a row looks when hovered or pressed.
+  ----------------------------------------------------------------*/
+
+  table {
+    @apply border-collapse w-full relative isolate overflow-hidden;
+  }
+  tr {
+    @apply grid
+  }
+  tr:not(.pipelineRow):hover td:not(.invisibleRow) {
+    @apply bg-mainBlueFaded light:bg-mainBlue text-white my-gray-text-shadow;
+  }
+  tr:active td:not(.invisibleRow) {
+    @apply bg-accentGray;
+  }
+
+  /*----------------------------------------------------------------
+   * Cells
+   * Look of the data cells and header cells, and their borders.
+  ----------------------------------------------------------------*/
+
+  td:not(.invisibleRow), th {
+    @apply relative border-fadedWhite border-t border-l pr-2 pl-2 pt-1.5 pb-1.5
+      bg-fadedAccentGray my-inset-shadow my-gray-text-shadow text-[1rem]
+        light:bg-salmon light:my-white-text-shadow;
+  }
+  td:not(.invisibleRow):last-of-type, th:last-of-type {
+    @apply border-r;
+  }
+  tr:last-of-type td, th {
+    @apply border-b;
+  }
+  th {
+    @apply border-white active:text-offBlack hover:text-white tracking-wide;
+  }
+
+  /*----------------------------------------------------------------
+   * Column highlight
+   * A faint vertical band over the whole column under the hovered cell.
+   * Order matters here: each later rule overrides the one before it.
+  ----------------------------------------------------------------*/
+
+  td:not(.no-highlight):hover::after {
+    @apply content-[''] absolute left-0 top-[-100vh] h-[200vh] w-full
+      bg-mainBlueFaded opacity-20 z-10 pointer-events-none;
+  }
+  .light td:hover::after {
+    @apply opacity-0
+  }
+  .light .pipelineRow td:hover::after {
+    @apply opacity-20
+  }
+
+  /*----------------------------------------------------------------
+   * Audit table header
+   * The sticky header row of the audit table, which stays above the
+   * column highlight.
+  ----------------------------------------------------------------*/
+
+  table:hover .audit-th th {
+    @apply bg-[#202427] light:bg-salmon
+  }
+  .audit-th th {
+    @apply relative z-20;
+  }
+  .audit-th th:hover::after {
+    @apply opacity-0
+  }
+
+  /*----------------------------------------------------------------
+   * Spacer rows
+   * Empty rows used as gaps between groups of rows. They match the page
+   * background and sit above the column highlight.
+  ----------------------------------------------------------------*/
+
+  td.invisibleRow {
+    @apply relative z-20 bg-offBlack light:bg-white;
+  }
+  .invisibleRow {
+    @apply h-2 bg-offBlack light:bg-white
+  }
+
+  /*----------------------------------------------------------------
+   * Pipeline rows
+   * The clickable application rows and their header row on the pipeline
+   * page, laid out as one narrow and five equal columns.
+  ----------------------------------------------------------------*/
+
+  .pipelineRow {
+    @apply grid grid-cols-[0.2fr_1fr_1fr_1fr_1fr_1fr] cursor-pointer
+      hover:text-teal-400 light:hover:text-blue-700;
+  }
+  .pipeline-head-row {
+    @apply grid grid-cols-[0.2fr_1fr_1fr_1fr_1fr_1fr];
+  }
+  .pipeline-head-row th {
+    @apply light:bg-lightestGray;
+  }
+  .pipelineRow:hover td {
+    @apply my-white-text-shadow bg-alternativeGray;
+  }
+  .pipelineRow td {
+    @apply flex items-center hover:py-3.5 font-my-mono justify-center
+      light:bg-lightestGray;
+  }
+
+  /*----------------------------------------------------------------
+   * Dossier rows
+   * Two-column label and value rows on the loan dossier page.
+  ----------------------------------------------------------------*/
+
+  .dossierRow {
+    @apply grid-cols-2
+  }
+
+
+  /*================================================================
+   * LIGHT AND DARK TOGGLE
+   * The floating button in the corner that switches between dark and light
+   * mode.
+  ================================================================*/
+
   .light-dark-toggle {
     @apply fixed bottom-1 right-1 z-50;
   }
-
   .light-dark-toggle-button {
-    @apply relative cursor-pointer pt-[0.3em] pb-[0.3em] bg-alternativeGray 
-      blue-card-shadow my-smaller-inset-shadow 
+    @apply relative cursor-pointer pt-[0.3em] pb-[0.3em] bg-alternativeGray
+      blue-card-shadow my-smaller-inset-shadow
       flex items-center justify-center px-3
   }
-
   .ldtb-image {
     @apply w-6 py-0.5 px-0
   }
-
   .light-dark-toggle-button:hover .ldtb-image {
     @apply invert
   }
 
-  .export-page {
-    @apply bg-white p-8 max-w-3xl mx-auto white-card-shadow light:black-card-shadow mt-10
+
+  /*================================================================
+   * SIDEBAR
+   * The fixed navigation panel on the left of every signed-in page: its
+   * brand header, navigation links, application shortcuts, account area
+   * and dividers.
+  ================================================================*/
+
+  /*----------------------------------------------------------------
+   * Panel
+   * The fixed column that holds everything else.
+  ----------------------------------------------------------------*/
+
+  .sidebar-background {
+    @apply h-full w-65 fixed left-0 bg-offBlack light:bg-white p-3 white-card-shadow light:black-card-shadow
+      flex flex-col
   }
-  /* =============================== */
-  /* Lifecycle                       */
-  /* =============================== */
+
+  /*----------------------------------------------------------------
+   * Brand header
+   * The logo and app name at the top of the sidebar.
+  ----------------------------------------------------------------*/
+
+  .sidebar-logo-title-div {
+    @apply grid grid-cols-[1fr_3fr] py-4.5 items-end link-effect w-full
+      white-card-shadow light:black-card-shadow pl-2;
+  }
+  .sidebar-logo {
+    @apply cursor-pointer invert light:invert-0 w-10 my-gray-drop-shadow justify-self-center;
+  }
+  .sidebar-title {
+    @apply cursor-pointer text-[1.41rem] my-blue-text-shadow -mb-1;
+  }
+
+  /*----------------------------------------------------------------
+   * Navigation links
+   * The buttons for each page. The first two .sidebar-link rules work
+   * together (the second adjusts the first), so they stay in this order.
+   * The active and disabled states below them must also stay after them.
+  ----------------------------------------------------------------*/
+
+  .sidebar-link {
+    @apply bg-alternativeGray my-inset-shadow hover:bg-mainBlueFaded
+      white-card-shadow  grid grid-cols-[1fr_3fr] items-center
+      light:my-white-text-shadow light:black-card-shadow light:bg-lightestGray
+  }
+  .sidebar-link {
+    @apply hover:bg-alternativeGray py-2.5 w-full items-center p-5 cursor-pointer my-inset-shadow
+  }
+  .sidebar-link:hover .navitem-label {
+    @apply underline
+  }
+  .sidebar-link-icon {
+    @apply w-7 invert my-gray-drop-shadow light:invert-0 light:my-white-drop-shadow
+  }
+  .sidebar-link-active {
+    @apply bg-accentGray hover:bg-accentGray light:bg-mainBlue light:hover:bg-mainBlue
+  }
+  .sidebar-link-active .sidebar-link-icon {
+    @apply invert light:my-gray-drop-shadow
+  }
+  .sidebar-link-active .navitem-label,
+  .sidebar-link-active .application-signal {
+    @apply text-white  light:my-gray-text-shadow
+  }
+  .sidebar-link-active .navitem-label {
+    @apply underline text-white  light:my-gray-text-shadow
+  }
+  .sidebar-link-disabled {
+    @apply opacity-40 cursor-not-allowed
+    hover:bg-alternativeGray hover:no-underline hover:text-white active:scale-100;
+  }
+
+  /*----------------------------------------------------------------
+   * Label and application shortcut
+   * The small line of text under a link label, such as the current
+   * application id. The application signal is also used on the pipeline
+   * and message pages.
+  ----------------------------------------------------------------*/
+
+  .sidebar-label-icon-div {
+    @apply grid grid-cols-1
+  }
+  .application-signal {
+    @apply text-fadedWhite hover:no-underline text-[0.88rem] light:text-offBlack light:my-blue-drop-shadow
+  }
+
+  /*----------------------------------------------------------------
+   * Alternative link
+   * The "choose or switch application" shortcut: a thin accent bar on the
+   * left with the text beside it.
+  ----------------------------------------------------------------*/
+
+  .alternative-link-div {
+    @apply grid grid-cols-[1fr_50fr] mt-4 mb-3
+  }
+  .alternative-paragraph-point {
+    @apply bg-alternativeGray h-full my-smaller-inset-shadow
+      shadow-[-0.02rem_0.02rem_0.18rem_0rem] shadow-fadedWhite light:shadow-offBlack
+  }
+  .alternative-link-div:hover .alternative-paragraph-point {
+    @apply shadow-white light:shadow-offBlack
+  }
+  .alternative-link-text-div {
+    @apply pl-3 my-inset-shadow inset-shadow-offBlack
+  }
+  .alternative-link-div .description {
+    @apply text-[0.94rem]
+  }
+  .alternative-link-div:hover .description {
+    @apply text-white light:text-offBlack
+  }
+
+  /*----------------------------------------------------------------
+   * Account area
+   * The picture and account name pushed to the bottom of the sidebar.
+  ----------------------------------------------------------------*/
+
+  .sidebar-image-div {
+    @apply flex justify-center mt-auto
+  }
+  .sidebar-image {
+    @apply size-22 object-cover my-gray-drop-shadow invert light:invert-0 mt-2
+  }
+  .sidebar-account-name {
+    @apply text-center mt-2 mb-auto my-blue-text-shadow
+  }
+
+  /*----------------------------------------------------------------
+   * Dividers and arrow
+   * Lines between groups of links and the arrow between steps.
+  ----------------------------------------------------------------*/
+
+  .sidebar-diving-line {
+    @apply text-offBlack my-4 border-2
+  }
+  .subtle-diving-line {
+    @apply text-alternativeGray border-0 my-2
+  }
+  .sidebar-arrow-div {
+    @apply flex justify-center py-1
+  }
+  .sidebar-arrow {
+    @apply rotate-90 w-4
+  }
+
+
+  /*================================================================
+   * BUTTONS
+   * The main call-to-action buttons used on every page. The progress
+   * button is the first button style with its padding adjusted, so it must
+   * stay after it.
+  ================================================================*/
+
+  .action-button-login,
+  .progressButton {
+    @apply bg-mainBlue cursor-pointer active:bg-accentGray
+      py-2 px-6 text-center white-card-shadow light:black-card-shadow
+      my-black-text-shadow hover:text-shadow-fadedWhite
+      light:text-white light:my-black-text-shadow;
+  }
+  .action-button-signup {
+    @apply bg-accentGray cursor-pointer active:bg-mainBlue
+      py-2 px-6 text-center blue-card-shadow hover:shadow-mainBlue
+      my-black-text-shadow hover:text-shadow-mainBlue
+      light:text-white light:my-black-text-shadow light:black-card-shadow;
+  }
+  .progressButton {
+    @apply pr-4 pl-4 pt-1.5 pb-1.5 light:text-white light:my-black-text-shadow;
+  }
+
+
+  /*================================================================
+   * FOOTER
+   * The blue bar at the bottom of the landing page with the credits and
+   * the GitHub link.
+  ================================================================*/
+
+  footer {
+    @apply bg-mainBlue pb-2
+  }
+  .footer-header {
+    @apply text-fluid-display my-gray-text-shadow cursor-default text-center
+  }
+  .footer-credits-div {
+    @apply flex flex-wrap justify-center gap-x-10 gap-y-2
+  }
+  .credits-pair {
+    @apply flex justify-center gap-2 my-gray-text-shadow
+  }
+  .credit-a {
+    @apply italic
+  }
+  .credit-b {
+    @apply font-semibold link-effect
+  }
+  .github-logo {
+    @apply w-15 mt-3 my-gray-drop-shadow active:scale-95
+  }
+
+
+  /*================================================================
+   * LIFECYCLE
+   * The row of loan stages with arrows between them.
+  ================================================================*/
 
   .lifecycle-list-div {
     @apply flex items-center w-fit max-w-full p-3
@@ -173,42 +585,22 @@ html {
     @apply opacity-50 font-medium
   }
 
-  /* =============================== */
-  /* FOOTER                          */
-  /* =============================== */
 
-  footer {
-    @apply bg-mainBlue pb-2 
+  /*================================================================
+   * EXPORT PAGE
+   * The white printable sheet used by the export summary.
+  ================================================================*/
+
+  .export-page {
+    @apply bg-white p-8 max-w-3xl mx-auto white-card-shadow light:black-card-shadow mt-10
   }
 
-  .footer-header {
-    @apply text-fluid-display my-gray-text-shadow cursor-default text-center
-      
-  }
 
-  .footer-credits-div {
-    @apply flex flex-wrap justify-center gap-x-10 gap-y-2
-  }
-
-  .credits-pair {
-    @apply flex justify-center gap-2 my-gray-text-shadow
-  }
-
-  .credit-a {
-    @apply italic
-  }
-
-  .credit-b {
-    @apply font-semibold link-effect
-  }
-
-  .github-logo {
-    @apply w-15 mt-3 my-gray-drop-shadow active:scale-95
-  }
-
-  /* =============================== */
-  /* GIFS                            */
-  /* =============================== */
+  /*================================================================
+   * GIF FRAMES
+   * Frames that hold the animated GIFs on the landing, login, signup and
+   * agent pages.
+  ================================================================*/
 
   .about-right-gif,
   .agent-gif-1,
@@ -220,56 +612,69 @@ html {
     @apply relative overflow-hidden h-full cursor-crosshair
       white-card-shadow light:black-card-shadow;
   }
-
+  .features-left-gif {
+    @apply relative overflow-hidden h-full cursor-crosshair
+      white-card-shadow light:black-card-shadow;
+  }
   .about-right-gif,
   .features-left-gif,
   .login-gif,
   .signup-gif {
     @apply min-h-dvh lg:min-h-0;
   }
-
   .audit-console-frame {
     @apply relative w-full h-full overflow-hidden bg-black
       white-card-shadow light:black-card-shadow cursor-crosshair;
   }
-
   .audit-console-gif {
     @apply absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2
       max-w-none pointer-events-none;
   }
 
-  /* =============================== */
-  /* LANDING PAGE                    */
-  /* =============================== */
+
+  /*================================================================
+   * LANDING PAGE
+   * Everything on the public landing page, top to bottom: the hero
+   * section, the scrolling navigation rows, the tagline banner, the
+   * about and feature sections and the agent carousel. A few classes
+   * here are shared with the login and signup pages.
+  ================================================================*/
+
+  /*----------------------------------------------------------------
+   * Hero section
+   * The first screen: a full-height section with an animated background
+   * (outer space in dark mode, a distant city in light mode).
+  ----------------------------------------------------------------*/
 
   .landing-page-section-1 {
     @apply relative isolate flex flex-col items-start justify-end min-h-dvh p-2 pb-18;
   }
-
   .landing-page-section-1::before {
     @apply content-[''] absolute inset-0 -z-10
       bg-[url('/gifs/outerspace.gif')] bg-no-repeat bg-cover bg-bottom
       light:bg-[url('/gifs/distant-city.gif')];
   }
-
   .light .landing-page-section-1::before {
     @apply bg-[url('/gifs/distant-city.gif')];
   }
 
+  /*----------------------------------------------------------------
+   * Hero transition
+   * The section below the hero, which mirrors the hero background upside
+   * down and fades into the page colour.
+  ----------------------------------------------------------------*/
+
   .section-1-transition {
     @apply relative isolate overflow-hidden p-5 sm:p-10 h-full;
   }
-
   .section-1-transition::before {
     @apply content-[''] absolute inset-x-0 top-0 h-dvh -z-20
       bg-[url('/gifs/outerspace.gif')] bg-no-repeat bg-cover bg-bottom;
       transform: scaleY(-1);
   }
-
   .light .section-1-transition::before {
     @apply bg-[url('/gifs/distant-city.gif')];
   }
-
   .section-1-transition::after {
     @apply content-[''] absolute inset-0 -z-10;
     background-image: linear-gradient(to bottom, transparent, #080808);
@@ -278,39 +683,41 @@ html {
     background-image: linear-gradient(to bottom, transparent, white);
   }
 
+  /*----------------------------------------------------------------
+   * Scrolling rows
+   * The sticky navigation rows that stay on screen while the page
+   * scrolls. 
+  ----------------------------------------------------------------*/
+
   .scrolling-path {
     @apply flex flex-col justify-center flex-1 self-stretch pb-3 mt-18;
   }
-
   .long-scrolling-path {
     @apply h-auto lg:h-[200vh];
   }
-
-
-
   .scrolling-row-sticky {
     @apply sticky top-2 flex items-end justify-center mt-18;
   }
-
-
-
   .scrolling-row-absolute {
     @apply sticky top-2 z-20 mx-2 -mt-18;
   }
-
   .middle-for-row-absolute {
     @apply flex items-stretch gap-3 justify-center h-16;
   }
-
   .right-for-row-absolute {
     @apply absolute right-0 top-0 h-16 flex flex-row items-center gap-5 pl-6 pr-3.5
       white-card-shadow bg-offBlack light:black-card-shadow light:bg-white;
   }
 
+  /*----------------------------------------------------------------
+   * Navigation bar and brand
+   * The logo, title and links in the landing page's top row, plus the
+   * panels they sit in.
+  ----------------------------------------------------------------*/
+
   .navbar-item {
     @apply my-blue-text-shadow hover:text-shadow-fadedWhite link-effect
   }
-
   .logo-title-div,
   .navbar,
   .navbar-2-items,
@@ -318,145 +725,136 @@ html {
     @apply items-center bg-offBlack white-card-shadow text-center
       light:bg-white light:black-card-shadow;
   }
-
   .logo-title-div {
     @apply flex px-7
   }
-
   .navbar {
     @apply grid grid-cols-3 gap-4 px-7;
   }
-
   .navbar-2-items {
     @apply grid grid-cols-2
-  } 
-
+  }
   .action-button-div {
     @apply grid grid-cols-2 gap-3 cursor-auto px-4;
   }
-
   .logo {
     @apply size-10 mr-2 bg-mainBlue
       mask-[url('/icons/house-logo.svg')] mask-no-repeat mask-contain mask-center cursor-crosshair;
   }
-
   .logo-shadow {
     @apply mr-2 my-gray-drop-shadow ;
   }
-
   .title {
     @apply pr-1 my-blue-text-shadow hover:underline;
   }
 
-  .action-button-login,
-  .progressButton {
-    @apply bg-mainBlue cursor-pointer active:bg-accentGray
-      py-2 px-6 text-center white-card-shadow light:black-card-shadow
-      my-black-text-shadow hover:text-shadow-fadedWhite
-      light:text-white light:my-black-text-shadow;
-  }
-
-  .action-button-signup {
-    @apply bg-accentGray cursor-pointer active:bg-mainBlue
-      py-2 px-6 text-center blue-card-shadow hover:shadow-mainBlue
-      my-black-text-shadow hover:text-shadow-mainBlue
-      light:text-white light:my-black-text-shadow light:black-card-shadow;
-  }
+  /*----------------------------------------------------------------
+   * Tagline banner
+   * The big headline panel. On hover the first words slide up and are
+   * replaced by the keyword, and a scrolling marquee runs along the top.
+  ----------------------------------------------------------------*/
 
   .tagline-div {
     @apply grid grid-cols-1 bg-offBlack white-card-shadow overflow-hidden
       w-full max-w-275 min-w-0
       light:bg-white light:black-card-shadow;
   }
-
   .tagline-marquee {
     @apply w-full min-w-0 overflow-hidden -mt-3.5;
   }
-
   .tagline-marquee marquee {
     @apply w-full text-[0.94rem] text-fadedWhite
       my-blue-text-shadow light:text-black bg-offBlack light:bg-white;
   }
-
   .tagline-main {
     @apply text-fluid-tagline ml-3.5 -mb-3 my-blue-text-shadow
       transition-transform duration-300 ease-out;
   }
-
   .tagline-keyword {
     @apply inline-block transition-transform duration-300 ease-out
       text-fluid-tagline mr-3.5 text-mainBlue my-blue-text-shadow;
   }
-
   .tagline-swap {
     @apply relative overflow-hidden mb-3;
   }
-
   .tagline-swap-out {
     @apply transition-transform duration-300 ease-out;
   }
-
   .tagline-swap-in {
     @apply absolute inset-x-0 top-0 whitespace-nowrap text-center
       translate-y-full transition-transform duration-300 ease-out;
   }
-
   .tagline-div:hover .tagline-swap-out{
     @apply -translate-y-full;
   }
-
   .tagline-div:hover .tagline-swap-in{
     @apply translate-y-0;
   }
-
   .tagline-features {
     @apply text-fluid-display ml-3.5 cursor-text my-blue-text-shadow;
   }
 
+  /*----------------------------------------------------------------
+   * Description text
+   * The small body text used on cards and panels, and the row that holds
+   * it next to the action buttons.
+  ----------------------------------------------------------------*/
+
   .description-action-button-div {
     @apply flex flex-wrap gap-3
   }
-
   .description {
     @apply text-[1.06rem] text-fadedWhite my-black-text-shadow light:my-blue-text-shadow text-left light:text-offBlack;
   }
-
   .tagline-div:hover .tagline-marquee marquee,
   .feature-card:hover .description,
   .agent-card:hover .description {
     @apply text-white light:text-offBlack
   }
 
-  /* Two columns and a full-viewport sticky layout on large screens;
-     stacked, natural-height sections below that. */
+  /*----------------------------------------------------------------
+   * Section layout
+   * The about, features and login sections share one layout.
+   * The login rule that follows adjusts the shared one, so it stays after.
+  ----------------------------------------------------------------*/
+
   .landing-page-about-section,
   .landing-page-features-section,
   .login-floating-div {
     @apply grid grid-cols-1 gap-6 px-2 pt-21 pb-3 mb-20
       lg:sticky lg:top-0 lg:grid-cols-2 lg:h-dvh
   }
-
   .login-floating-div {
     @apply pt-5
   }
+
+  /*----------------------------------------------------------------
+   * About section
+   * The left panel of the about section: a centred block of text with a
+   * list of points.
+  ----------------------------------------------------------------*/
 
   .about-left {
     @apply h-full flex flex-col items-center justify-center p-5 sm:p-10
     white-card-shadow light:black-card-shadow;
   }
-
   .about-left:hover .description {
     @apply text-white light:text-offBlack
   }
-
   .point-description-div {
     @apply my-3 flex
   }
-
   .paragraph-point {
     @apply bg-fadedWhite light:bg-mainBlue pr-2 h-full mr-3
       shadow-[-0.06rem_0.06rem_0.25rem] shadow-mainBlue
   }
+
+  /*----------------------------------------------------------------
+   * Content panels
+   * The panels on the right and left of the landing, features and login
+   * sections. They fade in when they appear. The agent card is also styled
+   * further down, which must stay after this rule.
+  ----------------------------------------------------------------*/
 
   .about-right,
   .features-right,
@@ -470,6 +868,11 @@ html {
     animation-timing-function: ease-out;
   }
 
+  /*----------------------------------------------------------------
+   * Feature cards
+   * The feature cards on the landing page.
+  ----------------------------------------------------------------*/
+
   .feature-card,
   .input-signup,
   .input-login {
@@ -477,94 +880,53 @@ html {
       my-inset-shadow hover:bg-mainBlueFaded
       white-card-shadow light:black-card-shadow
   }
-
   .feature-card .description,
   .feature-heading .description {
     @apply light:my-white-text-shadow
   }
-
-  .sidebar-link {
-    @apply bg-alternativeGray my-inset-shadow hover:bg-mainBlueFaded
-      white-card-shadow  grid grid-cols-[1fr_3fr] items-center 
-      light:my-white-text-shadow light:black-card-shadow light:bg-lightestGray
-  }
-
-  .alternative-link-div {
-    @apply grid grid-cols-[1fr_50fr] mt-4 mb-3
-  }
-
-  .alternative-paragraph-point {
-    @apply bg-alternativeGray h-full my-smaller-inset-shadow
-      shadow-[-0.02rem_0.02rem_0.18rem_0rem] shadow-fadedWhite light:shadow-offBlack 
-  } 
-
-  .alternative-link-div:hover .alternative-paragraph-point {
-    @apply shadow-white light:shadow-offBlack
-  }
-
-  .alternative-link-text-div {
-    @apply pl-3 my-inset-shadow inset-shadow-offBlack
-  }
-
-  .alternative-link-div .description {
-    @apply text-[0.94rem]
-  }
-
-  .alternative-link-div:hover .description {
-    @apply text-white light:text-offBlack
-  }
-
-  .sidebar-label-icon-div {
-    @apply grid grid-cols-1
-  }
-
-  .application-signal {
-    @apply text-fadedWhite hover:no-underline text-[0.88rem] light:text-offBlack light:my-blue-drop-shadow
-  }
-
   .feature-index {
-    @apply text-fluid-index font-bold bg-accentGray p-2 light:text-white 
+    @apply text-fluid-index font-bold bg-accentGray p-2 light:text-white
       my-black-text-shadow my-inset-shadow
       white-card-shadow light:black-card-shadow
   }
 
-  .features-left-gif {
-    @apply relative overflow-hidden h-full cursor-crosshair
-      white-card-shadow light:black-card-shadow;
-  }
+  /*----------------------------------------------------------------
+   * Agent carousel
+   * The sliding row of agent cards at the bottom of the landing page.
+  ----------------------------------------------------------------*/
 
-  .landing-page-agents-section {  
+  .landing-page-agents-section {
     @apply sticky top-0 h-dvh pt-21 px-2 pb-3 mb-20 w-full overflow-hidden
   }
-
   .agent-carousel {
     @apply flex h-full gap-6 transition-transform duration-500 ease-out
   }
-
   .carousel-button-div {
     @apply absolute inset-0 flex items-center justify-between p-10 pointer-events-none m-[clamp(1rem,8vw,10rem)]
   }
-
   .carousel-button {
-    @apply pointer-events-auto 
+    @apply pointer-events-auto
       hover:bg-alternativeGray cursor-pointer px-2 py-18
       white-card-shadow light:black-card-shadow
       active:bg-accentGray active:px-1.5 active:py-17.5
       light:bg-fadedWhite light:hover:bg-mainBlueFaded
   }
-
   .landing-page-agents-section::-webkit-scrollbar {
     display: none;
   }
 
+  /*----------------------------------------------------------------
+   * Agent cards
+   * One card per agent: centred, fixed width and a heading made of a
+   * muted prefix and a bold name.
+  ----------------------------------------------------------------*/
+
   .agent-card {
     @apply items-center flex-[0_0_min(40rem,85vw)]
   }
-
   .div-black-background {
     @apply h-full bg-black row-span-5
   }
-
   .agent-heading-before {
     @apply font-bold text-fluid-agent text-accentGray pr-3.5 my-gray-text-shadow light:my-blue-text-shadow
   }
@@ -572,215 +934,20 @@ html {
     @apply font-bold text-fluid-agent my-blue-text-shadow
   }
   .agent-heading-div {
-    @apply flex justify-center 
+    @apply flex justify-center
   }
 
-  /* =============================== */
-  /* HEADINGS                        */
-  /* =============================== */
 
-  h1 {
-    @apply text-fluid-h1 mb-2 my-blue-text-shadow;
-  }
-  .data-h1 {
-    @apply text-fluid-h1 mb-4 pt-4 pb-1 -ml-1
-  }
+  /*================================================================
+   * FORMS, RADIOS AND CHECKBOXES
+   * The login and signup input rows, text fields, the text area, the
+   * radio buttons and the checkbox. 
+  ================================================================*/
 
-  h2 {
-    @apply text-fluid-h2 mb-2;
-  }
-
-  /* =============================== */
-  /* TABLES                          */
-  /* =============================== */
-
-  table {
-    @apply border-collapse w-full relative isolate overflow-hidden;
-  }
-
-  table:hover .audit-th th {
-    @apply bg-[#202427] light:bg-salmon
-  }
-
-  tr {
-    @apply grid
-  }
-  tr:not(.pipelineRow):hover td:not(.invisibleRow) {
-    @apply bg-mainBlueFaded light:bg-mainBlue text-white my-gray-text-shadow;
-  }
-  tr:active td:not(.invisibleRow) {
-    @apply bg-accentGray;
-  }
-
-  td:not(.invisibleRow), th {
-    @apply relative border-fadedWhite border-t border-l pr-2 pl-2 pt-1.5 pb-1.5 
-      bg-fadedAccentGray my-inset-shadow my-gray-text-shadow text-[1rem] 
-        light:bg-salmon light:my-white-text-shadow;
-  }
-
-  td:not(.invisibleRow):last-of-type, th:last-of-type {
-    @apply border-r;
-  }
-
-  /* Column highlight: sized to the viewport instead of a fixed 10000px */
-  td:not(.no-highlight):hover::after {
-    @apply content-[''] absolute left-0 top-[-100vh] h-[200vh] w-full
-      bg-mainBlueFaded opacity-20 z-10 pointer-events-none;
-  }
-
-  .light td:hover::after {
-    @apply opacity-0
-  }
-
-  .light .pipelineRow td:hover::after {
-    @apply opacity-20
-  }
-
-  .audit-th th {
-    @apply relative z-20;
-  }
-
-  .audit-th th:hover::after {
-    @apply opacity-0
-  }
-
-  tr:last-of-type td, th {
-    @apply border-b;
-  }
-
-  td.invisibleRow {
-    @apply relative z-20 bg-offBlack light:bg-white;
-  }
-
-  th {
-    @apply border-white active:text-offBlack hover:text-white tracking-wide;
-  }
-
-  .invisibleRow {
-    @apply h-2 bg-offBlack light:bg-white
-  }
-
-  .pipelineRow {
-    @apply grid grid-cols-[0.2fr_1fr_1fr_1fr_1fr_1fr] cursor-pointer
-      hover:text-teal-400 light:hover:text-blue-700;
-  }
-
-  .pipeline-head-row {
-    @apply grid grid-cols-[0.2fr_1fr_1fr_1fr_1fr_1fr];
-  }
-
-  .pipeline-head-row th {
-    @apply light:bg-lightestGray;
-  }
-
-  .pipelineRow:hover td {
-    @apply my-white-text-shadow bg-alternativeGray;
-  }
-
-  .pipelineRow td {
-    @apply flex items-center hover:py-3.5 font-my-mono justify-center
-      light:bg-lightestGray;
-  }
-
-  .dossierRow {
-    @apply grid-cols-2
-  }
-
-  /* =============================== */
-  /* SIDEBAR                         */
-  /* =============================== */
-
-  .sidebar-logo-title-div {
-    @apply grid grid-cols-[1fr_3fr] py-4.5 items-end link-effect w-full
-      white-card-shadow light:black-card-shadow pl-2;
-  }
-
-  .sidebar-logo {
-    @apply cursor-pointer invert light:invert-0 w-10 my-gray-drop-shadow justify-self-center;
-  }
-
-  .sidebar-title {
-    @apply cursor-pointer text-[1.41rem] my-blue-text-shadow -mb-1;
-  }
-
-  .sidebar-link {
-    @apply hover:bg-alternativeGray py-2.5 w-full items-center p-5 cursor-pointer my-inset-shadow
-  }
-
-  .sidebar-link:hover .navitem-label {
-    @apply underline
-  }
-
-  .sidebar-link-icon {
-    @apply w-7 invert my-gray-drop-shadow light:invert-0 light:my-white-drop-shadow
-  }
-
-  .sidebar-link-active {
-    @apply bg-accentGray hover:bg-accentGray light:bg-mainBlue light:hover:bg-mainBlue
-  }
-
-  .sidebar-link-active .sidebar-link-icon {
-    @apply invert light:my-gray-drop-shadow
-  }
-
-  .sidebar-link-active .navitem-label,
-  .sidebar-link-active .application-signal {
-    @apply text-white  light:my-gray-text-shadow
-  }
-
-  .sidebar-link-active .navitem-label {
-    @apply underline text-white  light:my-gray-text-shadow
-  }
-
-  .sidebar-link-disabled {
-    @apply opacity-40 cursor-not-allowed
-    hover:bg-alternativeGray hover:no-underline hover:text-white active:scale-100;
-  }
-
-  .sidebar-background {
-    @apply h-full w-65 fixed left-0 bg-offBlack light:bg-white p-3 white-card-shadow light:black-card-shadow
-      flex flex-col
-  }
-
-  .sidebar-image-div {
-    @apply flex justify-center mt-auto
-  }
-
-  .sidebar-image {
-    @apply size-22 object-cover my-gray-drop-shadow invert light:invert-0 mt-2
-  }
-
-  .sidebar-account-name {
-    @apply text-center mt-2 mb-auto my-blue-text-shadow
-  }
-
-  .sidebar-diving-line {
-    @apply text-offBlack my-4 border-2
-  }
-
-  .subtle-diving-line {
-    @apply text-alternativeGray border-0 my-2
-  }
-
-  .sidebar-arrow-div {
-    @apply flex justify-center py-1
-  }
-
-  .sidebar-arrow {
-    @apply rotate-90 w-4
-  }
-
-  /* =============================== */
-  /* BUTTONS                         */
-  /* =============================== */
-
-  .progressButton {
-    @apply pr-4 pl-4 pt-1.5 pb-1.5 light:text-white light:my-black-text-shadow;
-  }
-
-  /* =============================== */
-  /* FORMS                           */
-  /* =============================== */
+  /*----------------------------------------------------------------
+   * Input rows
+   * A labelled field: icon, label and text box on one row.
+  ----------------------------------------------------------------*/
 
   .input-login {
     @apply grid grid-cols-[auto_6rem_1fr] items-center gap-3 py-4;
@@ -788,15 +955,12 @@ html {
   .input-signup {
     @apply grid grid-cols-[auto_6rem_1fr] items-center gap-3 py-4;
   }
-
   .input_image {
     @apply size-6 invert light:invert-0 my-gray-drop-shadow mr-2;
   }
-
   .input_text {
     @apply min-w-0 pl-2 pr-3 py-1 cursor-text my-gray-text-shadow;
   }
-
   .input_text:-webkit-autofill,
   .input_text:-webkit-autofill:hover,
   .input_text:-webkit-autofill:focus,
@@ -805,25 +969,31 @@ html {
     caret-color: white;
     transition: background-color 600000s 0s, color 600000s 0s;
   }
-
   .input_label {
     @apply pl-1 cursor-text py-1
   }
-
   .login_signup_switch {
     @apply flex gap-2.5 justify-center white-card-shadow light:black-card-shadow
   }
+
+  /*----------------------------------------------------------------
+   * Text area
+   * The multi-line box used when writing a message.
+  ----------------------------------------------------------------*/
 
   textarea {
     @apply bg-alternativeGray p-3 w-full
       blue-card-shadow my-inset-shadow
   }
-  /* =============================== */
-  /* RADIO                           */
-  /* =============================== */
+
+  /*----------------------------------------------------------------
+   * Radio buttons
+   * Radio inputs are hidden and their label text is styled as a button.
+   * The selected style also applies to the light and dark toggle.
+  ----------------------------------------------------------------*/
 
   .radio {
-    @apply hidden 
+    @apply hidden
   }
   .radio_text {
     @apply relative cursor-pointer py-[0.5em] px-[1em] bg-alternativeGray my-inset-shadow
@@ -831,31 +1001,35 @@ html {
   .radio-div {
     @apply grid grid-cols-2 mt-4 white-card-shadow light:black-card-shadow
   }
-
   input[type="radio"]:checked + .radio_text,
   input[type="radio"]:checked + .light-dark-toggle-button {
     @apply border-y-accentGray  bg-mainBlueFaded text-shadow-fadedWhite light:bg-mainBlue light:text-white
   }
-
   input[type="radio"]:checked + .light-dark-toggle-button .ldtb-image {
     @apply invert
   }
 
+  /*----------------------------------------------------------------
+   * Checkbox
+   * The confirmation checkbox on the decision page.
+  ----------------------------------------------------------------*/
+
   .checkbox-div {
-    @apply my-4 
+    @apply my-4
   }
   .checkbox-label {
     @apply pl-2
   }
 
-  /* =============================== */
-  /* DATA                            */
-  /* =============================== */
+
+  /*================================================================
+   * PROGRESS BAR
+   * The completion bar on the loan dossier page.
+  ================================================================*/
 
   .progress-bar-div {
     @apply white-card-shadow light:black-card-shadow py-3 px-2 mb-5
   }
-
   progress {
     @apply w-full h-5 overflow-hidden appearance-none border-none bg-accentGray text-mainBlueFaded
       [&::-webkit-progress-bar]:bg-accentGray
@@ -863,9 +1037,18 @@ html {
       [&::-moz-progress-bar]:bg-mainBlueFaded;
   }
 
-  /* =============================== */
-  /* PIPELINE                        */
-  /* =============================== */
+
+  /*================================================================
+   * PAGE ENTRANCE AND FADE-INS
+   * How signed-in pages and their elements appear: the page slides in and
+   * each kind of element fades in at its own pace. These come last so
+   * their animation settings are not overridden by the rules above.
+  ================================================================*/
+
+  /*----------------------------------------------------------------
+   * Data page entrance
+   * Slides the page in when it opens.
+  ----------------------------------------------------------------*/
 
   .data-page {
     @apply w-full pr-18 pl-80;
@@ -874,24 +1057,27 @@ html {
     animation-timing-function: ease-in-out;
   }
 
+  /*----------------------------------------------------------------
+   * Fade-in animations
+   * Gives headings, tables, text, inputs, buttons, labels, images and
+   * table cells a staggered fade-in using the opac-animation keyframes.
+  ----------------------------------------------------------------*/
+
   .data-h1, h1 {
     animation-duration: 1.5s;
     animation-name: opac-animation;
     animation-timing-function: ease-in-out;
   }
-
   table, opac-animation, h2, .description, p, input, button, .radio-div, .alternative-paragraph-point {
     animation-duration: 0.9s;
     animation-name: opac-animation;
     animation-timing-function: ease-out;
   }
-
   label, .sidebar-image, .logo, img, .input_image {
     animation-duration: 0.7s;
     animation-name: opac-animation;
     animation-timing-function: ease-out;
   }
-
   td, textarea {
     animation-duration: 1.1s;
     animation-name: opac-animation;
@@ -901,6 +1087,27 @@ html {
 }
 
 
+/*==================================================================
+ * KEYFRAMES
+==================================================================*/
+
+/*------------------------------------------------------------------
+ * Appear animation
+------------------------------------------------------------------*/
+@keyframes appear {
+  from {
+    opacity: 0;
+    scale: 0.5
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+/*------------------------------------------------------------------
+ * Show animation
+------------------------------------------------------------------*/
 @keyframes show {
   0% {
     opacity: 0%;
@@ -912,6 +1119,9 @@ html {
   }
 }
 
+/*------------------------------------------------------------------
+ * Fade-in animation
+------------------------------------------------------------------*/
 @keyframes opac-animation {
   0% {
     opacity: 0%;
