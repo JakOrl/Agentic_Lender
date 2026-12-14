@@ -1,7 +1,22 @@
+//==================================================================
+// AgentCarousel (landing page component)
+// The sliding carousel on the landing page that introduces the four AI agents:
+// Affordability, Valuation, Market & Macro Researcher and Underwriting
+// Strategist. Each card pairs an animated portrait (drawn by CanvasFrame)
+// with the agent's name and a plain-English description. Previous and next
+// buttons slide between the cards, wrapping round at either end.
+//==================================================================
+
 
 import { useState } from "react";
 import { ChevronLeft, ChevronRight } from "react-feather";
 import CanvasFrame from "./canvasFrame";
+
+//==================================================================
+// The content for the four carousel cards: heading, description, the
+// animation frame folder and count, and the styling that crops and
+// positions each agent's portrait
+//==================================================================
 
 const AGENT_CARDS = [
     {
@@ -42,14 +57,22 @@ const AGENT_CARDS = [
     },
 ];
 
+
 const IMG_BASE =
     "absolute -translate-x-1/2 -translate-y-1/2 max-w-none";
+
+//==================================================================
+// Renders the carousel. Keeps track of which card is showing and slides
+// the whole row sideways so that card sits in the middle. Takes no props.
+//==================================================================
 
 export default function AgentCarousel() {
     const [current, setCurrent] = useState(0);
 
+
     const prev = () =>
         setCurrent((c) => (c === 0 ? AGENT_CARDS.length - 1 : c - 1));
+
 
     const next = () =>
         setCurrent((c) => (c === AGENT_CARDS.length - 1 ? 0 : c + 1));

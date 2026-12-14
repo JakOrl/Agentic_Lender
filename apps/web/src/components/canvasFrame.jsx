@@ -1,5 +1,19 @@
+//==================================================================
+// CanvasFrame (frame-by-frame animation)
+// Plays an animation by loading a numbered folder of .webp frames and drawing
+// them one after another onto an HTML canvas, looping forever. Used for the
+// AI agent portraits on the landing page and the Audit Console. The animation
+// starts only once every frame has loaded, and it plays backwards while the
+// mouse hovers over it (unless reverseOnHover is turned off).
+//==================================================================
+
 import { useEffect, useRef } from "react";
 
+//==================================================================
+// Renders the canvas and runs the animation. Takes src (frame folder),
+// frameCount, fps, className and reverseOnHover. The effect loads the frames,
+// starts the animation and stops it again when the component is removed.
+//==================================================================
 export default function CanvasFrame({
     src,
     frameCount,
@@ -46,6 +60,11 @@ export default function CanvasFrame({
 
                 const frameDuration = 1000 / fps;
 
+                //==================================================================
+                // Draws one step of the animation. Works out how much time has passed,
+                // moves the frame index forward or backward to match the frame rate, draws
+                // the current frame, then schedules itself for the next screen refresh.
+                //==================================================================
                 function animate(timestamp) {
                     if (cancelled) return;
 

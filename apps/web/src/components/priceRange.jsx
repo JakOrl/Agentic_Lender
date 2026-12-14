@@ -1,3 +1,11 @@
+//==================================================================
+// PriceRange (valuation range bar)
+// A small bar chart that shows where the asking price sits compared with the
+// valuation model's estimate and its low to high range. The shaded band is the
+// model's range, the solid line is its estimate and the dashed line is the
+// asking price. It also carries a plain-text description for screen readers.
+//==================================================================
+
 import { eur } from "../utils/format";
 
 export default function PriceRange({ asking, estimate, range }) {
@@ -7,6 +15,7 @@ export default function PriceRange({ asking, estimate, range }) {
 
     const min = Math.min(lo, asking) * 0.97;
     const max = Math.max(hi, asking) * 1.03;
+
     const pos = (v) => `${((v - min) / (max - min)) * 100}%`;
 
     return (

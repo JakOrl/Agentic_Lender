@@ -1,10 +1,25 @@
+//==================================================================
+// Sidebar (main navigation)
+// The navigation panel down the left side of the app. Shows the logo, the
+// signed-in person's name and links to each page. Which links appear depends
+// on the person's role (broker or underwriter), fetched from the backend. It
+// remembers the last application opened so the links for that application stay
+// available as the user moves between pages. It is hidden on the login, signup,
+// landing and export pages, and when printing.
+//==================================================================
+
 import { useEffect, useState } from "react";
 import { NavLink, useLocation, Link, useNavigate } from "react-router-dom";
 import { signOut, onAuthStateChanged } from "firebase/auth";
 import { auth } from "../services/firebase";
 
+
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
+//==================================================================
+// One link in the sidebar. Takes a destination and its content. If there
+// is no destination yet (no application chosen) it shows greyed out instead.
+//==================================================================
 function NavItem({ to, children }) {
     return to ? (
         <NavLink
@@ -25,9 +40,17 @@ function NavItem({ to, children }) {
     );
 }
 
+//==================================================================
+// The Log Out button at the bottom of the sidebar. Signs the user out and
+// sends them to the login page.
+//==================================================================
 function LogoutButton() {
     const navigate = useNavigate();
 
+    //==================================================================
+    // Signs out of Firebase and then goes to the login page. If sign out
+    // fails, it logs the error and stays on the current page.
+    //==================================================================
     const handleLogout = async () => {
         try {
             await signOut(auth);
@@ -52,6 +75,11 @@ function LogoutButton() {
     );
 }
 
+//==================================================================
+// Renders the whole sidebar. Watches the Firebase sign-in state to load the
+// account name and role, tracks the last application id from the web address,
+// and shows the links that suit the role. Takes no props.
+//==================================================================
 export default function Sidebar() {
     const { pathname } = useLocation();
     const [lastId, setLastId] = useState(null);

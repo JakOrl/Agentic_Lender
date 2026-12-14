@@ -1,3 +1,11 @@
+//==================================================================
+// Lifecycle (application progress tracker)
+// Shows how far a loan application has got through its lifecycle as a row of
+// steps: Applied, AI Deliberated, Underwriter Approved, Funded and Closed.
+// The current step is highlighted. A declined application shows a shorter
+// path that ends at Declined.
+//==================================================================
+
 const LIFECYCLE = ["Applied", "AI_Deliberated", "Underwriter_Approved", "Funded", "Closed"];
 
 export default function Lifecycle({ status }) {
