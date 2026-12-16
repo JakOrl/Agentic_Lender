@@ -64,9 +64,9 @@ Three members attended. Adam was absent.
 	* npx hardhat run scripts/deploy.js --network localhost
 Mobile App runs in Android Studio
 ## Photos
-![1](meeting_summary_images\1.png)
-![2](meeting_summary_images\2.png)
-![3](meeting_summary_images\3.png)
+![Meeting photo 1](meeting_summary_images/1.png)
+![Meeting photo 2](meeting_summary_images/2.png)
+![Meeting photo 3](meeting_summary_images/3.png)
 
 # Monday 5 October (Sprint 1)
 Three members attended. **Adam was absent**.
@@ -101,8 +101,8 @@ Three members attended. **Adam was absent**.
 	* COR-02
 	* COR-03
 	* COR-05
-![4](meeting_summary_images\4.png)
-![5](meeting_summary_images\5.png)
+![Meeting photo 4](meeting_summary_images/4.png)
+![Meeting photo 5](meeting_summary_images/5.png)
 
 # Monday 12 October (Sprint 1)
 All members attended 14:00
