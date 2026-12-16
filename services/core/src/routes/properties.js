@@ -89,7 +89,7 @@ router.post('/', authenticate, requireRole('borrower'), async(req, res, next) =>
         const body = req.body || {};
         const errors = validateProperty(body);
         if (errors.length > 0){
-            return res.status(400).json({error: errors.join(',')});
+            return res.status(400).json({error: errors.join(', ')});
 
         }
 
@@ -120,7 +120,6 @@ router.post('/', authenticate, requireRole('borrower'), async(req, res, next) =>
 router.get('/:id', authenticate, async(req, res, next) =>{
     try {
 
-        // db check
         const snap = await db.collection('properties').doc(req.params.id).get();
         if (!snap.exists){
             return res.status(404).json({error: 'property not found'})
@@ -129,7 +128,6 @@ router.get('/:id', authenticate, async(req, res, next) =>{
         const property = snap.data();
         const {uid, role} = req.user;
 
-        // checks if user is borrower or broker, if neither it defaults to underwriter with full permissions
         if (role == 'borrower' && property.borrowerId !== uid){
             return res.status(403).json({error: 'Not allowed to see this property'});
         }
@@ -152,8 +150,8 @@ router.get('/:id', authenticate, async(req, res, next) =>{
 
 //=================================================================================
 // Prepares, verifies and sends the application and property data to the ai engine
-// Receives and checks the ai committee's reponse and returns it
-// Ensures all is done as a atomic transaction in case of failure during the process
+// Receives and checks the ai committee's response and returns it
+// Ensures all is done as an atomic transaction in case of failure during the process
 //=================================================================================
 router.post('/:id/valuation', authenticate, requireRole('borrower'), async (req, res, next) => {
     try {
@@ -199,7 +197,7 @@ router.post('/:id/valuation', authenticate, requireRole('borrower'), async (req,
         const payload = buildAiPayload(applicationId, property, application);
 
         //==============================================================
-        // Send data to ai, verify if it is active and if it reponds correctly
+        // Send data to ai, verify if it is active and if it responds correctly
         //==============================================================
         let ai;
         try {

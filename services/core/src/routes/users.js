@@ -1,3 +1,8 @@
+//===================================
+// Staff account routes
+// Underwriters create broker and underwriter accounts
+//===================================
+
 const express = require('express');
 const { auth, db } = require('../firebase');
 const { authenticate, requireRole } = require('../middleware/auth');

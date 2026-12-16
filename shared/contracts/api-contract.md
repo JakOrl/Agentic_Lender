@@ -1,10 +1,10 @@
-# AL — Core API Contract
+# AL Core API Contract
 
 **Owner:** Jakub
 **Base:** All endpoints are served by AL-Core (`services/core`). Auth via Firebase ID
 token in the `Authorization: Bearer <token>` header on every request.
 Note: AL-Core runs on port 5000, port 4000 CANNOT BE USED as it is reserved by Firebase emulator
-**Depends on:** `shared/contracts/firestore-schema.md` — entity shapes referenced
+**Depends on:** `shared/contracts/firestore-schema.md`. Entity shapes referenced
 below match that file exactly.
 
 ---
@@ -33,6 +33,9 @@ Core verifies the token, then looks up the caller's role.
 
 **Test accounts**
 Run `npm run seed` in `services/core` with the emulators running. The logins are listed in the root README.
+
+### `GET /health`
+Public, no token needed. Returns `{ "status": "ok" }`. Use it to check Core is running.
 
 ### `GET /me`
 Returns the logged-in user: `{ "uid": "...", "role": "borrower", "email": "..." }`.
@@ -122,6 +125,10 @@ Fetch a single application. Used by Mobile (own application) and Web (dossier vi
 }
 ```
 
+Later steps add more fields to the same document: the decision and APR fields on approval, `loanNoteId` when minted, `lastMessageAt` and `lastMessageRole` when a message is sent, and the `closed` fields when the loan is closed. Every field is listed in `firestore-schema.md`.
+
+**Errors:** `401` no or bad token. `403` not allowed to see this application. `404` application not found.
+
 ### `GET /applications`
 List applications, filtered server-side by role. Used by Web's pipeline view.
 - `borrower` → only their own.
@@ -134,12 +141,15 @@ Optional `?status=` filters by lifecycle state for any role, for example `?statu
 ```json
 {
   "applications": [
-    { "applicationId": "app_456", "status": "AI_Deliberated", "requestedAmount": 280000, "createdAt": "2026-10-10T09:00:00Z" }
+    { "applicationId": "app_456", "status": "AI_Deliberated", "requestedAmount": 280000, "createdAt": "2026-10-10T09:00:00Z", "lastMessageAt": "2026-10-11T10:00:00.000Z", "lastMessageRole": "borrower" }
   ]
 }
 ```
 
+`lastMessageAt` and `lastMessageRole` are `null` until a message is sent. Web uses `lastMessageRole` to mark applications waiting on a broker reply (WEB-09).
+
 **Errors:** `400` invalid `status` value, `401` no or bad token.
+
 ---
 
 ## Properties
@@ -237,11 +247,11 @@ Core reads the stored property and application, sends both to AL-AI Engine `POST
     }
   }
 }
+```
 
 `aiRun.mode` says whether the result came from the trained model (`model_demo`) or fixed example data (`synthetic_fixture`). Screens should label synthetic results.
 
 Core only saves the result if the AI response passes its checks: `schemaVersion` is `1.0.0`, the estimate is a finite number above 0, the price range is two finite numbers of 0 or more in order, all four agent sections are objects, the decision is one of the three allowed values, conditions are a list of objects, and `humanReviewRequired` is true. Anything else returns 502 and nothing is saved.
-```
 
 The full agent report and committee decision are read with `GET /applications/:id/agent-report` and `GET /applications/:id/decision`.
 
@@ -280,7 +290,7 @@ Access: the owner borrower, the assigned broker, or any underwriter.
 
 
 ### `GET /applications/:id/agent-report`
-Returns the grouped agent report (one doc per application, all 4 agents together —
+Returns the grouped agent report (one doc per application, all 4 agents together,
 per the resolved schema decision).
 
 Access: the owner borrower, the assigned broker, or any underwriter.
@@ -293,27 +303,38 @@ Access: the owner borrower, the assigned broker, or any underwriter.
   "reportId": "rep_654",
   "applicationId": "app_456",
   "affordability": {
-    "netDisposableSurplus": 1200,
-    "stressTestedRepayment": 1450,
-    "withinRegulatoryCap": true
+    "netDisposableSurplus": 3883.47,
+    "stressTestedRepayment": 1966.53,
+    "withinRegulatoryCap": true,
+    "loanToGrossIncomeMultiple": 3.42,
+    "recommendation": "Approve"
   },
   "valuation": {
-    "askingPrice": 300000,
-    "modelValue": 295000,
+    "askingPrice": 410000,
+    "modelValue": 400000,
     "overvalued": false,
-    "verifiedLtv": 0.82
+    "verifiedLtv": 0.82,
+    "recommendation": "Conditionally_Approve"
   },
   "marketResearcher": {
-    "centralBankBaseRate": 3.25,
-    "mortgageBenchmarkTrend": "stable"
+    "centralBankBaseRate": 2.65,
+    "mortgageBenchmarkTrend": "not_researched",
+    "effectiveDate": "2026-09-16",
+    "recommendation": "Conditionally_Approve"
   },
   "underwritingStrategist": {
     "recommendation": "Conditionally_Approve",
-    "notes": "Deposit slightly below preferred LTV band"
+    "approvalLikelihood": 0.73,
+    "greenMortgageEligibleProvisional": true,
+    "baselineApr": 4.0,
+    "proposedGreenDiscountBasisPoints": 25,
+    "illustrativeDiscountedApr": 3.75
   },
   "createdAt": "2026-10-10T09:14:00Z"
 }
 ```
+
+Shortened. Each section also has `summary`, `riskFlags` and more fields, all listed in `ai-schema.md`. Core uses `baselineApr` and `greenMortgageEligibleProvisional` for the Green Mortgage discount (GRN-04).
 
 ### `GET /applications/:id/decision`
 Returns the committee's final decision record.

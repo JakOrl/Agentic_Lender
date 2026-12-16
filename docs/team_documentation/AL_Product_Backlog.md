@@ -10,11 +10,11 @@ This is our working list for the project. Each section shows what needs to be bu
 | Epic | Name | Owner | Stories | Sprint 1 | Sprint 2 | Sprint 3 |
 |---|---|---|---|---|---|---|
 | EP1 | Mobile Borrower Journey | Luka | 8 | 3 | 2 | 3 |
-| EP2 | Web Staff Portal | Victor | 8 | 4 | 3 | 1 |
+| EP2 | Web Staff Portal | Victor | 9 | 4 | 3 | 2 |
 | EP3 | Core Data and Ledger | Jakub | 8 | 5 | 2 | 1 |
 | EP4 | AI Valuation and Committee | Adam | 9 | 7 | 1 | 1 |
 | EP5 | Green Mortgage Smart Incentive | Shared | 6 | 1 | 4 | 1 |
-| **Total** | | | **39** | **20** | **12** | **7** |
+| **Total** | | | **40** | **20** | **12** | **8** |
 
 ## How we use it
 
@@ -38,6 +38,8 @@ Reference: Jakub's Sprint 0 handoff in the repository.
 |---|---|
 | 28 Sep 2026 | Backlog created: 5 epics, 39 stories. Planned 23 for Sprint 1, 9 for Sprint 2, 7 for Sprint 3. |
 | 5 Oct 2026 | Sprint 1 planning. WEB-05, WEB-07, MOB-04 and COR-06 moved from Sprint 1 to Sprint 2. COR-04 moved from Sprint 2 to Sprint 1. Plan is now 20, 12 and 7. |
+| 16 Nov 2026 | Sprint 3 planning. COR-07 and WEB-06 carried over from Sprint 2. MOB-07 removed, as the team decided not to build payments. WEB-09 added for the broker side of messaging. |
+| 14 Dec 2026 | Final code. KF-03 fixed, so Core can close a funded loan. The pending-mint fix (KF-01) is future work. |
 
 ---
 
@@ -49,11 +51,11 @@ Reference: Jakub's Sprint 0 handoff in the repository.
 |---|---|---|---|---|---|
 | MOB-01 | As a borrower, I can sign up and log in. | Luka | P0 | 1 | The app signs the user in with Firebase and sends the login token to Core. |
 | MOB-02 | As a borrower, I can enter my loan and affordability details. | Luka | P0 | 1 | Core accepts `POST /applications`, saves the details and returns the Applied status. |
-| MOB-03 | As a borrower, I can add the property details and BER rating. | Luka | P0 | 1 | Mobile sends the property to `POST /properties/:id/valuation` through Core. |
+| MOB-03 | As a borrower, I can add the property details and BER rating. | Luka | P0 | 1 | Mobile sends the property, including the BER rating, to Core with `POST /properties`. |
 | MOB-04 | As a borrower, I can see the valuation and AI recommendation. | Luka | P0 | 2 (moved from 1) | The result shows the value range, any conditions and that a human must review it. |
 | MOB-05 | As a borrower, I can track my application status. | Luka | P1 | 2 | The app shows the status returned by Core using the agreed status names. |
 | MOB-06 | As a borrower, I can contact my assigned broker. | Luka | P2 | 3 | The message is linked to the application and only the right people can read it. |
-| MOB-07 | As a borrower, I can make a test payment. | Luka | P2 | 3 | A sandbox payment records success or failure without charging real money. |
+| MOB-07 | As a borrower, I can make a test payment. | Luka | P2 | Removed in Sprint 3 | A sandbox payment records success or failure without charging real money. |
 | MOB-08 | As a borrower, I can send a support request or feedback. | Luka | P2 | 3 | The message is saved and the app shows a confirmation. |
 
 ## EP2 Web Staff Portal
@@ -70,6 +72,7 @@ Reference: Jakub's Sprint 0 handoff in the repository.
 | WEB-06 | As a manager, I can test a change in interest rates. | Victor | P1 | 2 | The test recalculates the case without changing the original result. |
 | WEB-07 | As an underwriter, I can approve or decline an application. | Victor | P0 | 2 (moved from 1) | Web uses `POST /applications/:id/underwriter-decision` and Core saves the decision. |
 | WEB-08 | As a staff member, I can export a case summary. | Victor | P1 | 3 | The export includes the application, valuation, AI report and final human decision. |
+| WEB-09 | As an assigned broker, I can message the borrower. | Victor | P2 | 3 (added) | The assigned broker reads and replies to the borrower's messages, and the pipeline marks applications waiting on a reply. |
 
 **Split across sprints:**
 - **WEB-03:** Sprint 1 delivers the role-based views. Sign-off is completed with WEB-07 in Sprint 2.
@@ -133,6 +136,10 @@ Reference: Jakub's Sprint 0 handoff in the repository.
 |---|---|
 | Sprint 1 (20) | MOB-01, MOB-02, MOB-03, WEB-01, WEB-02, WEB-03, WEB-04, COR-01, COR-02, COR-03, COR-04, COR-05, AI-01, AI-02, AI-03, AI-04, AI-05, AI-07, AI-08, GRN-01 |
 | Sprint 2 (12) | MOB-04, MOB-05, WEB-05, WEB-06, WEB-07, COR-06, COR-07, AI-06, GRN-02, GRN-03, GRN-04, GRN-05 |
-| Sprint 3 (7) | MOB-06, MOB-07, MOB-08, WEB-08, COR-08, AI-09, GRN-06 |
+| Sprint 3 (8) | MOB-06, MOB-07 (removed), MOB-08, WEB-08, WEB-09, COR-08, AI-09, GRN-06 |
 
 WEB-03 and WEB-04 are counted in Sprint 1, where they start. They finish in Sprint 2 alongside WEB-07 and WEB-05.
+
+## Final status (14 Dec 2026)
+
+Every story was delivered except MOB-07, which was removed in Sprint 3. Known faults and gaps are in `Known_Faults.md`.

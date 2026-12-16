@@ -1,6 +1,6 @@
 //====================================================
 // The purpose of this file is to seed dummy accounts
-// It geneerates users for the purpose of testing
+// It generates users for the purpose of testing
 // It also generates applications and properties
 //====================================================
 

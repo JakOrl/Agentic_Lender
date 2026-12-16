@@ -101,41 +101,42 @@ One feature over three subsystems, so it's agreed once here.
 ## To do per person
 
 ### Jakub (Core and Ledger)
-- [ ] `POST /feedback` (Tue 17)
-- [ ] Messages routes (Wed 18)
-- [ ] COR-07 verify route (Fri 20)
-- [ ] COR-08: root README rewrite, `.env.example` for every service, `LEDGER_` settings, fix `firebase/README.md` and `architecture.md`
-- [ ] GRN-06 tests and the recorded full run
-- [ ] Pending-mint fix and Firestore rules check
-- [ ] UC-EP3 updated with minting, audit verify and setup
-- [ ] Close-loan route, only if time
-- [ ] Retrospective, zip and submission
+- [x] `POST /feedback` (Tue 17)
+- [x] Messages routes (Wed 18)
+- [x] COR-07 verify route (Fri 20)
+- [x] COR-08: root README rewrite, `.env.example` for every service, `LEDGER_` settings, fix `firebase/README.md` and `architecture.md`
+- [x] GRN-06 tests and the recorded full run
+- [x] Firestore rules check
+- [ ] Pending-mint fix, moved to future work (KF-01)
+- [x] UC-EP3 updated with minting, audit verify and setup
+- [x] Close-loan route (done 14 Dec, KF-03)
+- [x] Retrospective, zip and submission
 
 ### Victor (Web)
-- [ ] Hide the mint button and "Add Staff Member" link from brokers
-- [ ] WEB-06 rate test on the audit console
-- [ ] WEB-09 broker messages panel and pipeline marker
-- [ ] WEB-08 export page
-- [ ] Audit check badge on the dossier, using COR-07
-- [ ] GRN-05 real run with Luka
+- [x] Hide the mint button and "Add Staff Member" link from brokers
+- [x] WEB-06 rate test (built as its own Stress Test page)
+- [x] WEB-09 broker messages panel and pipeline marker
+- [x] WEB-08 export page
+- [x] Audit check badge on the dossier, using COR-07
+- [x] GRN-05 real run with Luka
 - [ ] Wireframes for WEB-06, WEB-08 and the messages panel
 - [ ] UC-EP2 updated with Sprint 2 and Sprint 3 test cases
 
 ### Luka (Mobile)
-- [ ] MOB-08 support and feedback screen
-- [ ] MOB-06 message thread screen
-- [ ] GRN-05 real run with Victor
+- [x] MOB-08 support and feedback screen
+- [x] MOB-06 message thread screen
+- [x] GRN-05 real run with Victor
 - [ ] Run TC-MOB-15 to 22 and fill in the placeholders in the Sprint 2 evidence file
-- [ ] Wireframes for MOB-06 and MOB-08
-- [ ] UC-EP1 updated, with test cases and at least one new unit test
+- [x] Wireframes for MOB-06 and MOB-08
+- [x] UC-EP1 updated, with test cases and at least one new unit test
 
 ### Adam (AI)
-- [ ] AI-09 provider comparison run and table
+- [x] AI-09 provider comparison run and table
 - [ ] Controlled fallback when a provider fails, with tests
-- [ ] Create and keep `docs/team_documentation/Known_Faults.md`
+- [x] Create and keep `docs/team_documentation/Known_Faults.md`
 - [ ] Lead the full runs on Fri 20 and Thu 26
-- [ ] UC-EP4 updated with AI-09
-- [ ] UC-EP5 extended to cover GRN-01 to GRN-06, with everyone's parts
+- [x] UC-EP4 updated with AI-09
+- [x] UC-EP5 extended to cover GRN-01 to GRN-06, with everyone's parts
 
 ---
 

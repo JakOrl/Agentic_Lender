@@ -27,7 +27,7 @@ Owner: Jakub
 | `tests/valuation.test.js` | Tests for COR-05. Runs a fake AI server inside the test, so Python and the real model aren't needed. |
 | `tests/auth.test.js` | Tests for COR-01, login tokens and roles. |
 | `tests/emulatorGuard.js` | Loaded first by every test file that uses Firebase. Stops the tests if the emulator settings are missing, so they can never touch a real project. |
-| `tests/mint.test.js` | Tests for COR-06 minting, the loan note route, COR-07 audit verify and KF-03 closing, with a fake ledger.. |
+| `tests/mint.test.js` | Tests for COR-06 minting, the loan note route, COR-07 audit verify and KF-03 closing, with a fake ledger. |
 | `tests/audit.test.js` | Unit tests for the audit hash. No emulators needed. |
 | `tests/greenDiscount.test.js` | Unit tests for the Green Mortgage discount rules. No emulators needed. |
 | `tests/applications.test.js` | Tests for COR-02. Seeds borrowers, brokers and an underwriter, then tests every property and application route. |
@@ -98,7 +98,7 @@ npm test
 ```
 
 Test files run one at a time (`--test-concurrency=1`), because `applications.test.js` and `valuation.test.js` both create brokers and would otherwise race on the round robin counter.
-Expect 209 passing tests. The contract has its own 8 tests in `blockchain` (`npm test` there).
+Expect 210 passing tests. The contract has its own 8 tests in `blockchain` (`npm test` there).
 
 
 ### `auth.test.js` (COR-01, 7 tests)
@@ -343,7 +343,7 @@ Replaces `ledger.mintLoanNote` and `ledger.readAuditHash` with fakes, so Hardhat
 | Application doesn't exist | 404 |
 | Another borrower verifies | 403 |
 
-### `messages.test.js` (MOB-06 and WEB-09, 16 tests)
+### `messages.test.js` (MOB-06 and WEB-09, 17 tests)
 
 Creates two borrowers, two brokers and an underwriter, and an application owned by the first borrower and assigned to the first broker.
 
@@ -365,6 +365,7 @@ Creates two borrowers, two brokers and an underwriter, and an application owned 
 | Another borrower reads | 403 |
 | A broker who isn't assigned reads | 403 |
 | Application doesn't exist (read) | 404 |
+| Assigned broker lists applications | 200, the item has `lastMessageRole` and `lastMessageAt`, used by the pipeline marker |
 
 ### `feedback.test.js` (MOB-08, 6 tests)
 
