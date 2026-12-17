@@ -47,8 +47,9 @@ export default function LightDarkToggle() {
                     value="light" 
                     className="radio"
                     checked={theme === "light"}
-                    onChange={() => setTheme("light")}
+                    onClick={() => setTheme(theme === "light" ? "dark" : "light")}
                 />
+
                 <label htmlFor="light" className="light-dark-toggle-button">
                     <img src="/icons/sun.svg" alt="sun" className="ldtb-image" />
                 </label>
@@ -60,10 +61,11 @@ export default function LightDarkToggle() {
                     value="dark" 
                     className="radio"
                     checked={theme === "dark"}
-                    onChange={() => setTheme("dark")}
+                    onClick={() => setTheme(theme === "light" ? "dark" : "light")}
                 />
+
                 <label htmlFor="dark" className="light-dark-toggle-button">
-                    <img src="/icons/moon.svg" alt="sun" className="ldtb-image" />
+                    <img src="/icons/moon.svg" alt="moon" className="ldtb-image" />
                 </label>
             </div>
         </div>
