@@ -393,8 +393,7 @@ html {
   ----------------------------------------------------------------*/
 
   .sidebar-logo-title-div {
-    @apply grid grid-cols-[1fr_3fr] py-4.5 items-end link-effect w-full
-      white-card-shadow light:black-card-shadow pl-2;
+    @apply grid grid-cols-[1fr_3fr] py-4 items-end link-effect w-full pl-2;
   }
   .sidebar-logo {
     @apply cursor-pointer invert light:invert-0 w-10 my-gray-drop-shadow justify-self-center;
