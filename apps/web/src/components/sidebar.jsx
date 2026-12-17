@@ -2,7 +2,8 @@
 // Sidebar (main navigation)
 // The navigation panel down the left side of the app. Shows the logo, the
 // signed-in person's name and links to each page. Which links appear depends
-// on the person's role (broker or underwriter), fetched from the backend. It
+// on the person's role (broker or underwriter), fetched from the backend with
+// the shared API client. It
 // remembers the last application opened so the links for that application stay
 // available as the user moves between pages. It is hidden on the login, signup,
 // landing and export pages, and when printing.
@@ -12,9 +13,7 @@ import { useEffect, useState } from "react";
 import { NavLink, useLocation, Link, useNavigate } from "react-router-dom";
 import { signOut, onAuthStateChanged } from "firebase/auth";
 import { auth } from "../services/firebase";
-
-
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
+import { apiGet } from "../services/api";
 
 //==================================================================
 // One link in the sidebar. Takes a destination and its content. If there
@@ -98,21 +97,16 @@ export default function Sidebar() {
             }
 
             try {
-                const idToken = await user.getIdToken();
-                const res = await fetch(`${API_URL}/me`, {
-                    headers: { Authorization: `Bearer ${idToken}` },
-                });
-                if (res.status === 401) {
-                    await signOut(auth); 
-                    return;
-                }
-                if (!res.ok) throw new Error(`GET /me failed with ${res.status}`);
-                const data = await res.json();
+                const data = await apiGet("/me");
                 if (!cancelled) {
                     setAccountName(user.displayName || user.email);
                     setRole(data.role || "");
                 }
             } catch (err) {
+                if (err.status === 401) {
+                    await signOut(auth);
+                    return;
+                }
                 console.error("Failed to load role", err);
                 if (!cancelled) {
                     setAccountName("");
@@ -253,4 +247,4 @@ export default function Sidebar() {
             <LogoutButton />
         </nav>
     );
-}
+}

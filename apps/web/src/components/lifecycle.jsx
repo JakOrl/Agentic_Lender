@@ -27,7 +27,7 @@ export default function Lifecycle({ status }) {
                     >
                     <div className="flex items-center gap-3 lifecycle-item-div">
                         <p className="border p-4">{s}</p>
-                        <p className="pr-3 lifecycle-item-arrow">{i < 4 && ">>"}</p>
+                        <p className="pr-3 lifecycle-item-arrow">{i < steps.length - 1 && ">>"}</p>
                     </div>
                     </li>
                 ))}
@@ -35,4 +35,4 @@ export default function Lifecycle({ status }) {
         </div>
         
     );
-}
+}
