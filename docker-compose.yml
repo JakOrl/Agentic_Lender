@@ -1,0 +1,19 @@
+# ==================================================================
+# AL Ledger in Docker Compose
+# Runs the local Hardhat chain and deploys the LoanNote contract in one
+# command, as the brief asks for under Core & Ledger. Core, the AI Engine,
+# Web and the Firebase emulators still run on the host, and Core reaches
+# the chain at 127.0.0.1:8545 as before
+# ==================================================================
+
+services:
+  ledger:
+    build: ./blockchain
+    container_name: al-ledger
+    ports:
+      - "8545:8545"
+    healthcheck:
+      test: ["CMD", "test", "-f", "/tmp/deployed"]
+      interval: 3s
+      timeout: 3s
+      retries: 40

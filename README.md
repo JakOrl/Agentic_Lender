@@ -35,6 +35,7 @@ See `docs/architecture/architecture.md` for diagrams.
 | Firebase CLI | `npm install -g firebase-tools` | Emulators |
 | Python | 3.11 exactly | AI Engine |
 | Android Studio | with an emulator (API 35 or newer) | Mobile |
+| Docker Desktop | any recent version | Ledger, optional (`npm run node` works too) |
 
 On Windows, if Python 3.11 is missing: `winget install Python.Python.3.11`. If the emulators complain about Java, check `java -version` says 21.
 
@@ -63,23 +64,33 @@ firebase emulators:start
 Emulator UI: http://localhost:4000. The emulators keep nothing when they stop, so seed again after every restart (step 5).
 
 **2. Local blockchain**
+
+With Docker Desktop running, from the repository root:
+```powershell
+docker compose up --build
+```
+This starts the Hardhat node and deploys the loan note contract, so skip step 3. It is ready when the log shows `LoanNote deployed to: 0x5FbDB2315678afecb367f032d93F642f64180aa3`.
+
+Without Docker:
 ```powershell
 cd blockchain
 npm run node
 ```
-It prints 20 test accounts. Copy **Account #0's private key**.
 
-**3. Deploy the loan note contract** (new terminal, once the node is up)
+**3. Deploy the loan note contract** (only without Docker, in a new terminal once the node is up)
 ```powershell
 cd blockchain
 npm run deploy:local
 ```
-Then put these in `services/core/.env`:
+
+Either way, put these in `services/core/.env`:
 ```
-LOAN_NOTE_ADDRESS=<address printed by the deploy>
-LEDGER_PRIVATE_KEY=<Account #0 private key from step 2>
+LOAN_NOTE_ADDRESS=0x5FbDB2315678afecb367f032d93F642f64180aa3
+LEDGER_PRIVATE_KEY=<Account #0's private key>
 ```
-These are Hardhat's public test keys. Never use a real key and never commit `.env`. The chain forgets everything when the node stops, so after restarting step 2, deploy again and update `LOAN_NOTE_ADDRESS`. Loans minted before a restart will no longer verify.
+The node prints 20 test accounts when it starts. With Docker, see them with `docker compose logs ledger`. These are Hardhat's public test keys. Never use a real key and never commit `.env`.
+
+The chain forgets everything when it stops. Docker Compose deploys again on every start; without Docker, run step 3 again. The first deploy on a fresh chain always gets the same address, so `.env` doesn't change, but loans minted before a restart will no longer verify (KF-02).
 
 **4. AI Engine**
 ```powershell
@@ -144,6 +155,7 @@ Created by `npm run seed`. Password for all of them: `password123`.
 | `services/core` | AL-Core, the API that everything goes through |
 | `services/ai` | AL-AI Engine, valuation and the agent committee |
 | `blockchain` | The LoanNote contract and Hardhat setup |
+| `docker-compose.yml` | Starts the local Hardhat chain and deploys the LoanNote contract in one command |
 | `firebase` | Emulator config and Firestore rules |
 | `shared/contracts` | The API contract, Firestore schema and AI response schema all teams build against |
 | `docs` | Architecture, use cases, wireframes, backlogs, retrospectives and meeting notes |
@@ -160,5 +172,7 @@ Each app and service folder has its own README.
 | Port 4000 in use | Something else is using the Emulator UI port. Close it, nothing else should run on 4000 |
 | Web or Mobile shows 401 after a restart | The emulators were restarted, so old logins are gone. Run `npm run seed` and log in again |
 | Mint returns 502 | Step 2 isn't running, or `LOAN_NOTE_ADDRESS` or `LEDGER_PRIVATE_KEY` is missing or out of date in `services/core/.env`. Restart Core after changing `.env` |
+| `docker compose up` can't connect to Docker | Start Docker Desktop and wait until it says it's running |
+| Port 8545 already in use | A Hardhat node is already running, from `npm run node` or an earlier `docker compose up`. Stop it first (`docker compose down`) |
 | Audit check says the note isn't on the chain | The Hardhat node was restarted. Deploy again and mint a new application |
 | Valuation returns 502 | The AI Engine isn't running, or `/health` isn't `ok` |
