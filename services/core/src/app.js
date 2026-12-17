@@ -8,7 +8,12 @@ const cors = require('cors');
 const {authenticate} = require('./middleware/auth');
 const app = express();
 
-app.use(cors({origin: process.env.CORS_ORIGIN}));
+//=================================
+// CORS: CORS_ORIGIN is one origin, or several separated by commas,
+// so the deployed web app and localhost can both call Core
+//=================================
+const corsOrigins = (process.env.CORS_ORIGIN || '').split(',').map((origin) => origin.trim()).filter(Boolean);
+app.use(cors({origin: corsOrigins.length > 1 ? corsOrigins : corsOrigins[0]}));
 app.use(express.json());
 
 

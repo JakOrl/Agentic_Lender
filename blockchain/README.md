@@ -2,7 +2,7 @@
 
 The blockchain part of Agentic Lender. When an underwriter approves a loan, Core mints it here as a loan note, with a SHA-256 hash of the approved decision, so the record can't be quietly changed afterwards.
 
-It runs on a local Hardhat chain only. No real network and no real money.
+It runs on a local Hardhat chain only, either with Docker Compose or with `npm run node`. No real network and no real money.
 
 Owner: Jakub
 
@@ -15,6 +15,9 @@ Owner: Jakub
 | `scripts/deploy.js` | Deploys `LoanNote` and prints the address to put in Core's `.env` |
 | `hardhat.config.js` | Hardhat settings. Solidity 0.8.28 |
 | `package.json` | Hardhat dependencies and scripts |
+| `Dockerfile` | The ledger image for Docker Compose: Node 20, the packages installed and the contract compiled at build time |
+| `.dockerignore` | Keeps `node_modules`, build output and `.env` out of the image |
+| `scripts/start-ledger.sh` | What the container runs: starts the node, waits for it, deploys `LoanNote`, then keeps the node running |
 
 ## Setup
 
@@ -22,6 +25,18 @@ Owner: Jakub
 2. `npm test` compiles the contract and runs the tests
 
 ## Running it with Core
+
+### With Docker Compose
+
+From the repository root, with Docker Desktop running:
+```
+docker compose up --build
+```
+The `ledger` service starts the node on port 8545 and deploys `LoanNote`. It's ready when the log shows `LoanNote deployed to: 0x5FbDB2315678afecb367f032d93F642f64180aa3`, and it shows as healthy in `docker compose ps`. Then set `services/core/.env` as in step 3 below, with the Account #0 key from `docker compose logs ledger`. Stop it with `docker compose down`.
+
+Every start is a fresh chain with the contract deployed again at the same address, so `.env` doesn't change.
+
+### Without Docker
 
 1. In this folder, start a local chain and leave it running:
    ```
@@ -42,7 +57,7 @@ Owner: Jakub
    These are Hardhat's public test keys. Never put a real key in `.env`, and never commit `.env`.
 4. Restart Core.
 
-The local chain forgets everything when it stops, so after restarting `npm run node`, deploy again and update `LOAN_NOTE_ADDRESS`.
+The local chain forgets everything when it stops, so after restarting `npm run node`, deploy again. The first deploy on a fresh chain always gets the same address.
 
 ## Contract
 

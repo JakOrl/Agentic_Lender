@@ -1,0 +1,12 @@
+# ==================================================================
+# Kept out of the image: installed packages and build output are made
+# fresh inside the container, and .env never leaves the host
+# ==================================================================
+
+node_modules
+cache
+artifacts
+typechain
+typechain-types
+coverage
+.env
