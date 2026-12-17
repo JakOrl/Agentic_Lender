@@ -335,7 +335,7 @@ html {
   }
   .pipelineRow td {
     @apply flex items-center hover:py-3.5 font-my-mono justify-center
-      light:bg-lightestGray;
+      light:bg-lightestGray light:inset-shadow-accentGray;
   }
 
   /*----------------------------------------------------------------
@@ -472,7 +472,7 @@ html {
     @apply shadow-white light:shadow-offBlack
   }
   .alternative-link-text-div {
-    @apply pl-3 my-inset-shadow inset-shadow-offBlack
+    @apply pl-3 my-inset-shadow light:inset-shadow-accentGray
   }
   .alternative-link-div .description {
     @apply text-[0.94rem]

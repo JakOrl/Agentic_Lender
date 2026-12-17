@@ -11,12 +11,14 @@ import { initializeApp } from "firebase/app";
 import { getAuth, connectAuthEmulator } from "firebase/auth";
 
 const app = initializeApp({
-  apiKey: "demo-key",
-  projectId: "al-agentic-lender",
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || "demo-key",
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || "al-agentic-lender",
+  appId: import.meta.env.VITE_FIREBASE_APP_ID,
 });
 
 export const auth = getAuth(app);
 
 if (import.meta.env.DEV) {
   connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });
-}
+}

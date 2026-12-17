@@ -236,7 +236,7 @@ export default function Sidebar() {
                                 to="/signup"
                                 className="hover:underline"
                             >
-                                <p className="mb-2.5 description">Add A Staff Member</p>
+                                <p className="mt-2.5 mb-2.5 description">Add A Staff Member</p>
                             </Link>
                         )}
 
