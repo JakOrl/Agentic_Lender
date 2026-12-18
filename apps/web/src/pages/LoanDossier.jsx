@@ -21,7 +21,7 @@ import { summariseAffordability, summariseApr, summariseValuation } from "../uti
 
 import Lifecycle from "../components/lifecycle";
 import { Card, Row } from "../components/table";
-import CountyMap from "../components/countyMap";
+import CountyMap from "../components/CountyMap";
 import PriceRange from "../components/priceRange";
 
 //==================================================================
