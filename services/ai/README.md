@@ -28,7 +28,7 @@ with two threads. The default is the real-model Python report (`none`), without
 Ollama, API keys or fixture fallback. This keeps the demo independent of cloud
 quotas and the 30-second Core request deadline.
 
-For Render, create a **Docker Web Service** connected to this repository. Use
+For Render, create a **Docker Web Service** on the Free instance plan connected to this repository. Use
 `services/ai` as the root directory, `Dockerfile` as the Dockerfile and `.` as
 the Docker build context. Set the health check path to `/health`. The image also
 works as a Docker Space on Hugging Face when it is built from `services/ai`.
@@ -269,7 +269,12 @@ quota, missing model, invalid output and workflow timeout. The service returns
 ### Verification record, 11 November 2026
 
 The restored local environment passed 121 automated tests on 11 November.
-The later dependency fix (PR #55) passed all 122 tests. Nine explicit
+The later dependency fix (PR #55) passed all 122 tests. On 19 December,
+all 124 tests passed in a clean Python 3.11 environment after adding hosted
+service-token coverage. Both real-model POSTs returned 200 with the token and
+401 without it using the Flask test client. Core’s request-header helper passed
+local checks with and without a token. The live container and full hosted Core
+integration remain to be verified on Render. Nine explicit
 live comparisons completed using the three bundled cases on each provider.
 Each comparison ran all four roles through that provider and retained the
 calculated valuation, repayment fields, source records and human-review flag.
