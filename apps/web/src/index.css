@@ -579,7 +579,7 @@ html {
   ================================================================*/
 
   .lifecycle-list-div {
-    @apply flex items-center w-fit max-w-full p-3
+    @apply flex flex-wrap items-center gap-y-3 w-fit max-w-full p-3
   }
   .lifecycle-item-div:hover .lifecycle-item-arrow {
     @apply opacity-50
