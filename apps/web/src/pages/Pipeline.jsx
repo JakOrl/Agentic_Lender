@@ -117,7 +117,7 @@ export default function Pipeline() {
           <thead>
             <tr className={`pipeline-head-row ${cols}`}>
               <th></th>
-              <th>application id</th>
+              <th>reference</th>
               <th>requested amount</th>
               <th>status</th>
               <th>ltv</th>
