@@ -6,7 +6,7 @@ const express = require('express');
 const {db} = require('../firebase');
 const {authenticate, requireRole} = require('../middleware/auth');
 const { canTransition, assertTransition} = require('../status');
-const {AI_SCHEMA_VERSION, isPlainObject, buildAiPayload} = require('../aiEngine');
+const {AI_SCHEMA_VERSION, isPlainObject, buildAiPayload, aiRequestHeaders} = require('../aiEngine');
 
 const router = express.Router();
 
@@ -203,7 +203,7 @@ router.post('/:id/valuation', authenticate, requireRole('borrower'), async (req,
         try {
             const aiRes = await fetch(`${process.env.AI_URL}/valuate`, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: aiRequestHeaders(),
                 body: JSON.stringify(payload),
                 signal: AbortSignal.timeout(30000),
             });

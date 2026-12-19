@@ -399,3 +399,10 @@ Calls the Firestore emulator's REST API directly, the way an app would, without 
 | Final APR changed | Different hash |
 | AI valuation changed | Different hash |
 | Audit payload | Includes the decision, APR and AI results |
+
+## Hosted AI Engine
+
+For the deployed demo, set `AI_URL` to the AI service's HTTPS base URL and
+`AI_SERVICE_TOKEN` to the exact secret configured on the AI host. Both valuation
+and stress-test requests attach the server-side token. Local setups leave the
+token empty. See [AI deployment and smoke checks](../ai/README.md#hosted-demo-on-render-or-hugging-face-spaces).

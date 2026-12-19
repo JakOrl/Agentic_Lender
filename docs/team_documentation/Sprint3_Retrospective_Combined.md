@@ -2,8 +2,8 @@
 
 Sprint 3 ran from Mon 16 Nov to Sun 29 Nov 2026, with the feature stop on Wed 25 Nov.
 
-**Subsystems:** AL-Web, AL-Mobile and AL-Core
-(this retrospective is from the 3 owners and combines their answers to questions)
+**Subsystems:** AL-Web, AL-Mobile, AL-Core and AL-AI
+(The original combined answers from Web, Mobile and Core are followed by Adam’s AI Engine contribution.)
 
 ## Personal Questions
 
@@ -68,3 +68,26 @@ No notable disagreements this sprint. There were no design disagreements and eve
 ### 5. Are there any issues (technical or otherwise) that require the attention of every team member?
 
 Yes. The app and the web portal only talk to each other when run on the same PC, as there is no shared cloud database yet, so the broker reply test (TC-MOB-34) depends on the full run on one machine. Getting the full demo working is the priority. Payments also still need to be raised with the supervisor.
+
+## AL-AI Engine — Adam O'Neill
+
+### Personal Questions
+
+1. **How successful was I when it came to implementing my user stories?** I got AI-09 working using Gemini, Groq and Ollama with the same report format. The three fictional cases were tested across all three providers. The main limitation was the reliability of the free providers and how long some runs took.
+2. **How was my communication with the other team members?** I used the group chat, the API contract and PRs to communicate changes. I could have made the instructions for running the AI clearer earlier so the others could test their own subsystems without needing to wait for me.
+3. **What technical difficulties did I face during the Sprint?** My laptop struggled to run larger local models. Moving to a smaller Qwen model helped. Gemini was also busy at times and the local model could take longer than Core's 30-second timeout. I worked on keeping the results consistent across providers and making failures explicit.
+4. **What other external factors got in the way of productivity?** Working on other modules at the same time and travelling made it harder to test everything with the group in person.
+5. **What do I wish I had done differently?** I would have tested deployment and the Core integration much earlier. I also would have spent more time understanding the behaviour of the different models before adding them to the same workflow.
+6. **Apart from the final code and report, what do I feel I have to do before the final submission?** Get the hosted engine connected to Core, rehearse the full demo with the others and prepare to explain my contribution in the interview.
+7. **How would I describe the learning curve required to work on this Sprint?** It was quite steep. There was a lot to learn about model responses, structured JSON, LangGraph and the limitations of running models on a laptop. Working through the tests helped me understand the code.
+8. **What skills did I acquire during this Sprint?** Working with model APIs, local inference, coordinating agents through LangGraph, validating structured responses, comparing providers and testing the API with Core.
+9. **What skills do I feel I still need to develop for future projects?** Deployment, model evaluation and troubleshooting the system as a whole. I'd also like to be more comfortable implementing and debugging the AI workflow myself.
+10. **Are there things that I personally wish other team members do/improve before the final submission?** Test the full application together and make sure the report shown in Web and Mobile matches what the AI actually returns.
+
+### Group Questions
+
+1. **Would the team be prepared/satisfied to present the product as it currently stands?** Yes, once we have rehearsed the full run. I would use the trained model and Python report for the demo because it does not depend on external providers.
+2. **What were the advantages of using AI during development in this Sprint?** It helped me understand unfamiliar libraries, implement provider integrations and generate test cases and documentation more quickly.
+3. **What were the disadvantages of using AI in this Sprint?** Generated code still had to be understood and verified. Some provider responses failed validation or took too long, so it was important to use real results and tests instead of assuming they worked.
+4. **Were there notable disagreements between team members?** None that affected my work on the AI Engine.
+5. **Are there any issues that require the attention of every team member?** The full hosted and local demo flows need to be tested together. Core must be able to reach AI, and the Web and Mobile clients should display the saved results correctly.
