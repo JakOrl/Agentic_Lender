@@ -183,7 +183,10 @@ export default function LoanDossier() {
         </p>
       )}
       
-      <div><Lifecycle status={application.status}/></div>
+      <div>
+        <h2 className="px-3 pt-2">Progress Status</h2>
+        <Lifecycle status={application.status}/>
+      </div>
 
       <h2 className="mt-4">Info</h2>
       <div className="grid grid-cols-2 gap-4 items-start mb-10">

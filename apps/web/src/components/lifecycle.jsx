@@ -17,7 +17,6 @@ export default function Lifecycle({ status }) {
 
     return (
         <div className="white-card-shadow light:black-card-shadow">
-            <h2 className="px-3 pt-2">Progress Status</h2>
             <ol className="lifecycle-list-div" aria-label="Application lifecycle">
                 {steps.map((s, i) => (
                     <li
