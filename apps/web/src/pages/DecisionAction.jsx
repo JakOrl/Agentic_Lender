@@ -128,6 +128,7 @@ export default function DecisionAction() {
       <h1 className="data-h1">Decision Action: {applicationId}</h1>
       <p className="description">Borrower: {application.borrowerId}</p>
       <p className="description pb-4">Status: {label(application.status)}</p>
+      <hr className="hata-hr"/>
 
       <p role="note" className="description">Sign off an application.</p>
 

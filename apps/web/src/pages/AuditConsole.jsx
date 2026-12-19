@@ -101,6 +101,7 @@ export default function AuditConsole() {
     <div className="data-page">
       <h1 className="data-h1">Audit Console: {application.applicationId}</h1>
       <p className="description">Status: {label(application.status)}</p>
+      <hr className="hata-hr"/>
 
       {run.isSynthetic && (
         <p role="note" className="description">

@@ -217,10 +217,14 @@ html {
     @apply text-fluid-h1 mb-2 my-blue-text-shadow;
   }
   .data-h1 {
-    @apply text-fluid-h1 mb-4 pt-4 pb-1 -ml-1
+    @apply text-fluid-h1 mb-2 pt-4 pb-1 -ml-1
   }
   h2 {
     @apply text-fluid-h2 mb-2;
+  }
+
+  .data-hr {
+    @apply text-white light:text-offBlack mb-2
   }
 
 

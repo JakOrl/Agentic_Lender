@@ -108,6 +108,7 @@ export default function MessageBorrower() {
             <h1 className="data-h1">Message {application.borrowerId}</h1>
             <p className="description">Application: {application.applicationId}</p>
             <p className="description pb-4">Status: {application.status}</p>
+            <hr className="hata-hr"/>
 
             <div className="grid gap-4 items-start mb-10 white-card-shadow light:black-card-shadow p-3">
                 <div className="flex flex-col gap-2 w-full max-h-96 overflow-y-auto">
