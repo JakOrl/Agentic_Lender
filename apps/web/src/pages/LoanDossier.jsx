@@ -175,7 +175,7 @@ export default function LoanDossier() {
   return (
     <div className="data-page">
       <h1 className="data-h1">Loan Dossier: {application.applicationId}</h1>
-      <hr className="hata-hr"/>
+      <hr className="data-hr"/>
 
       {!report && (
         <p className="description pb-4">

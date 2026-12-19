@@ -106,8 +106,8 @@ export default function Pipeline() {
   return (
     <div className="data-page">
       <h1 className="data-h1">Origination Pipeline</h1>
-      <hr className="hata-hr"/>
-      
+      <hr className="data-hr"/>
+
       <p className="description pb-4">Click an application below</p>
 
       {applications.length === 0 && <p>No applications yet.</p>}
