@@ -168,7 +168,7 @@ interface ApiService {
     ): ApplicationDetailResponse
 
     companion object {
-        private const val BASE_URL = "http://10.0.2.2:5000/"
+        private const val BASE_URL = "https://agentic-lender.onrender.com/"
 
         fun create(): ApiService {
             val logger = HttpLoggingInterceptor().apply {

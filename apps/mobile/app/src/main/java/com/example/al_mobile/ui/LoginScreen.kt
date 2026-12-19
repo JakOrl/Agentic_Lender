@@ -1,33 +1,29 @@
 package com.example.al_mobile.ui
 
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.material.icons.Icons
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.foundation.Image
-import androidx.compose.ui.res.painterResource
 import com.example.al_mobile.R
-import com.google.firebase.auth.FirebaseAuth
-import androidx.compose.foundation.clickable
 import com.example.al_mobile.network.ApiService
+import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.launch
-
 
 
 private val LightGrey = Color(0xFFD9D9D9)
@@ -84,26 +80,32 @@ fun LoginScreen(
         ) {
             Text(
                 text = "Welcome to",
-                fontSize = 24.sp,
-                textAlign = TextAlign.Center
+                fontSize = 20.sp,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.offset(y = (-20).dp)
             )
 
             Spacer(Modifier.height(6.dp))
 
             Row(
+                modifier = Modifier.offset(y = (-20).dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center
             ) {
                 Image(
                     painter = painterResource(id = R.drawable.house_icon),
                     contentDescription = "House Icon",
-                    modifier = Modifier.size(40.dp)
+                    modifier = Modifier
+                        .size(56.dp)
+                        .offset(y = (-3).dp)
                 )
-                Spacer(Modifier.width(10.dp))
+                Spacer(Modifier.width(8.dp))
                 Text(
                     text = "Agentic Lender",
-                    fontSize = 44.sp,
-                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
+                    fontSize = 32.sp,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Normal,
+                    maxLines = 1,
+                    softWrap = false
                 )
             }
 

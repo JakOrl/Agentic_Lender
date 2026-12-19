@@ -61,7 +61,7 @@ fun ApplicationFormScreen(
             }
         } else if (applicationStatus != null) {
             Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+                colors = CardDefaults.cardColors(containerColor = LightGreyCard, contentColor = Color.Black),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(vertical = 16.dp)

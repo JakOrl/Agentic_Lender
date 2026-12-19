@@ -1,26 +1,36 @@
 {
   "project_info": {
-    "project_number": "000000000000",
+    "project_number": "272106398615",
     "project_id": "al-agentic-lender",
-    "storage_bucket": "al-agentic-lender.appspot.com"
+    "storage_bucket": "al-agentic-lender.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:000000000000:android:0000000000000000000000",
+        "mobilesdk_app_id": "1:272106398615:android:0893900123272d325c9ad2",
         "android_client_info": {
           "package_name": "com.example.al_mobile"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "272106398615-tkpnkp4ko1msnqm7bf312p8damkpbufb.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
-          "current_key": "AIzaSyPLACEHOLDERKEY00000000000000000"
+          "current_key": "AIzaSyBcrwt232bXvK7eu_4E_lZ5EUXZAzSHGjM"
         }
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "272106398615-tkpnkp4ko1msnqm7bf312p8damkpbufb.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }
