@@ -138,7 +138,11 @@ export default function Pipeline() {
                 onClick={() => navigate(`/loan-dossier/${app.applicationId}`)}
                 className={`pipelineRow ${cols}`}
               >
-                <td className="no-highlight">{arrow}</td>
+                <td className="no-highlight">
+                  <span className="min-w-0 max-w-[20ch] truncate" title={app.applicationId}>
+                    {app.applicationId}
+                  </span>
+                </td>
                 <td className="no-highlight">{app.applicationId}</td>
                 <td className="no-highlight">{eur(app.requestedAmount)}</td>
                 <td className="no-highlight">{app.status}</td>
