@@ -41,4 +41,14 @@ function buildAiPayload(applicationId, property, application){
     };
 }
 
-module.exports = {AI_SCHEMA_VERSION, isPlainObject, buildAiPayload};
+// The hosted AI requires the same secret on both services. Local runs can
+// leave it unset; the browser and mobile app never receive this token.
+function aiRequestHeaders(){
+    const headers = {'Content-Type': 'application/json'};
+    if (process.env.AI_SERVICE_TOKEN) {
+        headers.Authorization = `Bearer ${process.env.AI_SERVICE_TOKEN}`;
+    }
+    return headers;
+}
+
+module.exports = {AI_SCHEMA_VERSION, isPlainObject, buildAiPayload, aiRequestHeaders};

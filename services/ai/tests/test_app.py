@@ -72,6 +72,21 @@ class AiEngineApiTests(unittest.TestCase):
         self.assertEqual(response.status_code, 400)
         self.assertEqual(response.get_json()["error"], "invalid_request")
 
+    def test_hosted_service_requires_matching_token_for_both_posts(self) -> None:
+        app = create_app({"AI_MODE": "fixture", "AI_SERVICE_TOKEN": "demo-token",
+                          "AI_REQUIRE_SERVICE_TOKEN": True})
+        client = app.test_client()
+        self.assertEqual(client.get("/health").status_code, 200)
+        for path, authenticated_status in (("/valuate", 200), ("/stress-test", 503)):
+            with self.subTest(path=path):
+                self.assertEqual(client.post(path, json={}).status_code, 401)
+                self.assertEqual(client.post(path, json={}, headers={"Authorization": "Bearer wrong"}).status_code, 401)
+                self.assertEqual(client.post(path, json={}, headers={"Authorization": "Bearer demo-token"}).status_code, authenticated_status)
+
+    def test_hosted_service_refuses_to_start_without_token(self) -> None:
+        with self.assertRaisesRegex(ValueError, "AI_SERVICE_TOKEN"):
+            create_app({"AI_MODE": "fixture", "AI_SERVICE_TOKEN": "", "AI_REQUIRE_SERVICE_TOKEN": True})
+
     def test_fixture_has_consistent_valuation_math(self) -> None:
         with EXAMPLE_PATH.open(encoding="utf-8") as stream:
             body = json.load(stream)

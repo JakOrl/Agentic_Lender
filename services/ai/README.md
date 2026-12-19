@@ -1,6 +1,6 @@
 # AI service
 
-`app.py` exposes `GET /health`, `POST /valuate` and `POST /stress-test` on port 5001. Valuation returns a property estimate, a four-section report and an advisory recommendation. Stress tests return an unsaved interest-rate comparison. `AI_MODE=fixture` selects the original synthetic valuation response; stress tests require the real model. Missing models return 503 unless startup valuation fixture fallback is enabled; inference failures always return 503.
+`app.py` exposes `GET /health`, `POST /valuate` and `POST /stress-test` on port 5001 locally, or the container port when hosted. Valuation returns a property estimate, a four-section report and an advisory recommendation. Stress tests return an unsaved interest-rate comparison. `AI_MODE=fixture` selects the original synthetic valuation response; stress tests require the real model. Missing models return 503 unless startup valuation fixture fallback is enabled; inference failures always return 503.
 
 For local valuation and stress testing, follow [Run](#run). The standard
 `requirements.txt` installs Flask and the pinned model libraries. The included
@@ -19,6 +19,74 @@ models work without Ollama or cloud API keys.
 Data comes from the [Ireland House Properties Dataset 2024](https://www.kaggle.com/datasets/adnankhalid007/ireland-house-properties-dataset-2024), with its publisher licence recorded as MIT. Inputs are county, floor area, bedrooms, property type and BER; the target is advertised price. `data/DATA_PROFILE.md` records cleaning and provenance. The two trained models are included in Git so a fresh clone can run the service and tests. Raw training data and Python environments stay local.
 
 Affordability uses illustrative prototype rules. The market section reports cached ECB evidence and its freshness. Every recommendation requires human review; Core owns database writes and application status changes.
+
+## Hosted demo on Render or Hugging Face Spaces
+
+The Dockerfile contains the trained models and cached evidence. It uses Python
+3.11 and Gunicorn, binds to `0.0.0.0:$PORT` (7860 if unset), and runs one worker
+with two threads. The default is the real-model Python report (`none`), without
+Ollama, API keys or fixture fallback. This keeps the demo independent of cloud
+quotas and the 30-second Core request deadline.
+
+For Render, create a **Docker Web Service** connected to this repository. Use
+`services/ai` as the root directory, `Dockerfile` as the Dockerfile and `.` as
+the Docker build context. Set the health check path to `/health`. The image also
+works as a Docker Space on Hugging Face when it is built from `services/ai`.
+For a local container check from the repository root:
+
+```bash
+docker build -t al-ai-demo services/ai
+# Create a local secret; keep it in the current shell or a password manager.
+export AI_SERVICE_TOKEN="$(openssl rand -hex 32)"
+docker run --rm -p 5001:7860 -e AI_SERVICE_TOKEN al-ai-demo
+```
+
+In the hosting dashboard, set `AI_SERVICE_TOKEN` to a generated secret. The
+Docker service requires this setting at startup. Core must use exactly the same
+secret in its own server environment, and set `AI_URL` to the deployed HTTPS
+base URL (without a trailing slash). No Firebase keys are needed by AL-AI.
+Keep both secrets in the hosting dashboard, never in the repository or clients.
+The existing local setup works with both token settings empty. The health route
+is public; both POST routes require the configured token.
+
+Verify the hosted service using the bundled fictional requests:
+
+```bash
+# Replace this with the deployed HTTPS base URL and set AI_SERVICE_TOKEN locally.
+export AI_URL=https://YOUR-AI-SERVICE.onrender.com
+curl -fsS "$AI_URL/health"
+curl -fsS "$AI_URL/valuate" -H 'Content-Type: application/json' \
+  -H "Authorization: Bearer $AI_SERVICE_TOKEN" \
+  --data-binary @services/ai/examples/example_request.json
+curl -fsS "$AI_URL/stress-test" -H 'Content-Type: application/json' \
+  -H "Authorization: Bearer $AI_SERVICE_TOKEN" \
+  --data-binary @services/ai/examples/stress_test_request.json
+```
+
+Expect health `ok`, `mode=model_demo`, `modelReady=true`, provider `none`,
+valuation and stress-test HTTP 200, and `humanReviewRequired=true`. A POST
+without the token should return 401. For the demo, wake both hosted services
+before starting, then run one fictional application through Core, review the
+report in Web, and run a stress test. Verify the underwriter's separate approval
+and ledger flow. Core retains its 30-second timeout and existing 502 handling.
+If hosting fails, use the local setup below.
+
+### Provider limits
+
+| Provider | Observed full graph (three fictional cases, 11 Nov) | Limitation |
+|---|---:|---|
+| Qwen 1.7B via Ollama | 23.6–35.2 seconds | Local RAM/CPU and model availability; can exceed Core's deadline. Remains a local option. |
+| Gemini Flash-Lite | 10.6–20.6 seconds | Free-tier quotas, busy responses and model availability. The larger Flash model exceeded the deadline. |
+| Groq GPT-OSS 20B | 2.1–4.8 seconds | Free-tier quotas and transient service errors; timing is not guaranteed. |
+| Mixed committee | Varies across providers | Depends on all three providers and a local Ollama instance. |
+
+A provider timeout, invalid response or exhausted quota returns 503; Core returns
+502 and preserves the application as `Applied`. A retry after fixing the cause
+is possible. The service never automatically buys capacity or silently changes
+providers. For the integrated hosted demo, use `none`; it still runs the trained
+model and Python calculations. If enabling a single cloud provider later, use a
+server-side secret (`GROQ_API_KEY` or `GEMINI_API_KEY`) and test the full Core
+request first. Keep the 25-second workflow deadline below Core's 30 seconds.
 
 ## Cloud models and LangGraph committee (AI-09)
 
@@ -200,7 +268,8 @@ quota, missing model, invalid output and workflow timeout. The service returns
 
 ### Verification record, 11 November 2026
 
-The restored local environment passed all 121 automated tests. Nine explicit
+The restored local environment passed 121 automated tests on 11 November.
+The later dependency fix (PR #55) passed all 122 tests. Nine explicit
 live comparisons completed using the three bundled cases on each provider.
 Each comparison ran all four roles through that provider and retained the
 calculated valuation, repayment fields, source records and human-review flag.
