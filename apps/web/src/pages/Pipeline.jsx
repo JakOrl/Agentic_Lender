@@ -106,6 +106,7 @@ export default function Pipeline() {
   return (
     <div className="data-page">
       <h1 className="data-h1">Origination Pipeline</h1>
+      <hr className="data-hr"/>
 
       <p className="description pb-4">Click an application below</p>
 
@@ -116,7 +117,7 @@ export default function Pipeline() {
           <thead>
             <tr className={`pipeline-head-row ${cols}`}>
               <th></th>
-              <th>application id</th>
+              <th>reference</th>
               <th>requested amount</th>
               <th>status</th>
               <th>ltv</th>
@@ -138,7 +139,11 @@ export default function Pipeline() {
                 className={`pipelineRow ${cols}`}
               >
                 <td className="no-highlight">{arrow}</td>
-                <td className="no-highlight">{app.applicationId}</td>
+                <td className="no-highlight">
+                  <span className="min-w-0 max-w-[20ch] truncate" title={app.applicationId}>
+                    {app.applicationId}
+                  </span>
+                </td>
                 <td className="no-highlight">{eur(app.requestedAmount)}</td>
                 <td className="no-highlight">{app.status}</td>
                 <td className="no-highlight">{pct(reports[app.applicationId]?.valuation?.verifiedLtv)}</td>

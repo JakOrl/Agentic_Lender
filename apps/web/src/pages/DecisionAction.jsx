@@ -126,6 +126,7 @@ export default function DecisionAction() {
   return (
     <div className="data-page">
       <h1 className="data-h1">Decision Action: {applicationId}</h1>
+      <hr className="data-hr"/>
       <p className="description">Borrower: {application.borrowerId}</p>
       <p className="description pb-4">Status: {label(application.status)}</p>
 

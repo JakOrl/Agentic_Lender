@@ -175,6 +175,7 @@ export default function LoanDossier() {
   return (
     <div className="data-page">
       <h1 className="data-h1">Loan Dossier: {application.applicationId}</h1>
+      <hr className="data-hr"/>
 
       {!report && (
         <p className="description pb-4">
@@ -182,7 +183,10 @@ export default function LoanDossier() {
         </p>
       )}
       
-      <div><Lifecycle status={application.status}/></div>
+      <div>
+        <h2 className="pt-2">Progress Status</h2>
+        <Lifecycle status={application.status}/>
+      </div>
 
       <h2 className="mt-4">Info</h2>
       <div className="grid grid-cols-2 gap-4 items-start mb-10">
