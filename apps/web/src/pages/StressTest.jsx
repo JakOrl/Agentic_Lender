@@ -202,6 +202,7 @@ export default function StressTest() {
         <h1 className="data-h1">
             Stress Test{single ? `: ${applicationId}` : ": Active Portfolio"}
         </h1>
+        <hr className="data-hr"/>   
 
         <p role="note" className="description pb-1">
             This simulates an interest-rate shock, compared with the illustrative{" "}

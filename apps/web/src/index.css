@@ -217,10 +217,14 @@ html {
     @apply text-fluid-h1 mb-2 my-blue-text-shadow;
   }
   .data-h1 {
-    @apply text-fluid-h1 mb-4 pt-4 pb-1 -ml-1
+    @apply text-fluid-h1 mb-1 pt-4 pb-1 -ml-1
   }
   h2 {
     @apply text-fluid-h2 mb-2;
+  }
+
+  .data-hr {
+    @apply text-white light:text-offBlack mb-2
   }
 
 
@@ -383,7 +387,7 @@ html {
   ----------------------------------------------------------------*/
 
   .sidebar-background {
-    @apply h-full w-65 fixed left-0 bg-offBlack light:bg-white p-3 white-card-shadow light:black-card-shadow
+    @apply h-full w-65 fixed left-0 z-30 bg-offBlack light:bg-white p-3 white-card-shadow light:black-card-shadow
       flex flex-col
   }
 
