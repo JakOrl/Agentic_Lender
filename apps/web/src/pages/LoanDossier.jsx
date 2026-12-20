@@ -404,7 +404,7 @@ export default function LoanDossier() {
             </tbody>
           </table>
 
-          <div className="my-3">
+          <div className="mt-3">
             <button className="action-button-login" onClick={handleVerify} disabled={verifying}>
               {verifying ? "Checking..." : "Verify against ledger"}
             </button>
