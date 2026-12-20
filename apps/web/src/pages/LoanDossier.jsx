@@ -350,7 +350,7 @@ export default function LoanDossier() {
                   </tbody>
                 </table>
                 {r.source.greenDiscountReason && (
-                  <p className="description">
+                  <p className="description pt-2">
                     {REASONS[r.source.greenDiscountReason] ?? label(r.source.greenDiscountReason)}
                   </p>
                 )}
