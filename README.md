@@ -164,7 +164,7 @@ npm run dev
 Open http://localhost:5173.
 
 **7. Mobile app**
-The app points at the live Core by default. To use your local Core, change `BASE_URL` in `apps/mobile/app/src/main/java/com/example/al_mobile/network/ApiService.kt` to `http://10.0.2.2:5000/`, which is the emulator's address for your PC. Then open `apps/mobile` in Android Studio, start an emulator and press Run.
+The app points at the live system by default. To use your local setup, make the two changes in "Run against a local Core" in `apps/mobile/README.md`: set `BASE_URL` to `http://10.0.2.2:5000/`, and connect to the Auth emulator in `MainActivity.kt`. Then open `apps/mobile` in Android Studio, start an emulator and press Run. Change both back to use the live system again.
 
 ### Test logins
 
