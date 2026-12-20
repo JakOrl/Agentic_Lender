@@ -85,7 +85,7 @@ export default function AgentCarousel() {
                     transform: `translateX(calc(50% - 20em - ${current} * (40em + 1.5rem)))`,
                 }}
             >
-                {AGENT_CARDS.map((card, i) => (
+                {AGENT_CARDS.map((card) => (
                     <div key={card.heading} className="agent-card">
                         <div className="div-black-background">
                             <div className={card.gifClass}>

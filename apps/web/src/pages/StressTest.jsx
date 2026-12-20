@@ -102,11 +102,7 @@ export default function StressTest() {
     const single = !!applicationId;
 
     useEffect(() => {
-        runId.current += 1; // drop any run still in flight for the previous scope
-        setRows({});
-        setRanBps(null);
-        setRunning(false);
-        setApps(null);
+        let cancelled = false;
 
         //==================================================================
         // load
@@ -114,19 +110,37 @@ export default function StressTest() {
         // filtered to the active statuses, and stores them in state.
         // Failures go to handleLoadError.
         //==================================================================
+
         async function load() {
-        try {
-            if (single) {
-            setApps([await apiGet(`/applications/${applicationId}`)]);
-            } else {
-            const data = await apiGet("/applications");
-            setApps(data.applications.filter((a) => ACTIVE_STATUSES.includes(a.status)));
+            try {
+                if (single) {
+                    const app = await apiGet(`/applications/${applicationId}`);
+
+                    if (!cancelled) setApps([app]);
+                } else {
+                    const data = await apiGet("/applications");
+
+                    if (!cancelled) {
+                        setApps(
+                            data.applications.filter((a) =>
+                                ACTIVE_STATUSES.includes(a.status)
+                            )
+                        );
+                    }
+                }
+            } catch (err) {
+                if (!cancelled) {
+                    handleLoadError(err, navigate, setError);
+                }
             }
-        } catch (err) {
-            handleLoadError(err, navigate, setError);
         }
-        }
+
         load();
+
+        return () => {
+            cancelled = true;
+            runId.current += 1;
+        };
     }, [applicationId, single, navigate]);
 
     //==================================================================

@@ -81,9 +81,18 @@ function LogoutButton() {
 //==================================================================
 export default function Sidebar() {
     const { pathname } = useLocation();
-    const [lastId, setLastId] = useState(null);
     const [accountName, setAccountName] = useState("");
     const [role, setRole] = useState("");
+
+    const lastId = (() => {
+        if (pathname === "/login") return null;
+
+        const m = pathname.match(
+            /^\/(?:loan-dossier|audit-console|decision-action|message-borrower|export-summary)\/([^/]+)/
+        );
+
+        return m ? m[1] : null;
+    })();
 
     useEffect(() => {
         let cancelled = false;
@@ -92,7 +101,6 @@ export default function Sidebar() {
             if (!user) {
                 setAccountName("");
                 setRole("");
-                setLastId(null);
                 return;
             }
 
@@ -120,17 +128,6 @@ export default function Sidebar() {
             stopListening();
         };
     }, []);
-
-    useEffect(() => {
-        if (pathname === "/login") {
-            setLastId(null);
-            return;
-        }
-        const m = pathname.match(
-            /^\/(?:loan-dossier|audit-console|decision-action|message-borrower|export-summary)\/([^/]+)/
-        );
-        if (m) setLastId(m[1]);
-    }, [pathname]);
 
     if (
         pathname === "/login" ||
