@@ -157,7 +157,7 @@ Run them from Android Studio (right-click `app/src/test` and choose Run Tests), 
 | MOB-05 my applications | Done. Real `GET /applications`. |
 | GRN-02 BER certificate field | Done. The field is sent to Core as `berCertificateRef` and Core stores it with `berRating`. Checked in the Firestore emulator. |
 | GRN-05 APR breakdown | Done. For `Underwriter_Approved` and `Funded` applications the card shows the base APR, the discount and the final APR from `GET /applications/{id}`, or "No green discount applied" with Core's reason. Checked with test data entered by hand in the Firestore emulator. It has not been run through a real underwriter approval yet. |
-| MOB-06 message thread | Done on the borrower side. Opens from the Messages button on an application. Sending and reading work against Core, and the thread checks for new messages every 10 seconds. A broker reply added in the Firestore emulator was checked. The broker side (WEB-09 on the web portal) is merged but has not been tested together with the app yet. |
+| MOB-06 message thread | Done. Opens from the Messages button on an application. Sending and reading work against Core, and the thread checks for new messages every 10 seconds. A broker reply sent from the web portal (WEB-09) on another laptop showed up in the app. |
 | MOB-08 support and feedback | Done. The Support button on My applications opens the form. Core stores the message in `feedback`, and the app shows a confirmation. |
 
 Test cases and the use case are in `docs/use_cases/UC-EP1-Mobile.md`. Wireframes are in `docs/wireframes/mobile/`.
@@ -175,7 +175,6 @@ Test cases and the use case are in `docs/use_cases/UC-EP1-Mobile.md`. Wireframes
 - The lists do not refresh on pull down. Reopen the screen to reload.
 - `minSdk` is 35, which is high for real devices.
 - The example instrumented test in `androidTest` is not replaced.
-- A broker reply was checked with a message added in the Firestore emulator. The web portal's broker panel has not been tested together with the app yet.
 - The message thread checks for new messages every 10 seconds. It is not instant, and a reply can take up to 10 seconds to show.
 - Feedback is stored by Core only. The app can't read it back.
-- Every Sprint 3 test case has been run. The broker reply was checked with an emulator message and not with the web portal. See the use case file.
+- Every Sprint 3 test case has been run. See the use case file.
