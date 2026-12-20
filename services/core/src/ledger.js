@@ -18,7 +18,7 @@ const LOAN_NOTE_ABI = [
     'error NoteNotFound(bytes32 applicationKey)',
 ];
 
-const LEDGER_TIMEOUT_MS = 20000;
+const LEDGER_TIMEOUT_MS = Number(process.env.LEDGER_TIMEOUT_MS || 60000);
 
 //==================================================================
 // The on-chain key for an application: keccak256 of its id, so the

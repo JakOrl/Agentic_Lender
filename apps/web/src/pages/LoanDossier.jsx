@@ -237,8 +237,8 @@ export default function LoanDossier() {
         </div>
       </div>
 
+      <h2>Asking Price vs Model</h2>
       <div className="white-card-shadow light:black-card-shadow p-3 my-4">
-        <h2>Asking Price vs Model</h2>
         <PriceRange asking={v.asking} estimate={v.estimate} range={v.range} />
         <p className="description">
           The model range is a calibration residual range, not a per-property confidence. Model-based
@@ -252,8 +252,8 @@ export default function LoanDossier() {
         <CountyMap county={property.county} />
       </div>
 
+      <h2>Affordability & DTI</h2>
       <div className="white-card-shadow light:black-card-shadow p-3 my-4">
-        <h2>Affordability & DTI</h2>
         {a.hasAffordability && a.repaymentShare !== null ? (
           <div className="progress-bar-div">
             <table>
@@ -296,8 +296,8 @@ export default function LoanDossier() {
         )}
       </div>
 
+      <h2>Committee Decision (AI Recommendation)</h2>
       <div className="white-card-shadow light:black-card-shadow p-3 my-4">
-        <h2>Committee Decision (AI Recommendation)</h2>
         {decision ? (
           <div>
             <p><strong>{label(decision.decision)}</strong></p>
@@ -320,128 +320,134 @@ export default function LoanDossier() {
       </div>
 
       {application.decidedAt && (
-        <div className="white-card-shadow light:black-card-shadow p-3 my-4">
+        <div>
           <h2>Underwriter Decision</h2>
-          <table>
-            <tbody>
-              <Row k="Outcome">{isDeclined ? "Declined" : "Approved"}</Row>
-              <Row k="Decided">{date(application.decidedAt)}</Row>
-              <Row k="Notes">{application.underwriterNotes || NOT_VALUED}</Row>
-            </tbody>
-          </table>
+          <div className="white-card-shadow light:black-card-shadow p-3 my-4">
+            <table>
+              <tbody>
+                <Row k="Outcome">{isDeclined ? "Declined" : "Approved"}</Row>
+                <Row k="Decided">{date(application.decidedAt)}</Row>
+                <Row k="Notes">{application.underwriterNotes || NOT_VALUED}</Row>
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
 
       {!isDeclined && (
-        <div className="white-card-shadow light:black-card-shadow p-3 my-4">
+        <div>
           <h2>APR Breakdown</h2>
-          {r.hasApr ? (
-            <>
-              <table>
-                <tbody>
-                  <Row k="Base APR">{apr(r.source.baseApr)}</Row>
-                  <Row k="Green Discount">
-                    {((r.source.discountBasisPoints ?? 0) / 100).toFixed(2)}%
-                  </Row>
-                  <Row k="Final APR">{apr(r.finalApr)}</Row>
-                </tbody>
-              </table>
-              {r.source.greenDiscountReason && (
-                <p className="description">
-                  {REASONS[r.source.greenDiscountReason] ?? label(r.source.greenDiscountReason)}
-                </p>
-              )}
-            </>
-          ) : (
-            <>
-              <p className="description">
-                The final APR is set when an underwriter approves the application.
-              </p>
-              {r.hasGreenProvisional && (
+          <div className="white-card-shadow light:black-card-shadow p-3 my-4">
+            {r.hasApr ? (
+              <>
                 <table>
                   <tbody>
-                    <Row k="Provisionally Green eligible">
-                      {yesNo(r.strategist.greenMortgageEligibleProvisional)}
+                    <Row k="Base APR">{apr(r.source.baseApr)}</Row>
+                    <Row k="Green Discount">
+                      {((r.source.discountBasisPoints ?? 0) / 100).toFixed(2)}%
                     </Row>
-                    <Row k="Illustrative base APR">{apr(r.strategist.baselineApr)}</Row>
-                    <Row k="Proposed discount">
-                      {((r.strategist.proposedGreenDiscountBasisPoints ?? 0) / 100).toFixed(2)}%
-                    </Row>
-                    <Row k="Illustrative discounted APR">
-                      {apr(r.strategist.illustrativeDiscountedApr)}
-                    </Row>
-                    <Row k="BER proof confirmed">{yesNo(application.greenProofConfirmed)}</Row>
+                    <Row k="Final APR">{apr(r.finalApr)}</Row>
                   </tbody>
                 </table>
-              )}
-              {r.strategist?.greenMortgagePolicyNote && (
-                <p className="description">{r.strategist.greenMortgagePolicyNote}</p>
-              )}
-              <p className="description">
-                These rates are illustrative. The discount applies only after the underwriter
-                verifies the BER certificate.
-              </p>
-            </>
-          )}
+                {r.source.greenDiscountReason && (
+                  <p className="description">
+                    {REASONS[r.source.greenDiscountReason] ?? label(r.source.greenDiscountReason)}
+                  </p>
+                )}
+              </>
+            ) : (
+              <>
+                <p className="description">
+                  The final APR is set when an underwriter approves the application.
+                </p>
+                {r.hasGreenProvisional && (
+                  <table>
+                    <tbody>
+                      <Row k="Provisionally Green eligible">
+                        {yesNo(r.strategist.greenMortgageEligibleProvisional)}
+                      </Row>
+                      <Row k="Illustrative base APR">{apr(r.strategist.baselineApr)}</Row>
+                      <Row k="Proposed discount">
+                        {((r.strategist.proposedGreenDiscountBasisPoints ?? 0) / 100).toFixed(2)}%
+                      </Row>
+                      <Row k="Illustrative discounted APR">
+                        {apr(r.strategist.illustrativeDiscountedApr)}
+                      </Row>
+                      <Row k="BER proof confirmed">{yesNo(application.greenProofConfirmed)}</Row>
+                    </tbody>
+                  </table>
+                )}
+                {r.strategist?.greenMortgagePolicyNote && (
+                  <p className="description">{r.strategist.greenMortgagePolicyNote}</p>
+                )}
+                <p className="description">
+                  These rates are illustrative. The discount applies only after the underwriter
+                  verifies the BER certificate.
+                </p>
+              </>
+            )}
+          </div>
         </div>
       )}
 
       {loanNote && (
-        <div className="white-card-shadow light:black-card-shadow p-3 my-4">
+        <div>
           <h2>Loan Note</h2>
-          <table>
-            <tbody>
-              <Row k="Principal">{eur(loanNote.principal)}</Row>
-              <Row k="Term">{loanNote.termYears} years</Row>
-              <Row k="APR">
-                {apr(loanNote.apr)}
-                {Number.isFinite(loanNote.aprBasisPoints) && ` (${loanNote.aprBasisPoints} bps)`}
-              </Row>
-              <Row k="Token id">{loanNote.tokenId}</Row>
-              <Row k="Transaction id"><code className="break-all">{loanNote.blockchainTxId}</code></Row>
-              <Row k="SHA-256 hash"><code className="break-all">{loanNote.sha256Hash}</code></Row>
-              <Row k="Minted">{date(loanNote.mintedAt)}</Row>
-            </tbody>
-          </table>
+          <div className="white-card-shadow light:black-card-shadow p-3 my-4">
+            <table>
+              <tbody>
+                <Row k="Principal">{eur(loanNote.principal)}</Row>
+                <Row k="Term">{loanNote.termYears} years</Row>
+                <Row k="APR">
+                  {apr(loanNote.apr)}
+                  {Number.isFinite(loanNote.aprBasisPoints) && ` (${loanNote.aprBasisPoints} bps)`}
+                </Row>
+                <Row k="Token id">{loanNote.tokenId}</Row>
+                <Row k="Transaction id"><code className="break-all">{loanNote.blockchainTxId}</code></Row>
+                <Row k="SHA-256 hash"><code className="break-all">{loanNote.sha256Hash}</code></Row>
+                <Row k="Minted">{date(loanNote.mintedAt)}</Row>
+              </tbody>
+            </table>
 
-          <div className="mt-3">
-            <button className="action-button-login" onClick={handleVerify} disabled={verifying}>
-              {verifying ? "Checking..." : "Verify against ledger"}
-            </button>
-          </div>
-          {verifyError && <p role="alert">{verifyError}</p>}
-          {verifyResult && (
-            <div role="status">
-              <p>
-                <strong>
-                  {verifyResult.match ? "Match: record is unchanged." : "Mismatch detected."}
-                </strong>
-              </p>
-              <table>
-                <tbody>
-                  <Row k="Saved decision unchanged">{yesNo(verifyResult.recordMatch)}</Row>
-                  <Row k="Audit record matches chain">
-                    {verifyResult.chainHash === null ? "Not on chain" : yesNo(verifyResult.chainMatch)}
-                  </Row>
-                  {Array.isArray(verifyResult.changedFields) && verifyResult.changedFields.length > 0 && (
-                    <Row k="Changed fields">{verifyResult.changedFields.join(", ")}</Row>
-                  )}
-                  <Row k="Checked">{date(verifyResult.checkedAt)}</Row>
-                </tbody>
-              </table>
-              {verifyResult.chainHash === null && (
-                <p className="description">
-                  No hash was found on the ledger. If the local Hardhat node was restarted, the note
-                  is no longer on chain.
-                </p>
-              )}
+            <div className="my-3">
+              <button className="action-button-login" onClick={handleVerify} disabled={verifying}>
+                {verifying ? "Checking..." : "Verify against ledger"}
+              </button>
             </div>
-          )}
+            {verifyError && <p role="alert">{verifyError}</p>}
+            {verifyResult && (
+              <div role="status">
+                <p>
+                  <strong>
+                    {verifyResult.match ? "Match: record is unchanged." : "Mismatch detected."}
+                  </strong>
+                </p>
+                <table>
+                  <tbody>
+                    <Row k="Saved decision unchanged">{yesNo(verifyResult.recordMatch)}</Row>
+                    <Row k="Audit record matches chain">
+                      {verifyResult.chainHash === null ? "Not on chain" : yesNo(verifyResult.chainMatch)}
+                    </Row>
+                    {Array.isArray(verifyResult.changedFields) && verifyResult.changedFields.length > 0 && (
+                      <Row k="Changed fields">{verifyResult.changedFields.join(", ")}</Row>
+                    )}
+                    <Row k="Checked">{date(verifyResult.checkedAt)}</Row>
+                  </tbody>
+                </table>
+                {verifyResult.chainHash === null && (
+                  <p className="description">
+                    No hash was found on the ledger. If the local Hardhat node was restarted, the note
+                    is no longer on chain.
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
         </div>
       )}
 
       {role === "underwriter" && application.status === "Underwriter_Approved" && (
-        <div className="my-4">
+        <div className="my-4 p-3 white-card-shadow light:black-card-shadow">
           <button className="action-button-login" onClick={handleMint} disabled={minting}>
             {minting ? "Minting..." : "Mint loan note"}
           </button>
