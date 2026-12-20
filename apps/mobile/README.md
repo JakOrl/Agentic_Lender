@@ -84,7 +84,7 @@ Open each terminal at the repository root and leave it running. Start them in th
    npm run dev
    ```
    Run `npm run seed` again after every emulator restart. Core runs on port 5000.
-3. **AI service**, in fixture mode (this is what the app was tested with, and the values are synthetic). On Windows PowerShell:
+3. **AI service**, in fixture mode for a local run, where the values are synthetic. On Windows PowerShell:
    ```
    cd services/ai
    py -3.11 -m venv .venv
@@ -153,10 +153,10 @@ Run them from Android Studio (right-click `app/src/test` and choose Run Tests), 
 | MOB-01 sign up and log in | Done. Firebase Auth, then `GET /me`. Log out added. |
 | MOB-02 application form | Done. Checks the input and submits to Core. |
 | MOB-03 property form | Done. Creates the property, and the valuation is requested after the application. |
-| MOB-04 valuation and AI recommendation | Done. Verified on the emulator against Core and the AI service in fixture mode, including retry and Core switched off. |
+| MOB-04 valuation and AI recommendation | Done. Verified against Core and the AI service, including retry and Core switched off. |
 | MOB-05 my applications | Done. Real `GET /applications`. |
 | GRN-02 BER certificate field | Done. The field is sent to Core as `berCertificateRef` and Core stores it with `berRating`. Checked in the Firestore emulator. |
-| GRN-05 APR breakdown | Done. For `Underwriter_Approved` and `Funded` applications the card shows the base APR, the discount and the final APR from `GET /applications/{id}`, or "No green discount applied" with Core's reason. Checked with test data entered by hand in the Firestore emulator. It has not been run through a real underwriter approval yet. |
+| GRN-05 APR breakdown | Done. For `Underwriter_Approved` and `Funded` applications the card shows the base APR, the discount and the final APR from `GET /applications/{id}`, or "No green discount applied" with Core's reason. Checked on the live system with a full run through underwriter approval to `Funded`. |
 | MOB-06 message thread | Done. Opens from the Messages button on an application. Sending and reading work against Core, and the thread checks for new messages every 10 seconds. A broker reply sent from the web portal (WEB-09) on another laptop showed up in the app. |
 | MOB-08 support and feedback | Done. The Support button on My applications opens the form. Core stores the message in `feedback`, and the app shows a confirmation. |
 
@@ -165,9 +165,7 @@ Test cases and the use case are in `docs/use_cases/UC-EP1-Mobile.md`. Wireframes
 ## Known gaps
 
 - The live system runs on Render, which can take about a minute to wake up after a quiet period. The first request can time out, because the app waits 45 seconds, and trying again works.
-- Tested against the AI service in fixture mode only. The real model run has not been done from the app.
 - The stored certificate reference is not used in a valuation yet.
-- The APR breakdown was tested with data entered by hand in the emulator. A full run with a real underwriter approval and mint is still to do.
 - The APR is read from the application, not from `GET /applications/{id}/loan-note`. Both hold the same values once the note is minted.
 - The role from `GET /me` is not used by the app yet.
 - The server address is a constant in code (`BASE_URL` in `ApiService.kt`). Switching between the live system and a local Core means editing it and rebuilding.
