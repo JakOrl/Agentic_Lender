@@ -45,7 +45,7 @@ Nothing needs to be installed to use the web portal.
 | AL-Web | Vercel | https://agentic-lender-jval.vercel.app |
 | AL-Core | Render (free tier) | https://agentic-lender.onrender.com (check `/health`) |
 | AL-AI Engine | Vercel | https://agentic-lender-ai.vercel.app (check `/health`) |
-| Ledger | Ethereum Sepolia test network | LoanNote contract `0x7aC247e43e33a5F097b20255FC1cb2Ff36B91e55`, viewable at https://sepolia.etherscan.io/address/0x7aC247e43e33a5F097b20255FC1cb2Ff36B91e55 |
+| Ledger | Ethereum Sepolia test network | LoanNote contract `0x2fAA18e81Ad6194f921cf5142D6489753f9AE026`, viewable at https://sepolia.etherscan.io/address/0x2fAA18e81Ad6194f921cf5142D6489753f9AE026 |
 | Auth and database | Firebase | Project `al-agentic-lender` |
 
 ### Using it

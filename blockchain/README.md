@@ -61,7 +61,7 @@ The local chain forgets everything when it stops, so after restarting `npm run n
 
 ### On Sepolia (live)
 
-The live contract is at `0x7aC247e43e33a5F097b20255FC1cb2Ff36B91e55` (https://sepolia.etherscan.io/address/0x7aC247e43e33a5F097b20255FC1cb2Ff36B91e55). Unlike the local chain, it keeps its loan notes for good, so it only needs deploying once.
+The live contract is at `0x2fAA18e81Ad6194f921cf5142D6489753f9AE026` (https://sepolia.etherscan.io/address/0x2fAA18e81Ad6194f921cf5142D6489753f9AE026). Unlike the local chain, it keeps its loan notes for good, so it only needs deploying once.
 
 To deploy it again, for example after changing the contract:
 
