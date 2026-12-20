@@ -253,7 +253,7 @@ export default function LoanDossier() {
       </div>
 
       <h2>Affordability & DTI</h2>
-      <div className="white-card-shadow light:black-card-shadow p-3 my-4">
+      <div>
         {a.hasAffordability && a.repaymentShare !== null ? (
           <div className="progress-bar-div">
             <table>
