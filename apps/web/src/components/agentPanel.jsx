@@ -87,8 +87,8 @@ export function AgentPanel({ agent, title, frameFirst = false, children }) {
         <div
         className={
             blue
-            ? "blue-card-shadow p-3 h-90 bg-accentGray light:black-card-shadow light:bg-mainBlueFaded"
-            : "white-card-shadow light:black-card-shadow p-3 h-90"
+            ? "sticky top-4 self-start blue-card-shadow p-3 h-90 bg-accentGray light:black-card-shadow light:bg-mainBlueFaded"
+            : "sticky top-4 self-start white-card-shadow light:black-card-shadow p-3 h-90"
         }
         >
         <AgentFrame agent={agent} />
@@ -96,7 +96,7 @@ export function AgentPanel({ agent, title, frameFirst = false, children }) {
     );
 
     return (
-        <div className="grid grid-cols-2 gap-4 items-center my-4">
+        <div className="grid grid-cols-2 gap-4 items-start my-4">
         {frameFirst && frame}
         <Card heading={title}>{children}</Card>
         {!frameFirst && frame}

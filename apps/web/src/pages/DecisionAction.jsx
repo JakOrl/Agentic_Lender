@@ -261,9 +261,11 @@ export default function DecisionAction() {
       )}
 
       {application.status === "Underwriter_Approved" && (
-        <button className="action-button-login" onClick={() => navigate(`/loan-dossier/${applicationId}`)}>
-          Go to dossier to mint
-        </button>
+        <div className="p-3 white-card-shadow light:black-card-shadow w-fit">
+          <button className="action-button-login" onClick={() => navigate(`/loan-dossier/${applicationId}`)}>
+            Go to dossier to mint
+          </button>
+        </div>
       )}
     </div>
   );
