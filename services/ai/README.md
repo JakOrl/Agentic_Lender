@@ -20,40 +20,98 @@ Data comes from the [Ireland House Properties Dataset 2024](https://www.kaggle.c
 
 Affordability uses illustrative prototype rules. The market section reports cached ECB evidence and its freshness. Every recommendation requires human review; Core owns database writes and application status changes.
 
-## Hosted demo on Render or Hugging Face Spaces
+## Hosted demo on Vercel
 
-The Dockerfile contains the trained models and cached evidence. It uses Python
-3.11 and Gunicorn, binds to `0.0.0.0:$PORT` (7860 if unset), and runs one worker
-with two threads. The default is the real-model Python report (`none`), without
-Ollama, API keys or fixture fallback. This keeps the demo independent of cloud
-quotas and the 30-second Core request deadline.
+The AI Engine is live at **https://agentic-lender-ai.vercel.app**.
+The public health check is https://agentic-lender-ai.vercel.app/health.
+Core on Render uses that HTTPS base URL without a trailing slash.
 
-For Render, create a **Docker Web Service** on the Free instance plan connected to this repository. Use
-`services/ai` as the root directory, `Dockerfile` as the Dockerfile and `.` as
-the Docker build context. Set the health check path to `/health`. The image also
-works as a Docker Space on Hugging Face when it is built from `services/ai`.
-For a local container check from the repository root:
+The deployed Flask app uses the trained model and Python committee report
+(`AI_LLM_PROVIDER=none`). This avoids external LLM quotas and keeps the model
+independent of Gemini, Groq and Ollama during the demo. Fixture fallback is
+disabled. The health endpoint is public and both POST endpoints require the
+shared Core bearer token.
+
+### Vercel project settings
+
+| Setting | Value |
+|---|---|
+| Project | `agentic-lender-ai` (scope `a0-n`) |
+| Framework preset | Flask |
+| Entrypoint | `app.py` (exports `app`) |
+| Python runtime | 3.12 (`.python-version` in the deployment source) |
+| Function region | Dublin (`dub1`) |
+| Source root | Staged contents of `services/ai` (see below) |
+| Build and output settings | Framework defaults, no custom build command or output directory |
+| Production domain | `agentic-lender-ai.vercel.app` |
+
+Set these environment variables for **Production** in the AI project's Vercel
+settings before deploying. The original deployment uses a direct source upload
+rather than an automatic GitHub deployment, so changes on main require a
+redeploy.
+
+| Variable | Value |
+|---|---|
+| `AI_MODE` | `model` |
+| `AI_ALLOW_FIXTURE_FALLBACK` | `false` |
+| `AI_LLM_PROVIDER` | `none` |
+| `AI_REQUIRE_SERVICE_TOKEN` | `true` |
+| `AI_SERVICE_TOKEN` | Existing shared secret (store as a sensitive environment variable) |
+
+Core's Render settings must contain `AI_URL=https://agentic-lender-ai.vercel.app`
+and the same `AI_SERVICE_TOKEN` value. Generate a strong shared secret only when
+setting up a new instance or rotating the existing token, and update both hosts
+together. No Firebase credentials or cloud LLM keys are needed by the hosted AI.
+Keep the token in the hosting dashboards and out of Git and client code.
+
+### Redeploy from main
+
+The current deployment was built from the AI files merged in PR #85. To recreate
+its source layout, use the commands below from a checkout of the current main
+branch. They create a temporary deployment directory from tracked Git files,
+keep the local Python 3.11 setup intact and exclude training data, reports, tests,
+virtual environments and local secrets from the uploaded source.
 
 ```bash
-docker build -t al-ai-demo services/ai
-# Create a local secret; keep it in the current shell or a password manager.
-export AI_SERVICE_TOKEN="$(openssl rand -hex 32)"
-docker run --rm -p 5001:7860 -e AI_SERVICE_TOKEN al-ai-demo
+# Run from the repository root with main checked out and up to date.
+stage=$(mktemp -d)
+git archive HEAD services/ai | tar -xf - -C "$stage"
+src="$stage/services/ai"
+deploy="$stage/vercel-ai"
+mkdir -p "$deploy/models" "$deploy/evidence" "$deploy/examples"
+cp "$src"/*.py "$src"/requirements*.txt "$deploy/"
+cp "$src"/models/*.joblib "$deploy/models/"
+cp "$src"/evidence/*.json "$deploy/evidence/"
+cp "$src"/examples/*.json "$deploy/examples/"
+# Vercel's Flask detection needs an explicit Flask dependency in requirements.txt.
+# Flatten the model lock and additional agent dependencies used by the live build.
+{ cat "$src/requirements-week1-lock.txt"; printf '\n'; sed '1d' "$src/requirements-agents.txt"; } > "$deploy/requirements.txt"
+printf '3.12\n' > "$deploy/.python-version"
+cd "$deploy"
 ```
 
-In the hosting dashboard, set `AI_SERVICE_TOKEN` to a generated secret. The
-Docker service requires this setting at startup. Core must use exactly the same
-secret in its own server environment, and set `AI_URL` to the deployed HTTPS
-base URL (without a trailing slash). No Firebase keys are needed by AL-AI.
-Keep both secrets in the hosting dashboard, never in the repository or clients.
-The existing local setup works with both token settings empty. The health route
-is public; both POST routes require the configured token.
-
-Verify the hosted service using the bundled fictional requests:
+With the [Vercel CLI](https://vercel.com/docs/cli/link) installed, sign into an
+account with access to the existing Vercel project, then link the temporary
+folder to that project and deploy to production:
 
 ```bash
-# Replace this with the deployed HTTPS base URL and set AI_SERVICE_TOKEN locally.
-export AI_URL=https://YOUR-AI-SERVICE.onrender.com
+vercel link --scope a0-n --project agentic-lender-ai
+vercel deploy --prod
+```
+
+Check that the deployment status is Ready and the production domain points to
+it. If creating an equivalent new project, use the settings above and update
+Core's `AI_URL` to the new production domain. Vercel runs Flask as a Python
+function using the `app` exported by `app.py`; no Gunicorn start command is needed.
+See [Vercel's Flask deployment guide](https://vercel.com/docs/frameworks/backend/flask).
+
+### Verify the live deployment
+
+From the repository root, use the bundled fictional requests (set the matching
+`AI_SERVICE_TOKEN` in the current shell privately first):
+
+```bash
+export AI_URL=https://agentic-lender-ai.vercel.app
 curl -fsS "$AI_URL/health"
 curl -fsS "$AI_URL/valuate" -H 'Content-Type: application/json' \
   -H "Authorization: Bearer $AI_SERVICE_TOKEN" \
@@ -63,12 +121,25 @@ curl -fsS "$AI_URL/stress-test" -H 'Content-Type: application/json' \
   --data-binary @services/ai/examples/stress_test_request.json
 ```
 
-Expect health `ok`, `mode=model_demo`, `modelReady=true`, provider `none`,
-valuation and stress-test HTTP 200, and `humanReviewRequired=true`. A POST
-without the token should return 401. For the demo, wake both hosted services
-before starting, then run one fictional application through Core, review the
-report in Web, and run a stress test. Verify the underwriter's separate approval
-and ledger flow. Core retains its 30-second timeout and existing 502 handling.
+Expect health `ok`, `mode=model_demo`, `modelReady=true`, `fallbackActive=false`,
+provider `none` and schema version `1.0.0`. Both authenticated POSTs should return
+HTTP 200 and require human review. Calls without the token should return 401.
+Vercel scales down idle functions; warm up `/health` and Core's Render health
+endpoint before the demo. The initial Vercel health request after deployment
+completed in 5.1 seconds. Later live valuation and stress tests also completed
+within Core's 30-second limit. Cold-start times can vary.
+
+The Dockerfile is also retained for running the service in a container locally
+or on another Docker host. It uses Python 3.11 and Gunicorn, binds to
+`0.0.0.0:$PORT` (7860 if unset), and requires `AI_SERVICE_TOKEN`. From the
+repository root:
+
+```bash
+docker build -t al-ai-demo services/ai
+export AI_SERVICE_TOKEN="$(openssl rand -hex 32)"
+docker run --rm -p 5001:7860 -e AI_SERVICE_TOKEN al-ai-demo
+```
+
 If hosting fails, use the local setup below.
 
 ### Provider limits
@@ -266,15 +337,19 @@ quota, missing model, invalid output and workflow timeout. The service returns
 503 without a partial report. Core returns 502 and leaves the application
 `Applied`, so the request can be retried after the cause is resolved.
 
-### Verification record, 11 November 2026
+### Verification record, updated 19 December 2026
 
 The restored local environment passed 121 automated tests on 11 November.
 The later dependency fix (PR #55) passed all 122 tests. On 19 December,
 all 124 tests passed in a clean Python 3.11 environment after adding hosted
 service-token coverage. Both real-model POSTs returned 200 with the token and
 401 without it using the Flask test client. Core’s request-header helper passed
-local checks with and without a token. The live container and full hosted Core
-integration remain to be verified on Render. Nine explicit
+local checks with and without a token. On 19 December, the deployed Vercel
+service passed 27 live API checks including both endpoints, all three advisory
+outcomes, BER cut-offs, stress comparisons and invalid/authentication requests.
+A separate 18-check end-to-end run using local Core, Firebase emulators, the
+live Vercel AI and a local Hardhat chain passed through valuation, stress test,
+underwriter approval, minting, audit verification and closure. Nine explicit
 live comparisons completed using the three bundled cases on each provider.
 Each comparison ran all four roles through that provider and retained the
 calculated valuation, repayment fields, source records and human-review flag.
