@@ -174,7 +174,7 @@ export default function LoanDossier() {
 
   return (
     <div className="data-page">
-      <h1 className="data-h1">Loan Dossier: {application.applicationId}</h1>
+            <h1 className="data-h1">Loan Dossier: {application.applicationRef ?? application.applicationId}</h1>
       <hr className="data-hr"/>
 
       {!report && (
@@ -192,9 +192,9 @@ export default function LoanDossier() {
       <div className="grid grid-cols-2 gap-4 items-start mb-10">
         <div className="grid gap-8">
           <Card heading="application overview">
-            <Row k="Borrower">{application.borrowerId}</Row>
-            <Row k="Broker">{application.brokerId ?? "Not assigned"}</Row>
-            <Row k="Underwriter">{application.underwriterId ?? "Not assigned"}</Row>
+            <Row k="Borrower">{application.borrowerEmail ?? application.borrowerId}</Row>
+            <Row k="Broker">{application.brokerEmail ?? application.brokerId ?? "Not assigned"}</Row>
+            <Row k="Underwriter">{application.underwriterEmail ?? application.underwriterId ?? "Not assigned"}</Row>
             <Row k="Date Created">{date(application.createdAt)}</Row>
             <Row k="Last Updated">{date(application.updatedAt)}</Row>
           </Card>

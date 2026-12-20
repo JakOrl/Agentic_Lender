@@ -140,8 +140,8 @@ export default function Pipeline() {
               >
                 <td className="no-highlight">{arrow}</td>
                 <td className="no-highlight">
-                  <span className="min-w-0 max-w-[20ch] truncate" title={app.applicationId}>
-                    {app.applicationId}
+                  <span className="min-w-0 max-w-[20ch] truncate" title={app.applicationRef ?? app.applicationId}>
+                    {app.applicationRef ?? app.applicationId}
                   </span>
                 </td>
                 <td className="no-highlight">{eur(app.requestedAmount)}</td>
