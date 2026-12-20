@@ -105,7 +105,7 @@ export default function MessageBorrower() {
 
     return (
         <div className="data-page">
-            <h1 className="data-h1">Message {application.borrowerId}</h1>
+            <p className="description">Application: {application.applicationRef ?? application.applicationId}</p>
             <hr className="data-hr"/>
             <p className="description">Application: {application.applicationId}</p>
             <p className="description pb-4">Status: {application.status}</p>
