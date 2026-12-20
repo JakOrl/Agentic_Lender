@@ -400,6 +400,25 @@ Calls the Firestore emulator's REST API directly, the way an app would, without 
 | AI valuation changed | Different hash |
 | Audit payload | Includes the decision, APR and AI results |
 
+## Live deployment
+
+Core runs on Render at https://agentic-lender.onrender.com, from `main`. Render's free tier sleeps when idle, so the first request after a quiet spell takes about 50 seconds. Check `/health` first.
+
+Its settings live in Render's environment variables, never in this repository:
+
+| Variable | Live value |
+|---|---|
+| `FIREBASE_SERVICE_ACCOUNT` | The Firebase service account JSON, on one line |
+| `CORS_ORIGIN` | The web portal's address, comma-separated with any others, no trailing slash |
+| `AI_URL`, `AI_SERVICE_TOKEN` | The hosted AI Engine, see below |
+| `LEDGER_RPC_URL` | A Sepolia RPC URL, such as `https://ethereum-sepolia-rpc.publicnode.com` |
+| `LEDGER_CHAIN_ID` | `11155111` (Sepolia) |
+| `LOAN_NOTE_ADDRESS` | The LoanNote contract on Sepolia, see `blockchain/README.md` |
+| `LEDGER_PRIVATE_KEY` | The key of the wallet that deployed the contract |
+| `LEDGER_TIMEOUT_MS` | Optional. How long a mint may take, 60000 by default |
+
+The emulator variables (`FIRESTORE_EMULATOR_HOST`, `FIREBASE_AUTH_EMULATOR_HOST`) are left out on Render, so Core uses the real Firebase project.
+
 ## Hosted AI Engine
 
 For the deployed demo, set `AI_URL` to the AI service's HTTPS base URL and

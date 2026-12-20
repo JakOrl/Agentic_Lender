@@ -1,5 +1,20 @@
 # How to Run
 
+## Live
+
+The portal is deployed on Vercel at https://agentic-lender-jval.vercel.app and rebuilds from `main` on every merge. Vercel builds this folder (`apps/web`), and `vercel.json` sends every page to `index.html` so refreshing a page doesn't give a 404.
+
+Its settings are Vercel environment variables, set as Config, not Secret, because Vite builds them into the page:
+
+| Variable | Value |
+|---|---|
+| `VITE_API_URL` | `https://agentic-lender.onrender.com`, no trailing slash |
+| `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_APP_ID` | From the Firebase console, Project settings, the web app's config |
+
+After changing a variable, redeploy, because the values are fixed when the page is built.
+
+## Local
+
 Open each terminal at the repository root. The AI service requires Python 3.11.
 
 ## Terminal 1

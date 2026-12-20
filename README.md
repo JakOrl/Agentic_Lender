@@ -1,8 +1,8 @@
 # AL (Agentic Lender)
 
-An educational mortgage origination platform. Borrowers apply on an Android app, an AI engine values the property and a committee of AI agents recommends a decision, a human underwriter approves or declines on a web portal, and approved loans are minted on a local blockchain as a loan note with a verifiable audit hash. Green Mortgages give a 0.25 point discount for energy-efficient homes (BER A1 to B3).
+An educational mortgage origination platform. Borrowers apply on an Android app, an AI engine values the property and a committee of AI agents recommends a decision, a human underwriter approves or declines on a web portal, and approved loans are minted on a blockchain as a loan note with a verifiable audit hash. Green Mortgages give a 0.25 point discount for energy-efficient homes (BER A1 to B3).
 
-Everything runs locally. No real money, no real network, no real customer data.
+It can be used live, through the deployed version, or run entirely on your own machine. Either way there is no real money and no real customer data: the live ledger is Sepolia, a free Ethereum test network, and the local ledger is a Hardhat chain.
 
 | Member | Subsystem | Folder |
 |---|---|---|
@@ -26,7 +26,53 @@ Apart from logging in with Firebase Auth, Mobile and Web only ever talk to Core.
 
 See `docs/architecture/architecture.md` for diagrams.
 
-## What you need installed
+## Two ways to run it
+
+| | Live | Local |
+|---|---|---|
+| What it is | The deployed version, already running online | Every service running on your own PC |
+| Setup | None, open the website | Install the tools and start each service |
+| Ledger | LoanNote contract on Sepolia (test network) | Hardhat chain, through Docker Compose or `npm run node` |
+| Database | Firebase project `al-agentic-lender` | Firebase emulators, wiped on every restart |
+| Good for | Trying the system and the demo | Development, running the tests, and a backup for the demo |
+
+## Option 1: Use the live deployment
+
+Nothing needs to be installed to use the web portal.
+
+| Service | Where it runs | Address |
+|---|---|---|
+| AL-Web | Vercel | https://agentic-lender-jval.vercel.app |
+| AL-Core | Render (free tier) | https://agentic-lender.onrender.com (check `/health`) |
+| AL-AI Engine | Vercel | https://agentic-lender-ai.vercel.app (check `/health`) |
+| Ledger | Ethereum Sepolia test network | LoanNote contract `<SEPOLIA_CONTRACT_ADDRESS>`, viewable at https://sepolia.etherscan.io/address/<SEPOLIA_CONTRACT_ADDRESS> |
+| Auth and database | Firebase | Project `al-agentic-lender` |
+
+### Using it
+
+1. **Wake Core first.** Core is on Render's free tier, which sleeps when idle. Open https://agentic-lender.onrender.com/health and wait until it shows `ok`. The first request after a quiet spell takes about 50 seconds.
+2. **Web portal.** Open https://agentic-lender-jval.vercel.app and log in as an underwriter or broker.
+3. **Mobile app.** Open `apps/mobile` in Android Studio and press Run. The app is already pointed at the live Core.
+4. Follow the demo walkthrough below. Minting on Sepolia takes about 15 to 30 seconds, because the transaction has to be confirmed in a block.
+
+Live logins are not published in this repository, because anyone with the link could use them. They are provided with the project submission.
+
+### How the live version is configured
+
+The secrets live only in each host's settings, never in this repository.
+
+| Host | Settings |
+|---|---|
+| Render (Core) | `FIREBASE_SERVICE_ACCOUNT`, `CORS_ORIGIN`, `AI_URL`, `AI_SERVICE_TOKEN`, `LEDGER_RPC_URL`, `LEDGER_CHAIN_ID` (`11155111`), `LOAN_NOTE_ADDRESS`, `LEDGER_PRIVATE_KEY` |
+| Vercel (Web) | `VITE_API_URL`, `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_APP_ID` |
+| Vercel (AI) | The same service token as Core's `AI_SERVICE_TOKEN` |
+| Firebase | The web address is listed under Authentication, Authorised domains |
+
+URLs in these settings have no trailing slash. To redeploy the contract to Sepolia, see `blockchain/README.md`.
+
+## Option 2: Run it locally
+
+### What you need installed
 
 | Tool | Version | Used by |
 |---|---|---|
@@ -39,7 +85,7 @@ See `docs/architecture/architecture.md` for diagrams.
 
 On Windows, if Python 3.11 is missing: `winget install Python.Python.3.11`. If the emulators complain about Java, check `java -version` says 21.
 
-## First-time setup
+### First-time setup
 
 From the repository root:
 
@@ -52,7 +98,7 @@ cd services/ai;    py -3.11 -m venv .venv;  .\.venv\Scripts\python.exe -m pip in
 
 macOS or Linux: use `cp` instead of `copy`, `python3.11` instead of `py -3.11`, and `.venv/bin/python` instead of `.\.venv\Scripts\python.exe`.
 
-## Running everything
+### Running everything
 
 Open one terminal per step, each starting at the repository root, and leave them running. Start them in this order.
 
@@ -118,11 +164,11 @@ npm run dev
 Open http://localhost:5173.
 
 **7. Mobile app**
-Open `apps/mobile` in Android Studio, start an emulator and press Run. The app reaches Core at `10.0.2.2:5000`, which is the emulator's address for your PC.
+The app points at the live Core by default. To use your local Core, change `BASE_URL` in `apps/mobile/app/src/main/java/com/example/al_mobile/network/ApiService.kt` to `http://10.0.2.2:5000/`, which is the emulator's address for your PC. Then open `apps/mobile` in Android Studio, start an emulator and press Run.
 
-## Test logins
+### Test logins
 
-Created by `npm run seed`. Password for all of them: `password123`.
+For the local setup only, created by `npm run seed`. Password for all of them: `password123`.
 
 | Email | Role | Use on |
 |---|---|---|
@@ -131,6 +177,8 @@ Created by `npm run seed`. Password for all of them: `password123`.
 | `underwriter1@al.test` | Underwriter | Web (decide, mint, add staff) |
 
 ## Demo walkthrough
+
+The same for live and local.
 
 1. On Mobile as `borrower1@al.test`: add a property with BER `A2` and certificate `BER102345678`, apply, and request the valuation.
 2. On Web as `underwriter1@al.test`: open the application, read the AI report, approve it with the BER certificate box ticked. The APR drops from 4.00% to 3.75%.
@@ -176,3 +224,6 @@ Each app and service folder has its own README.
 | Port 8545 already in use | A Hardhat node is already running, from `npm run node` or an earlier `docker compose up`. Stop it first (`docker compose down`) |
 | Audit check says the note isn't on the chain | The Hardhat node was restarted. Deploy again and mint a new application |
 | Valuation returns 502 | The AI Engine isn't running, or `/health` isn't `ok` |
+| Live: the first request hangs or fails | Core on Render was asleep. Open its `/health` page, wait for `ok`, then try again |
+| Live: the web portal shows `Request failed (404)` | A URL setting has a trailing slash, so requests go to `//applications`. Remove the slash in the host's settings and redeploy |
+| Live: mint takes a long time | Normal on Sepolia, it waits for the transaction to be confirmed. Core allows up to 60 seconds |
