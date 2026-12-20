@@ -83,16 +83,40 @@ export default function Sidebar() {
     const { pathname } = useLocation();
     const [accountName, setAccountName] = useState("");
     const [role, setRole] = useState("");
+    const [appRef, setAppRef] = useState(null);
 
     const lastId = (() => {
         if (pathname === "/login") return null;
 
         const m = pathname.match(
-            /^\/(?:loan-dossier|audit-console|decision-action|message-borrower|export-summary)\/([^/]+)/
+            /^\/(?:loan-dossier|audit-console|decision-action|message-borrower|export-summary|stress-test)\/([^/]+)/
         );
 
         return m ? m[1] : null;
     })();
+
+    useEffect(() => {
+        setAppRef(null);
+        if (!lastId || !role) return;
+    
+        let cancelled = false;
+    
+        apiGet("/applications")
+            .then((data) => {
+                const match = data.applications.find((a) => a.applicationId === lastId);
+                if (!cancelled) setAppRef(match?.applicationRef ?? null);
+            })
+            .catch((err) => {
+                if (err.status === 401) return;
+                console.error("Failed to load application reference", err);
+            });
+    
+        return () => {
+            cancelled = true;
+        };
+    }, [lastId, role]);
+
+    const displayId = appRef ?? lastId;
 
     useEffect(() => {
         let cancelled = false;
@@ -172,7 +196,7 @@ export default function Sidebar() {
                 <img src="/icons/cheque.svg" alt="cheque" className="sidebar-link-icon" />
                 <div className="sidebar-label-icon-div">
                     <p className="navitem-label">Loan Dossier</p>
-                    <p className="application-signal">{lastId}</p>
+                    <p className="application-signal" title={displayId}>{displayId}</p>
                 </div>
             </NavItem>
 
@@ -180,7 +204,7 @@ export default function Sidebar() {
                 <img src="/icons/terminal.svg" alt="terminal" className="sidebar-link-icon" />
                 <div className="sidebar-label-icon-div">
                     <p className="navitem-label">Audit Console (AI)</p>
-                    <p className="application-signal">{lastId}</p>
+                    <p className="application-signal" title={displayId}>{displayId}</p>
                 </div>
             </NavItem>
 
@@ -189,7 +213,7 @@ export default function Sidebar() {
                     <img src="/icons/fire.svg" alt="gavel" className="sidebar-link-icon w-8" />
                     <div className="sidebar-label-icon-div">
                         <p className="navitem-label">Macro Stress Test</p>
-                        <p className="application-signal">{lastId}</p>
+                        <p className="application-signal" title={displayId}>{displayId}</p>
                     </div>
                 </NavItem>
             )}
@@ -199,7 +223,7 @@ export default function Sidebar() {
                     <img src="/icons/gavel.svg" alt="gavel" className="sidebar-link-icon" />
                     <div className="sidebar-label-icon-div">
                         <p className="navitem-label">Decision Action</p>
-                        <p className="application-signal">{lastId}</p>
+                        <p className="application-signal" title={displayId}>{displayId}</p>
                     </div>
                 </NavItem>
             )}
@@ -209,7 +233,7 @@ export default function Sidebar() {
                     <img src="/icons/message.svg" alt="gavel" className="sidebar-link-icon" />
                     <div className="sidebar-label-icon-div">
                         <p className="navitem-label">Message Borrower</p>
-                        <p className="application-signal">{lastId}</p>
+                        <p className="application-signal" title={displayId}>{displayId}</p>
                     </div>
                 </NavItem>
             )}
