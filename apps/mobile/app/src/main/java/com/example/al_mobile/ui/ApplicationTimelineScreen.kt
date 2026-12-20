@@ -203,10 +203,17 @@ private fun AprSection(application: ApplicationSummary) {
             Text("Green discount: -${formatPercent(discount)}", fontSize = 14.sp)
         } else {
             Text("No green discount applied.", fontSize = 14.sp)
-            application.greenDiscountReason?.let { Text(it, fontSize = 12.sp) }
+            application.greenDiscountReason?.let { Text(discountReasonText(it), fontSize = 12.sp) }
         }
         Text("Final APR: ${formatPercent(finalApr)}", fontSize = 16.sp, fontWeight = FontWeight.Bold)
     }
+}
+
+private fun discountReasonText(reason: String): String = when (reason) {
+    "ber_not_eligible" -> "The property's BER rating is not eligible."
+    "no_certificate" -> "No BER certificate provided."
+    "not_confirmed" -> "The BER certificate has not been confirmed yet."
+    else -> reason
 }
 
 private fun formatEuro(value: Double): String = "€" + String.format(Locale.US, "%,.0f", value)
