@@ -126,6 +126,7 @@ export default function DecisionAction() {
   return (
     <div className="data-page">
       <h1 className="data-h1">Decision Action: {applicationId}</h1>
+      <hr className="data-hr"/>
       <p className="description">Borrower: {application.borrowerId}</p>
       <p className="description pb-4">Status: {label(application.status)}</p>
 
@@ -260,9 +261,11 @@ export default function DecisionAction() {
       )}
 
       {application.status === "Underwriter_Approved" && (
-        <button className="action-button-login" onClick={() => navigate(`/loan-dossier/${applicationId}`)}>
-          Go to dossier to mint
-        </button>
+        <div className="p-3 white-card-shadow light:black-card-shadow w-fit">
+          <button className="action-button-login" onClick={() => navigate(`/loan-dossier/${applicationId}`)}>
+            Go to dossier to mint
+          </button>
+        </div>
       )}
     </div>
   );

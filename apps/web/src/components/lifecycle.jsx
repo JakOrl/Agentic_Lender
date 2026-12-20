@@ -17,13 +17,12 @@ export default function Lifecycle({ status }) {
 
     return (
         <div className="white-card-shadow light:black-card-shadow">
-            <h2 className="px-3 pt-2">Progress Status</h2>
             <ol className="lifecycle-list-div" aria-label="Application lifecycle">
                 {steps.map((s, i) => (
                     <li
-                    key={s}
-                    aria-current={i === current ? "step" : undefined}
-                    className={i === current ? "font-bold opacity-arrow" : i < current ? "" : "opacity-50 hover:opacity-100"}
+                        key={s}
+                        aria-current={i === current ? "step" : undefined}
+                        className={`shrink-0 ${i === current ? "font-bold opacity-arrow" : i < current ? "" : "opacity-50 hover:opacity-100"}`}
                     >
                     <div className="flex items-center gap-3 lifecycle-item-div">
                         <p className="border p-4">{s}</p>
@@ -35,4 +34,4 @@ export default function Lifecycle({ status }) {
         </div>
         
     );
-}
+}

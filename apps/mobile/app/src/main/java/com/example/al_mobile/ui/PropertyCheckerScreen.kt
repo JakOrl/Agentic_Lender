@@ -73,37 +73,16 @@ fun PropertyCheckerScreen(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(end = 8.dp),
-            horizontalArrangement = Arrangement.End
+                .padding(start = 24.dp, end = 24.dp, top = 24.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
+            Text("Property", style = MaterialTheme.typography.titleLarge)
             TextButton(onClick = onLogoutClicked) {
                 Text("Log out")
             }
         }
 
-        Surface(
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 24.dp, bottom = 16.dp)
-            ) {
-                Image(
-                    painter = painterResource(id = R.drawable.house_icon),
-                    contentDescription = "House Icon",
-                    modifier = Modifier.size(36.dp)
-                )
-                Spacer(modifier = Modifier.width(10.dp))
-                Text(
-                    text = "Agentic Lender",
-                    fontSize = 26.sp,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-        }
 
         Spacer(modifier = Modifier.height(24.dp))
 

@@ -10,7 +10,7 @@ const {assignBroker} = require('../assignBroker');
 const router = express.Router();
 const {STATUSES, assertTransition}= require('../status');
 const {calculateGreenDiscount} = require('../greenDiscount');
-const {AI_SCHEMA_VERSION, isPlainObject, buildAiPayload} = require('../aiEngine');
+const {AI_SCHEMA_VERSION, isPlainObject, buildAiPayload, aiRequestHeaders} = require('../aiEngine');
 const ledger = require('../ledger');
 const {buildAuditPayload, sha256Hex, canonicalJson} = require('../audit');
 const DECISIONS = ['Underwriter_Approved', 'Declined']
@@ -309,7 +309,7 @@ router.post('/:id/stress-test', authenticate, requireRole('broker', 'underwriter
         try{
             const aiRes = await fetch(`${process.env.AI_URL}/stress-test`, {
                 method: 'POST',
-                headers: {'Content-Type': 'application/json'},
+                headers: aiRequestHeaders(),
                 body: JSON.stringify(payload),
                 signal: AbortSignal.timeout(30000),
             });

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hmac
 import json
 import math
 import os
@@ -66,9 +67,14 @@ def create_app(config=None) -> Flask:
                       AI_WORKFLOW_TIMEOUT_SECONDS=os.environ.get("AI_WORKFLOW_TIMEOUT_SECONDS", "25"),
                       AI_ECB_EVIDENCE_PATH=os.environ.get("AI_ECB_EVIDENCE_PATH"),
                       AI_MORTGAGE_EVIDENCE_PATH=os.environ.get("AI_MORTGAGE_EVIDENCE_PATH"),
+                      AI_SERVICE_TOKEN=os.environ.get("AI_SERVICE_TOKEN", ""),
+                      AI_REQUIRE_SERVICE_TOKEN=os.environ.get("AI_REQUIRE_SERVICE_TOKEN", "false").lower() == "true",
                       MAX_CONTENT_LENGTH=65536)
     if config:
         app.config.update(config)
+    service_token = app.config["AI_SERVICE_TOKEN"]
+    if app.config["AI_REQUIRE_SERVICE_TOKEN"] and not service_token:
+        raise ValueError("AI_SERVICE_TOKEN must be set when AI_REQUIRE_SERVICE_TOKEN=true")
     if app.config["AI_MODE"] not in {"model", "fixture"}:
         raise ValueError("AI_MODE must be model or fixture")
     if app.config["AI_LLM_PROVIDER"] not in {"none", "ollama", "gemini", "groq", "committee"}:
@@ -115,6 +121,14 @@ def create_app(config=None) -> Flask:
             mode = "synthetic_fixture" if app.config["ALLOW_FIXTURE_FALLBACK"] else "unavailable"
     app.extensions["ai_valuer"] = valuer
     app.extensions["ai_workflow"] = workflow
+
+    @app.before_request
+    def authenticate_core():
+        if service_token and request.path in {"/valuate", "/stress-test"}:
+            expected = f"Bearer {service_token}".encode("utf-8")
+            supplied = request.headers.get("Authorization", "").encode("utf-8")
+            if not hmac.compare_digest(supplied, expected):
+                return jsonify(error="unauthorized", message="Valid Core service token required"), 401
 
     @app.errorhandler(413)
     def too_large(_error):
