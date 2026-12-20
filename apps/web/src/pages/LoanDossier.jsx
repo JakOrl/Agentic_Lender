@@ -361,7 +361,7 @@ export default function LoanDossier() {
                   The final APR is set when an underwriter approves the application.
                 </p>
                 {r.hasGreenProvisional && (
-                  <table>
+                  <table classname="my-2">
                     <tbody>
                       <Row k="Provisionally Green eligible">
                         {yesNo(r.strategist.greenMortgageEligibleProvisional)}
