@@ -105,9 +105,9 @@ export default function MessageBorrower() {
 
     return (
         <div className="data-page">
-            <p className="description">Application: {application.applicationRef ?? application.applicationId}</p>
+            <h1 className="data-h1">Message The Borrower</h1>
             <hr className="data-hr"/>
-            <p className="description">Application: {application.applicationId}</p>
+            <p className="description">Application: {application.applicationRef ?? application.applicationId} | Borrower: {application.borrowerId}</p>
             <p className="description pb-4">Status: {application.status}</p>
 
             <div className="grid gap-4 items-start mb-10 white-card-shadow light:black-card-shadow p-3">
