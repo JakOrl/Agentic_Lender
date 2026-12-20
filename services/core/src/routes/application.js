@@ -53,6 +53,23 @@ function canView(application, user){
     return user.role === 'underwriter';
 }
 
+//==================================================
+// Application reference
+// Counts up in meta/applicationCounter and builds a readable
+// reference like APP-0001-borrower1 from the borrower's email
+//==================================================
+async function nextApplicationRef(user){
+    const counterRef = db.collection('meta').doc('applicationCounter');
+    const number = await db.runTransaction(async (tx) =>{
+        const counter = await tx.get(counterRef);
+        const next = counter.exists ? counter.data().next : 1;
+        tx.set(counterRef, {next: next + 1});
+        return next;
+    });
+    const name = user.email ? user.email.split('@')[0] : user.uid.slice(0, 6);
+    return `APP-${String(number).padStart(4, '0')}-${name}`;
+}
+
 //===============================================
 // Checks and routes depending on user status and what they want to view
 //===============================================
@@ -96,11 +113,21 @@ router.post('/', authenticate, requireRole('borrower'), async(req, res, next) =>
         }
 
         const brokerId = await assignBroker();
+        const applicationRef = await nextApplicationRef(req.user);
+        let brokerEmail = null;
+        if (brokerId){
+            const brokerSnap = await db.collection('users').doc(brokerId).get();
+            brokerEmail = brokerSnap.exists ? brokerSnap.data().email ?? null : null;
+        }
+
         const now = new Date().toISOString();
         const ref = db.collection('applications').doc();
 
         const application = {
             applicationId: ref.id,
+            applicationRef: applicationRef,
+            borrowerEmail: req.user.email ?? null,
+            brokerEmail: brokerEmail,
             borrowerId: req.user.uid,
             propertyId: body.propertyId,
             brokerId: brokerId,
@@ -118,6 +145,7 @@ router.post('/', authenticate, requireRole('borrower'), async(req, res, next) =>
         await ref.set(application);
         return res.status(201).json({
             applicationId: application.applicationId,
+            applicationRef: application.applicationRef,
             status: application.status,
             createdAt: application.createdAt,
         });
@@ -157,6 +185,7 @@ router.get('/', authenticate, async (req, res, next) => {
                 createdAt: a.createdAt,
                 lastMessageAt: a.lastMessageAt ?? null,
                 lastMessageRole: a.lastMessageRole ?? null,
+                applicationRef: a.applicationRef ?? null,
             }));
 
         return res.json({ applications });
@@ -220,6 +249,7 @@ router.post('/:id/underwriter-decision', authenticate, requireRole('underwriter'
             const changes = {
                 status: decision,
                 underwriterId: req.user.uid,
+                underwriterEmail: req.user.email ?? null,
                 underwriterNotes: notes ? notes.trim() : null,
                 greenProofConfirmed: greenProofConfirmed === true,
                 decidedAt: now,
