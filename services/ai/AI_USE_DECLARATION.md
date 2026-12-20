@@ -4,7 +4,7 @@
 
 **Tool:** OpenAI Codex
 
-**Updated:** 19 December 2026
+**Updated:** 20 December 2026
 
 
 | Period | Assistance used |
@@ -21,3 +21,4 @@
 | 11 November | Codex generated the local Qwen/Ollama connection, report integration, validation, tests and documentation under Adam's direction, and ran local-model and Core integration checks. |
 | 11 November, cloud/framework | Codex generated the cloud-provider clients, LangGraph committee, ECB/CBI research tool, comparison command, tests and documentation under Adam's direction, and ran provider, source-retrieval and integration checks. |
 | 19 December, final deployment | Codex assisted with the Docker deployment configuration, server-to-server authentication, tests, documentation, Sprint 3 retrospective and final AI report section under Adam’s direction. Deployment and integration status are recorded in the PR and README. |
+| 20 December, Vercel deployment documentation | Codex assisted with documenting the actual Vercel project settings, reproducible deployment source preparation, live API verification and integration test results under Adam’s direction. |
